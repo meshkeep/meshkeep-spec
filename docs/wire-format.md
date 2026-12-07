@@ -194,7 +194,7 @@ How identity handles the awkward cases:
 
 A resend is byte-identical to the flood except the attempt byte. The outer packet differs only in its first cipher block and the trailer, so its hash is new and repeaters that carried the flood do not drop it. Any member holding a message can build attempts 1 to 15 and their hashes, and ignores those prefixes in announcements.
 
-A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A check names at most 8 hashes: the newest 8 attempt values sent for the piece.
+A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A check names at most 8 hashes: the newest 8 attempt values sent for the piece, except a release check, which names the attempt each depot was recorded holding ([state machines](state-machines.md#transitions)).
 
 ### Kinds
 

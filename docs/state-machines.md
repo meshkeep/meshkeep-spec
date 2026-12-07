@@ -31,7 +31,7 @@ Runs in the app on a stock companion while it is connected, and on the radio wit
 
 ### Pieces
 
-A text message is one piece. A long message is K + 1 pieces (K source symbols and one repair symbol), all sharing one sequence and one digest. The outbox tracks custody per piece, as (depot, epoch) records, and attempt values per piece. The message's state is the least advanced of its pieces: it is Stored only when every piece is held by at least one pinned depot. Checks may carry hashes for several pieces (8 hashes per check).
+A text message is one piece. A long message is K + 1 pieces (K source symbols and one repair symbol), all sharing one sequence and one digest. The outbox tracks custody per piece, as (depot, epoch, attempt) records, where attempt is the attempt value whose hash the announcement prefix or status bit confirmed, and attempt values per piece. The message's state is the least advanced of its pieces: it is Stored only when every piece is held by at least one pinned depot or marked evicted. A piece marked evicted is left out of n. Checks may carry hashes for several pieces (8 hashes per check).
 
 ### States
 
@@ -59,14 +59,14 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
 | `QUEUED` | own flood heard repeated | `SENT` | start `CHECK0` |
 | `QUEUED` | no echo after `CHECK0` | `SENT` | assume sent; the check will tell |
-| `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch) for the piece; learn the path from the via path |
+| `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch, attempt) for the piece; learn the path from the via path |
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
 | `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check at once, with jitter |
 | `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
 | `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
 | `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
-| `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch) |
+| `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch, attempt) |
 | `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
 | `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter |
@@ -74,13 +74,13 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
 | `HELD` | path to a pinned depot learned | `CHECKING` | as from `WAITING` |
 | `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
-| `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch) |
-| `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store) |
-| `STORED` | announcement from a recorded depot D, in its recorded epoch, with an oldest held age less than the message's age | `STORED` | check D for the pieces it holds, at most once per D per `CHECK_MAX`, batched with other messages' hashes |
-| `STORED` | status code 0 from a recorded depot D, in its recorded epoch, piece not held | `STORED` | mark the piece evicted at D; never resend it to D |
+| `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch, attempt) |
+| `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece not marked evicted is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store); a piece marked evicted is never re-supplied |
+| `STORED` | announcement from a recorded depot D, in its recorded epoch, with an oldest held age less than the message's age | `STORED` | check D for the recorded attempt hash of each piece it holds, at most once per D per `CHECK_MAX`, batched with other messages' hashes |
+| `STORED` | status code 0 from a recorded depot D, in its recorded epoch, recorded attempt hash not held | `STORED` | mark the piece evicted at D; never resend or re-supply it, to D or any depot |
 | `STORED` | every recorded depot has marked every piece it held evicted, or `KEEP_MAX` | `RETIRED` | drop the copy; shown Expired if the evictions came first |
 
-**Release needs a check.** Oldest held age excludes time a depot was powered off, so it can report a held packet as younger than it is. It only prompts a check; a copy is dropped only when each recorded depot has answered a check, in the same confirmed epoch, that it no longer holds the piece. A depot evicts oldest first and never deletes otherwise, so "not held" in the recorded epoch means evicted.
+**Release needs a check.** Oldest held age excludes time a depot was powered off, so it can report a held packet as younger than it is. It only prompts a check; a copy is dropped only when each recorded depot has answered a check, in the same confirmed epoch, that it no longer holds the piece. A release check names the attempt hash D was recorded holding, not the newest attempts sent, since D may hold an older attempt than any checked elsewhere. A depot evicts oldest first and never deletes otherwise, so "not held" in the recorded epoch means evicted.
 
 **A message is flooded once.** Every later send goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again.
 
@@ -139,7 +139,7 @@ The app shows, per channel, "checked with depot at hh:mm" from the newest `IDLE`
 - Pieces of one long message are collected under one entry; the message appears once decoded and its digest checks.
 - Across senders, order by sender timestamp when it is within 10 minutes of when the member first received the message, otherwise by receive time.
 - A conflict (same slot, different digest) shows both messages side by side, flagged.
-- A gap shows as "expired", never as hidden, once every pinned depot has listed its whole store in its confirmed epoch and the member holds every packet listed. Oldest held age alone never marks a gap expired: it undercounts time a depot was powered off.
+- A gap shows as "expired", never as hidden, once every pinned depot has listed its whole store in its confirmed epoch, the member holds every packet listed, and the gap is older than the oldest of those packets. Oldest held age alone never marks a gap expired: it undercounts time a depot was powered off. A whole-store list is more than a LoRa catch-up pulls, so in practice the label appears after a user-requested or ESP-NOW full sync.
 - Older history not pulled at catch-up shows as "earlier messages on the depot", fetchable on request.
 
 ## 3. Depot (per channel)
