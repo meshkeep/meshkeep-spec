@@ -26,7 +26,7 @@ ADR 0016 waits on bench test 4, ADR 0017 on step 2, ADR 0019 on step 4 and the l
 6. **Miss rate and reconnects.** Measure how often a station misses a flood on a realistic event layout, and how often phones drop BLE to the companion; both drive the event's airtime.
 7. **2-byte path hashes.** Confirm UK repeaters in use forward raw-sent floods with `path_len` 0x40 and append 2-byte hashes.
 8. **Opt-in region.** On a stock repeater, `region put #name` makes it forward floods scoped to that region at once, without `region save`; `region remove #name`, or a reboot, ends it. Confirm unscoped traffic is unaffected.
-9. **Path through a public repeater.** A station out of direct reach of the depot learns a path through an intermediate stock repeater from an announcement sent along a provisioned area path, then fetches along it.
+9. **Path through a public repeater.** A station out of direct reach of the depot learns a path through an intermediate stock repeater, on firmware in use on the UK network, from an announcement sent along a provisioned area path with 2-byte hashes, then fetches along it. Include a one-way case: the station hears the repeater but the repeater does not hear the station, and the path is dropped after three unanswered requests.
 
 ## Questions
 

@@ -62,7 +62,8 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch) for the piece; learn the path from the via path |
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
-| `WAITING` | path to a pinned depot learned (any announcement or status) | `CHECKING` | check at once, with jitter |
+| `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check at once, with jitter |
+| `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
 | `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
 | `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch) |
@@ -106,7 +107,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
 | any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| `UNKNOWN` | any accepted announcement or status from D | `IDLE` | store the path |
+| `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
 | `RECONNECTING` | announcement with newest index above the cursor, or `RECONNECT_WAIT` expires | `LISTING` | |

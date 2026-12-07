@@ -97,7 +97,7 @@ Payload length is `3 + 16m + 16`.
 | Along a path | 0x1A | `1A || path_len || path || payload` |
 
 - **Path hash size.** `path_len` 0x40 is zero hops with 2-byte hashes (bits 7-6 are hash size - 1, `Packet.h` L79), and repeaters append hashes of the size the packet carries. The companion's own path hash setting applies only to floods the firmware builds, never to `CMD_SEND_RAW_PACKET`, so the app sets the size here. Paths the app sends along use 2-byte hashes too ([ADR 0009](adr/0009-keeping-traffic-local.md)).
-- **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). The region key for a hashtag region is SHA-256 of its name including the leading `#`; a repeater given the name without `#` adds it (`RegionMap.cpp` L177-185). Anyone who knows the name has the key: regions scope routing and give no security.
+- **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). The region key for a hashtag region is the **first 16 bytes** of SHA-256 of its name including the leading `#`, and those 16 bytes are the HMAC key (`TransportKeyStore.h` L8, `TransportKeyStore.cpp` L37-50); a repeater given the name without `#` adds it (`RegionMap.cpp` L177-185). Anyone who knows the name has the key: regions scope routing and give no security.
 - **Own echo.** A raw send skips the sender's seen table (`sendFlood` marks it, `CMD_SEND_RAW_PACKET` does not), so the sender's companion decodes its own flood when a repeater passes it on and queues it as received channel data. Identity dedupe hides it; the app uses it to confirm Sent.
 
 ### Data budget
@@ -463,11 +463,13 @@ The invite is how an organiser puts a station inside an event channel. **Anyone 
 | 1 | depot count d | at most 8 |
 | 4d | depot IDs | pinned |
 | 1 | region length r | 0: floods unscoped |
-| r | region name | hashtag region for scoped floods, ASCII, with the leading `#`, at most 30 characters |
+| r | region name | hashtag region for scoped floods; rules below |
 | 1 | name length | at most 32 |
 | n | event name | UTF-8 |
 
 Two depots, a 12-character region and a 24-character name make 74 bytes.
+
+**Region names.** `#` followed by 1 to 29 characters from `a-z`, `0-9` and `-`, so at most 30 in all. Repeaters refuse most punctuation, cut longer names silently (which changes the key), and the key is case-sensitive ([firmware facts](firmware-facts.md#regions-flood-scopes)). The app generates the name when it creates an invite, from the event name in lower case with other characters dropped and a short random suffix, for example `#reading-half-k3f9`, and refuses any name outside these rules.
 
 ### Encoding
 
@@ -544,3 +546,4 @@ TODO. Generate from the reference implementation and check against stock firmwar
 - Each link kind, with fixed request tags.
 - A push batch with K = 3, decoded with one stored packet missing and with the batch packet missing.
 - An invite, its base32 string and an invite update.
+- A region key and transport code for a generated region name, checked against a stock repeater.

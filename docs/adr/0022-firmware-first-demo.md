@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-07
+- Supersedes: the build-order part of [0014](0014-prototype-on-stock-companions.md)
 
 ## Context
 

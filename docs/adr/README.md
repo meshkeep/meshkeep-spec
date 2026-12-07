@@ -15,7 +15,7 @@
 | 0011 | [ESP-NOW for close-range links](0011-esp-now.md) | Proposed |
 | 0012 | [Local WiFi for interfaces only; no IP between nodes](0012-local-wifi-no-ip-links.md) | Accepted |
 | 0013 | [Name and upstream](0013-name-and-upstream.md) | Accepted |
-| 0014 | [Prototype on stock companions with host software](0014-prototype-on-stock-companions.md) | Accepted; request method to be superseded by 0016 |
+| 0014 | [Prototype on stock companions with host software](0014-prototype-on-stock-companions.md) | Accepted; build order superseded by 0022; request method to be superseded by 0016 |
 | 0015 | [One protocol core, in Rust](0015-rust-core.md) | Accepted |
 | 0016 | [Depots admit only keyed channel traffic](0016-keyed-admission.md) | Proposed |
 | 0017 | [What "guaranteed" means, revised](0017-delivery-guarantee-v2.md) | Proposed |
