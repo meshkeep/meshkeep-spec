@@ -106,7 +106,7 @@ meshkeep-app is a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open
 
 ## Firmware
 
-The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases and never diverges on air; each release is tested against stock repeaters and companions ([ADR 0007](adr/0007-firmware-fork-policy.md)). The protocol is one Rust library, linked into the firmware, compiled to WebAssembly for the browser and bridged into the app ([ADR 0015](adr/0015-rust-core.md)). Upstream is meshcore-dev only ([ADR 0013](adr/0013-name-and-upstream.md)).
+The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases and never diverges on air; each release is tested against stock repeaters and companions ([ADR 0007](adr/0007-firmware-fork-policy.md)). The protocol is one Rust library, linked into the firmware, compiled to WebAssembly for the browser and bridged into the app ([ADR 0015](adr/0015-rust-core.md)). The boundary is one sans-IO facade with a C ABI for the firmware and bridges for the app and browser ([core interface](core-interface.md), [ADR 0030](adr/0030-core-boundary.md)). Upstream is meshcore-dev only ([ADR 0013](adr/0013-name-and-upstream.md)).
 
 ## Privacy
 
