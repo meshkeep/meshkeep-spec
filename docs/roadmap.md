@@ -5,7 +5,7 @@ What version 1 leaves out ([ADR 0018](adr/0018-version-1-scope.md)), with the de
 ## In version 1
 
 - Meshkeep private channels with the delivery guarantee.
-- The app as an ordinary MeshCore client alongside them: public and private MeshCore channels and direct messages, best effort as in any MeshCore app, kept visually distinct from Meshkeep channels ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)).
+- The app, a fork of MeshCore Open ([ADR 0025](adr/0025-app-forks-meshcore-open.md)), as an ordinary MeshCore client alongside them: public and private MeshCore channels and direct messages exactly as upstream has them, best effort, kept visually distinct from Meshkeep channels ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)).
 
 Everything below is deferred.
 

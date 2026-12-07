@@ -12,7 +12,7 @@
 Build in this order:
 
 1. The protocol core in Rust and host tooling on stock companions, enough to run the bench tests and the host simulation.
-2. Companion and depot firmware with the core linked in, and the app.
+2. Companion and depot firmware with the core linked in, and the app ([ADR 0025](0025-app-forks-meshcore-open.md)).
 3. The demo to the marshalling group on that firmware, then a first event trial.
 
 ## Consequences

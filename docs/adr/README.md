@@ -26,5 +26,6 @@
 | 0022 | [The first demo runs on firmware](0022-firmware-first-demo.md) | Accepted |
 | 0023 | [The app is also an ordinary MeshCore client](0023-app-is-a-meshcore-client.md) | Accepted |
 | 0024 | [Courtesy by design, no airtime budget](0024-no-airtime-budget.md) | Accepted |
+| 0025 | [The app is a fork of MeshCore Open](0025-app-forks-meshcore-open.md) | Accepted |
 
 New records use [the template](0000-template.md).

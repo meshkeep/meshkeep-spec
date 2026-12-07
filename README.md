@@ -35,7 +35,7 @@ Start with [the architecture](docs/architecture.md), then the [decision records]
 | [meshkeep-proxy](https://github.com/meshkeep/meshkeep-proxy) | Always-on storing proxy and web client for a companion | Released |
 | meshkeep-depot | Depot firmware | Planned |
 | meshkeep-firmware | Companion and repeater firmware, tracking upstream | Planned |
-| meshkeep-app | Phone and web app | Planned |
+| meshkeep-app | Phone, desktop and web app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | Planned |
 
 ## Status
 

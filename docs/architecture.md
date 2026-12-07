@@ -37,7 +37,7 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 
 **Depots** are LoRa boards that store channel ciphertext they cannot read, keyed by packet hash. They store only packets carrying a valid admission trailer for a channel they were provisioned for. They announce what they hold, answer requests and push to areas on request. A depot can also be a repeater.
 
-**The app** runs on a phone or in a browser served by the radio over local WiFi. It is also an ordinary MeshCore client (below). On Meshkeep channels it shows each message as Queued, Sent, Waiting for a depot, No depot in reach, Stored or Expired.
+**The app** is a fork of MeshCore Open and runs on phones, desktops, and in a browser over Web Bluetooth or Web Serial; on ESP32 radios a browser can also use the interface the radio serves over local WiFi. It is also an ordinary MeshCore client (below). On Meshkeep channels it shows each message as Queued, Sent, Waiting for a depot, No depot in reach, Stored or Expired.
 
 ## Before the event
 
@@ -103,7 +103,7 @@ Region names are routing scope, not security: anyone who knows the name can send
 
 ## The app and ordinary MeshCore
 
-The Meshkeep app is also a normal MeshCore client ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)). Ordinary channels and direct messages work as in any MeshCore app, best effort. Meshkeep channels sit alongside and get the guarantee. They are kept apart on screen: Meshkeep channels are grouped under the event name and show per-message states and "checked with depot at"; ordinary chats show only MeshCore's own states, never Stored, and their compose field reads "Best effort".
+The Meshkeep app is a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open), the MIT-licensed Flutter client for Android, iOS, desktop and the web, tracking its releases as the firmware tracks meshcore-dev ([ADR 0025](adr/0025-app-forks-meshcore-open.md)). So it is also a normal MeshCore client ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)), with ordinary features exactly as upstream has them. Meshkeep channels are added on top, using the Rust core through a Flutter-Rust bridge. Ordinary channels and direct messages work as in any MeshCore app, best effort. Meshkeep channels sit alongside and get the guarantee. They are kept apart on screen: Meshkeep channels are grouped under the event name and show per-message states and "checked with depot at"; ordinary chats show only MeshCore's own states, never Stored, and their compose field reads "Best effort".
 
 ## Privacy
 
@@ -125,4 +125,4 @@ The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases an
 
 ## Plan
 
-Protocol core and host tooling for the bench tests first, then companion and depot firmware, then a demo to the marshalling group on that firmware and a first event trial ([ADR 0022](adr/0022-firmware-first-demo.md)). Details in [open questions](open-questions.md).
+Protocol core and host tooling for the bench tests first, then companion and depot firmware and the app fork, then a demo to the marshalling group on that firmware and a first event trial ([ADR 0022](adr/0022-firmware-first-demo.md)). Details in [open questions](open-questions.md).

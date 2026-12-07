@@ -11,7 +11,7 @@ The first demo to the marshalling group runs on firmware, not a laptop ([ADR 002
 3. **Talk to upstream and UK operators**: `data_type` and request registration, region-scoped event floods, depot traffic along paths through their repeaters, and opting in for an event day ([ADR 0021](adr/0021-public-repeaters.md)). A no from operators changes the design more than any bench result.
 4. **Build spike**: the core and the `raptorq` crate linked into the fork for nRF52 and ESP32-S3, flash and RAM measured.
 5. **Freeze the wire format** and generate test vectors from the core.
-6. **Companion and depot firmware**: the Meshkeep companion build (outbox and sync on the radio) and depot firmware on the boards in [ADR 0008](adr/0008-depot-hardware.md), with the app.
+6. **Companion and depot firmware and the app**: the Meshkeep companion build (outbox and sync on the radio), depot firmware on the boards in [ADR 0008](adr/0008-depot-hardware.md), and the MeshCore Open fork with Meshkeep channels ([ADR 0025](adr/0025-app-forks-meshcore-open.md)). iOS builds need a macOS CI runner and an Apple developer account.
 7. **Demo** to the marshalling group on that firmware, then **a first event trial**.
 
 ADR 0016 waits on bench test 4, ADR 0017 on step 2, ADR 0019 on step 4 and the licensing question below, and ADR 0021 on bench tests 8 and 9; each stays Proposed until then.
