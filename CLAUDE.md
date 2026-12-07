@@ -20,6 +20,12 @@ Read only the documents your task needs. Do not load the whole tree.
 
 Work is tracked as GitHub issues in meshkeep/meshkeep-spec. An epic is an issue labelled `epic` with sub-issues. Reference the issue in each PR.
 
+## How work is done
+
+Implementation is done by cheaper models working from tight specs, one issue each: Claude Sonnet or Haiku sub-agents, or DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`, variant max) via OpenRouter through OpenCode. So every implementation issue must be self-contained: exact scope, files and interfaces, the spec sections it implements (linked), acceptance tests, and what is out of scope.
+
+Each issue carries a label for the intended implementer tier: `impl:haiku`, `impl:sonnet`, `impl:deepseek`, `impl:opus` or `impl:fable`. Reviews are by Opus sub-agents. Fable only for heavy design or analysis work where justified. Reviewers check claims against the code, since cheaper models sometimes report work they did not do.
+
 ## Decisions
 
 Follow [ADR 0001](docs/adr/0001-record-decisions.md). A significant decision gets a numbered record from `docs/adr/0000-template.md`. Proposed records may be edited in place. Accepted records are not rewritten: a change gets a new record, and the old one's status becomes "Superseded by NNNN". Update the index in `docs/adr/README.md` and `docs/architecture.md` in the same PR.
