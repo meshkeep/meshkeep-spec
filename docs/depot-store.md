@@ -9,7 +9,7 @@ Integers are little-endian. CRC-32 is the IEEE 802.3 polynomial as zlib computes
 1. **Power loss at any instant.** No append, erase or checkpoint leaves the store in a state recovery cannot classify.
 2. **Not held means evicted.** A depot answers "not held" for a packet in its current epoch only if eviction removed it ([state machines](state-machines.md#transitions), release needs a check). Any other loss of a stored packet starts a new store epoch, so senders re-supply instead of retiring.
 3. **Durable before used.** A packet's record is synced before its prefix is queued; a send counter value is covered by a durable ceiling before it is transmitted ([core interface](core-interface.md#failed-writes)).
-4. **Flash wear and restarts.** Writes spread over the whole device and nothing is rewritten in place. A start costs a bounded, small amount of log space, so a restart loop cannot evict stored packets.
+4. **Flash wear and restarts.** Writes spread over the whole device and nothing is rewritten in place. A start costs a bounded, small amount of log space ([starting](#starting)), so a restart loop evicts packets only slowly, never a segment per start.
 
 ## Layout
 
@@ -76,7 +76,7 @@ Size `27 + P + payload`: 180 bytes for the largest v1 payload (147 bytes) with a
 | 12 | 4 | gap from | first checkpoint of a segment: offset just past the last valid record of the previous segment, 0 in a log's first segment. Resume checkpoint: offset just past the last valid record before it in this segment. Otherwise 0 |
 | 16 | 107n | channels | per channel: slot (1), epoch (2), newest arrival index (4), send counter ceiling (4), send counter at each of the last 24 hour boundaries of running time (96, newest first) |
 
-Size `20 + 107n`; it must fit in `MAX_APPEND`, so 1024 bytes allows 9 channels per depot. A checkpoint is appended as the first record of every segment, as the first record after each start ([resume](#starting)), whenever 10 minutes of running time have passed since the last, whenever the send counter reaches its ceiling, and whenever a channel is provisioned or removed.
+Size `20 + 107n`; it must fit in `MAX_APPEND`, so 1024 bytes allows 9 channels per depot, and provisioning a 10th is refused. A checkpoint is appended as the first record of every segment, as the first record after each start ([resume](#starting)), whenever 10 minutes of running time have passed since the last, whenever the send counter reaches its ceiling, and whenever a channel is provisioned or removed.
 
 ## Writing
 
@@ -84,7 +84,9 @@ Size `20 + 107n`; it must fit in `MAX_APPEND`, so 1024 bytes allows 9 channels p
 
 **New segment.** When an append does not fit in the head, the depot takes the next free block in ring order, erases it, writes a header with the next sequence and a checkpoint, syncs, then appends there. The rest of the old head is left unwritten. The erase happens on demand: typically about 45 ms for a 4 KB NOR block and up to about 400 ms, well inside `HOLD`.
 
-**Send counter.** The send counter ceiling is a high-water mark kept ahead of use: a checkpoint sets it `SEND_RESERVE` (**Proposed** 256) above the current value, and no value above the durable ceiling is ever transmitted. On reaching it the depot appends a checkpoint with a new ceiling first. Each new ceiling is at most `SEND_RESERVE` above the one before.
+**Send counter.** Per channel, the send counter ceiling is a high-water mark kept ahead of use: no value above the newest durable ceiling is ever transmitted. A **raise** moves the ceiling up by exactly `SEND_RESERVE` (**Proposed** 256) and is written as two checkpoints carrying the new ceiling, appended and synced one after the other. Values above the old ceiling are sent only once both are durable, so the newest ceiling survives the loss of any one record. The depot raises when the counter reaches the ceiling, and once at each start before its first transmit ([starting](#starting)).
+
+On microSD, where a card may lose a run of trailing synced records ([residual](#recovery)), each raise is also written to the depot-channel keyed record, which lives in the board's internal flash, before the two checkpoints. Recovery takes the larger ceiling. This is one small record write per `SEND_RESERVE` values and per transmitting start.
 
 **Write failures.** A failed program or erase retires that block until the next start, and the depot repeats the append once in a fresh segment. If that fails too, or fewer than `RESERVE + 2` usable blocks remain, the channel stores move to `STUCK`. In `STUCK` the depot reruns [recovery](#recovery) every 10 minutes; as at a start, recovery writes nothing until it must ([starting](#starting)), so retries cost no log space. If recovery succeeds the store carries on, in the same epochs if the log is intact, otherwise in new ones. A failed read is retried once; a read that fails twice moves the store to `STUCK`. A failed read never yields "not held": the request it served is dropped.
 
@@ -117,22 +119,24 @@ At every start, and on each `STUCK` retry, before the store accepts anything:
    - Any other valid record: a record that was durable has been damaged. The log is unrecoverable.
 
    In each segment but the head, the end found must equal the gap from in the next segment's first checkpoint, and the walk stops there. In the head, the bytes from E on are a **torn tail**: the append that was in flight when power failed. It was never synced, so never announced, and is discarded in the same epoch.
-4. **State.** Rebuild the index, held counts, oldest held ages and fingerprints from the packet records whose (slot, epoch) matches a provisioned channel. Running time is the larger of the newest checkpoint's and the newest packet's arrival time. Newest arrival index is the larger of the checkpoint's and the newest record's. Hour-boundary counters come from the newest checkpoint. The next send counter value is the newest valid ceiling plus `SEND_RESERVE` plus 1, so even a lost last checkpoint, whose ceiling was at most `SEND_RESERVE` higher, cannot make a value repeat. Learned areas come from the arrival paths of packets that arrived within `AREA_TTL` of running time.
+4. **State.** Rebuild the index, held counts, oldest held ages and fingerprints from the packet records whose (slot, epoch) matches a provisioned channel. Running time is the larger of the newest checkpoint's and the newest packet's arrival time. Newest arrival index is the larger of the checkpoint's and the newest record's. Hour-boundary counters come from the newest checkpoint. The send counter resumes from H, the highest ceiling in any valid checkpoint of the channel's epoch (and, on microSD, in its keyed record): the next value sent is H + 1, after the start's raise to H + `SEND_RESERVE` is durable. Every value sent was at most a durable ceiling, and each ceiling is held twice, so H is at least every value already sent. Learned areas come from the arrival paths of packets that arrived within `AREA_TTL` of running time.
 
 **Unrecoverable.** A missing sequence between T and the head, a segment whose end does not match the recorded gap from, or a damaged durable record as in step 3 means records were lost by something other than eviction. The depot then creates a new log (new store ID, sequence above any found) and gives every channel a new epoch ([state machines](state-machines.md#store)). An empty device, or one written with another geometry, is a new log in the same way.
 
 **Damage found later.** A record that fails its CRC when read to answer a request, after one retried read, also makes the log unrecoverable, with one exception: a record in the tail segment that is about to be evicted is just evicted, since it stops being held either way. Only the fingerprint can then differ from the true set until the segment goes.
 
-**Residual.** Damage confined to the last synced record, together with the record in flight after it, looks exactly like a torn tail. If that record had been announced, the depot loses it in the same epoch. This needs a card that corrupts earlier data during a later write, which some consumer microSD cards do; NOR flash does not, since a torn program touches only the bytes written. Bench test 1 measures it.
+**Residual.** Damage confined to a run of trailing synced records, together with the record in flight after them, looks exactly like a torn tail. If those records had been announced, the depot loses them in the same epoch. This needs a card that corrupts earlier data during a later write: some consumer microSD cards do, losing a whole internal page of many sectors; NOR flash does not, since a torn program touches only the bytes written. Send counters are protected from it by the double raise and, on microSD, the keyed record. Bench test 1 measures it and decides whether consumer cards are acceptable for depots.
 
 ## Starting
 
-After recovery, the depot writes nothing until it first needs to append a packet or transmit with a send counter value. Then it writes a **resume checkpoint**, carrying the new send counter ceiling, and syncs:
+After recovery, the depot writes nothing until it first needs to append a packet or transmit with a send counter value. Then it writes a **resume checkpoint**, which is the first checkpoint of the start's raise, and syncs; the second follows it:
 
 - In the head at E, the end of the head's valid records, if `blank` reports the `MAX_APPEND` bytes from E free (always so on a file, which may overwrite a torn tail). Otherwise at the first program-unit offset at or after `E + MAX_APPEND`, past anything a torn append can have touched. Its gap from is E.
 - In a new segment, only if the head cannot hold the resume checkpoint and one more append.
 
-So a start uses one checkpoint of log space (128 bytes on flash with one channel, one program unit on microSD or the host), plus at most `MAX_APPEND` after a torn append on NOR, and nothing at all if it stores and sends nothing. A restart loop on a Heltec at one start a minute, each start sending an announcement, uses about 190 KB a day, the space of about 1,000 packets; one that crashes before transmitting uses none. The bound is tested by the restart-loop test ([bench tests](#bench-tests)).
+So a start uses two checkpoints of log space (256 bytes on flash with one channel, two program units on microSD or the host), plus at most `MAX_APPEND` after a torn append on NOR, and nothing at all if it stores and sends nothing. A restart loop on a Heltec at one start a minute, each start sending an announcement, uses about 370 KB a day, the space of about 2,000 packets; one that crashes before transmitting uses none. `blank` cannot see weakly programmed NOR cells left by a torn write; a resume checkpoint written over them may fail its CRC later, which costs a new epoch but loses nothing.
+
+Each transmitting start leaves up to `SEND_RESERVE` counter values unused, so in a restart loop the 16-bit batch ID ([wire format](wire-format.md#batch-link-kind-6)) comes round after about 256 starts rather than 65,536 sends. Batches live in RAM and a depot ignores needs for batches it does not hold, so a repeat costs at most a stale need answered with nothing. The bound is tested by the restart-loop test ([bench tests](#bench-tests)).
 
 **Epochs at start.** A provisioned channel keeps its epoch only if the newest checkpoint lists it with that epoch. Otherwise (log new, unrecoverable, or the channel missing from it) it draws a new random epoch that differs from every epoch its record remembers and from every epoch a live record in its slot carries, persists the record, and only then appends a checkpoint carrying the epoch and starts storing ([core interface](core-interface.md#failed-writes)).
 
@@ -144,14 +148,14 @@ So a start uses one checkpoint of log space (128 bytes on flash with one channel
 | Channel slot | depot-channel keyed record | on provisioning: the lowest free slot, with an epoch no live record in that slot carries |
 | Store epoch | depot-channel keyed record, holding the current epoch and the last 16 (**Proposed**); also in every packet record and checkpoint | when the epoch changes |
 | Arrival index | packet records; newest also in checkpoints | per packet |
-| Send counter | checkpoint, as a ceiling ahead of use | every `SEND_RESERVE` values and at each start |
+| Send counter | two checkpoints per raise, as a ceiling ahead of use; on microSD also the depot-channel keyed record | every `SEND_RESERVE` values and at each transmitting start |
 | Batch counter | none: the batch ID is the low 16 bits of the send counter, and batches live in RAM ([wire format](wire-format.md#batch-link-kind-6)) | |
 | 24 hour-boundary counters | checkpoint | every checkpoint |
 | Running time | checkpoint, and each packet's arrival time | every 10 minutes of running time |
 | Learned areas | arrival paths in packet records; reply paths are RAM only | per packet |
 | Replay cache, reply-limit counts, announcer queue, push batches | RAM only | |
 
-The keyed record is the authority for the epoch, because a lost log must not let the depot draw its old epoch again unnoticed. Counters and running time live in the log, not in keyed records: they change per transmit or per timer, which keyed records must not ([core interface](core-interface.md#rules)), and the log spreads them over the whole device.
+The keyed record is the authority for the epoch, because a lost log must not let the depot draw its old epoch again unnoticed. Counters and running time live in the log, not in keyed records: they change per transmit or per timer, which keyed records must not ([core interface](core-interface.md#rules)), and the log spreads them over the whole device. The microSD ceiling copy is the one exception: one write per `SEND_RESERVE` values or per transmitting start, bounded like the log's own cost.
 
 ## Index
 
@@ -223,7 +227,7 @@ The microSD size is bounded by start-up time, since a start reads the whole stor
 ## Bench tests
 
 1. **Power cut.** On each target, cut power at random points while packets arrive, a few thousand times. After every start: the log recovers, no announced packet is missing, and no record is reported held that does not read back intact. On microSD, also check that earlier sectors of the head still validate after each cut, not only the record in flight, to measure the [residual](#recovery). Settles the program unit per target and confirms a torn `prog` stays within its range.
-2. **Restart loop.** On the host with a simulated device, and on each target, restart repeatedly with and without traffic and power cuts. No segment is evicted by restarts alone, each start uses one checkpoint of log space, plus at most `MAX_APPEND` after a torn append, a start that stores and sends nothing uses none, and send counters never repeat across starts.
+2. **Restart loop.** On the host with a simulated device, and on each target, restart repeatedly with and without traffic and power cuts. No segment is evicted by restarts alone, each start uses two checkpoints of log space, plus at most `MAX_APPEND` after a torn append, a start that stores and sends nothing uses none, and send counters never repeat across starts, including when the newest checkpoint, or on microSD a run of trailing records, is destroyed after each cut.
 3. **Start time.** Time recovery of a full store on each target: RAK15001 over QSPI and the 16 MB microSD store are the slow cases. Settles the microSD store size.
 4. **Index RAM.** Measure free RAM with the depot build and a full index, with the build spike ([open questions](open-questions.md#plan-in-order), step 4). Settles the capacities above.
 5. **Erase stall.** On the ESP32-S3 and the RAK4631, check that a 4 KB erase at its datasheet maximum (about 400 ms) during reception loses no packet. Settles whether erases must be scheduled between receptions.
