@@ -1,6 +1,6 @@
 # 0001. Record architecture decisions
 
-- Status: Accepted
+- Status: Accepted; amended by [0026](0026-accept-with-open-parameters.md)
 - Date: 2026-12-07
 
 ## Context

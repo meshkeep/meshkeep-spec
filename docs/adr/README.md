@@ -6,7 +6,7 @@ Current means the record describes the design as it stands. Proposed records are
 
 | # | Decision | Status | Current |
 |---|---|---|---|
-| 0001 | [Record architecture decisions](0001-record-decisions.md) | Accepted | Yes |
+| 0001 | [Record architecture decisions](0001-record-decisions.md) | Accepted; amended by 0026 | Yes |
 | 0002 | [Ride the existing UK MeshCore network](0002-ride-the-existing-network.md) | Accepted | Yes |
 | 0003 | [What "guaranteed" means](0003-delivery-guarantee.md) | Superseded by 0017 | No |
 | 0004 | [Depots store what they cannot read](0004-blind-depots.md) | Superseded by 0016 | No |
@@ -31,3 +31,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0023 | [The app is also an ordinary MeshCore client](0023-app-is-a-meshcore-client.md) | Accepted | Yes |
 | 0024 | [Courtesy by design, no airtime budget](0024-no-airtime-budget.md) | Accepted | Yes |
 | 0025 | [The app is a fork of MeshCore Open](0025-app-forks-meshcore-open.md) | Accepted | Yes |
+| 0026 | [Accept with open parameters](0026-accept-with-open-parameters.md) | Accepted | Yes |
