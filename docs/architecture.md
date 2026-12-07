@@ -1,6 +1,6 @@
 # Architecture outline
 
-This is the shape of the system. Each choice is argued in a [decision record](adr/); facts about the upstream firmware are collected in [firmware facts](firmware-facts.md).
+This is the shape of the system. Each choice is argued in a [decision record](adr/); facts about the upstream firmware are collected in [firmware facts](firmware-facts.md). The byte-level layout is drafted in [wire format](wire-format.md).
 
 ## Goals
 
