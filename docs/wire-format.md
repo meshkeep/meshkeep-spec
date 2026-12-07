@@ -304,7 +304,7 @@ Body:
 Size `34 + P + 4n`. A host depot can send `34 + P + 4n <= 172 - P`: 34 prefixes zero-hop, 30 along 8 bytes. Version 1 caps n at 16.
 
 - **Ordering.** Members accept an announcement only if its epoch is the one confirmed for D and its send counter is above the last accepted. Anything else is ignored, except that an unconfirmed epoch triggers a confirming list. There is no wall time, so a depot with a wrong clock still works.
-- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted, so the age undercounts. Members read it as "held for at least this long", which errs towards caution.
+- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted, so the age undercounts. It is a hint: a sender uses it to decide when to check whether a message is still held, never to drop a copy or to mark a gap expired.
 - **Newest index** lets a member whose cursor equals it know there is nothing new without a list.
 - **Fingerprint** lets two depots, or a member that listed everything, tell "same set" from "different" ([roadmap](roadmap.md) has the resolution step).
 - **Via path** reversed is the path to the depot for anyone who hears the final hop. A member that hears the announcement at an intermediate hop takes the part of the via path already travelled (the via path minus the path still in the raw packet) and reverses that.

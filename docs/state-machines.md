@@ -76,7 +76,11 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
 | `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch) |
 | `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store) |
-| `STORED` | for every piece, every recorded depot reports an oldest held age **less than** the message's age (it has evicted everything that old), or `KEEP_MAX` | `RETIRED` | drop the copy; shown Expired if the eviction came first |
+| `STORED` | announcement from a recorded depot D, in its recorded epoch, with an oldest held age less than the message's age | `STORED` | check D for the pieces it holds, at most once per D per `CHECK_MAX`, batched with other messages' hashes |
+| `STORED` | status code 0 from a recorded depot D, in its recorded epoch, piece not held | `STORED` | mark the piece evicted at D; never resend it to D |
+| `STORED` | every recorded depot has marked every piece it held evicted, or `KEEP_MAX` | `RETIRED` | drop the copy; shown Expired if the evictions came first |
+
+**Release needs a check.** Oldest held age excludes time a depot was powered off, so it can report a held packet as younger than it is. It only prompts a check; a copy is dropped only when each recorded depot has answered a check, in the same confirmed epoch, that it no longer holds the piece. A depot evicts oldest first and never deletes otherwise, so "not held" in the recorded epoch means evicted.
 
 **A message is flooded once.** Every later send goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again.
 
@@ -135,7 +139,7 @@ The app shows, per channel, "checked with depot at hh:mm" from the newest `IDLE`
 - Pieces of one long message are collected under one entry; the message appears once decoded and its digest checks.
 - Across senders, order by sender timestamp when it is within 10 minutes of when the member first received the message, otherwise by receive time.
 - A conflict (same slot, different digest) shows both messages side by side, flagged.
-- A gap whose depots report an oldest held age newer than the gap shows as "expired", never as hidden.
+- A gap shows as "expired", never as hidden, once every pinned depot has listed its whole store in its confirmed epoch and the member holds every packet listed. Oldest held age alone never marks a gap expired: it undercounts time a depot was powered off.
 - Older history not pulled at catch-up shows as "earlier messages on the depot", fetchable on request.
 
 ## 3. Depot (per channel)
