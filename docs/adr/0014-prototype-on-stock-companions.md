@@ -1,6 +1,6 @@
 # 0014. Prototype on stock companions with host software
 
-- Status: Accepted
+- Status: Accepted; request method to be superseded by [0016](0016-keyed-admission.md) (Proposed)
 - Date: 2026-12-07
 
 ## Context

@@ -1,485 +1,497 @@
 # Wire format
 
-Draft. Byte-level layout of everything Meshkeep puts on air. It follows the [architecture](architecture.md) and the [decision records](adr/); facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c).
+Draft. Byte-level layout of everything Meshkeep version 1 puts on air, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md); airtime is costed in [airtime](airtime.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
 
-Every value chosen in this document is **Proposed**. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
+Every value chosen here is **Proposed**. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
 
 ## Conventions
 
-- Multi-byte integers in Meshkeep fields are little-endian, as MeshCore's are, including RaptorQ fields (F, ESI) that RFC 6330 writes in network order. The one exception is the AES-CTR block counter (section 1).
-- Every list carries an explicit count. No count is ever inferred from a length: MeshCore pads encrypted plaintext with zeros, so lengths after decryption are not exact.
+- Multi-byte integers in Meshkeep fields are little-endian, as MeshCore's are, including RaptorQ fields that RFC 6330 writes in network order. The one exception is the AES-CTR block counter.
+- Every list carries an explicit count. No count is inferred from a decrypted length: MeshCore pads encrypted plaintext with zeros. Where a field runs to the end of a raw packet, the raw packet length is exact and is used.
 - `a || b` is concatenation. `X[i..j]` is bytes i to j-1.
-- Times are Unix seconds, uint32.
+- Times are Unix seconds, uint32. Only members' apps use wall time; depots never need it.
 - Labels are ASCII with no terminator.
-- "Stock companion" means meshcore-dev `examples/companion_radio` at the commit above.
+- "Stock companion" means meshcore-dev `examples/companion_radio` at the commit above. "Host depot" means depot software on a computer attached to a stock companion ([ADR 0014](adr/0014-prototype-on-stock-companions.md)).
 
 ## 0. Size limits that shape everything
 
-MeshCore allows a packet payload of 184 bytes (`MAX_PACKET_PAYLOAD`). The binding limits are tighter and come from the companion protocol, whose frames are at most 176 bytes (`MAX_FRAME_SIZE`, `src/helpers/BaseSerialInterface.h` L5):
+MeshCore allows a packet payload of 184 bytes. The binding limits come from the companion protocol, whose frames are at most 176 bytes:
 
 | Limit | Value | Source |
 |---|---|---|
 | Received packet reported to the app (`PUSH_CODE_LOG_RX_DATA`): whole raw packet | 173 bytes | `companion_radio/MyMesh.cpp` L293, `len + 3 <= MAX_FRAME_SIZE` |
-| Received `RAW_CUSTOM` passed to the app (`PUSH_CODE_RAW_DATA`): payload | 173 bytes | `MyMesh.cpp` L820, `payload_len + 4 > sizeof(out_frame)` |
+| Received `RAW_CUSTOM` passed to the app (`PUSH_CODE_RAW_DATA`): payload | 172 bytes | `MyMesh.cpp` L819 builds a frame of `payload_len + 4`; every `writeFrame` drops frames over 176 (`ArduinoSerialInterface.cpp` L25 and the BLE and WiFi equivalents) |
+| Received channel data passed to the app (`RESP_CODE_CHANNEL_DATA_RECV`): data | 167 bytes | `MyMesh.cpp` L106 and L590, `MAX_FRAME_SIZE - 9` |
 | Packet the app can transmit (`CMD_SEND_RAW_PACKET`): whole raw packet | 174 bytes | frame minus command and priority bytes, `MyMesh.cpp` L2036 |
-| Channel datagram data the app can send (`CMD_SEND_CHANNEL_DATA`) | 165 bytes flooded; 171 - P along a P-byte path, whichever is smaller | `MAX_GROUP_DATA_LENGTH`, `src/MeshCore.h` L21; frame layout `MyMesh.cpp` L1189-1214 |
 
-A raw packet is `header (1) || [transport codes (4), scoped floods only] || path_len (1) || path || payload` (`src/Packet.cpp` `writeTo`). A flood's path grows by one hash (1 to 3 bytes) per hop. A direct packet's path shrinks as each hop removes itself, so it arrives with an empty path.
+A raw packet is `header (1) || [transport codes (4), scoped only] || path_len (1) || path || payload` (`src/Packet.cpp` `writeTo`). A flood's path grows by one hash (1 to 3 bytes) per hop. A direct packet's path shrinks as each hop removes itself, so it arrives with an empty path.
 
-[ADR 0014](adr/0014-prototype-on-stock-companions.md) builds the first depot as host software on a stock companion. That depot only sees what `PUSH_CODE_LOG_RX_DATA` reports, so a channel datagram it should store must fit in 173 bytes including header, path and any transport codes. The same depot transmits through `CMD_SEND_RAW_PACKET`, so anything it sends along a path of P bytes has a payload of at most 172 - P.
+A host depot sees only what `PUSH_CODE_LOG_RX_DATA` reports, so a channel packet it stores must fit in 173 bytes including header, transport codes and path. It transmits through `CMD_SEND_RAW_PACKET`, so anything it sends along a path of P bytes has a payload of at most 172 - P.
 
-## 1. Keys and inner encryption
+## 1. Keys
 
 ### Channel secret as MeshCore holds it
 
-The firmware accepts 16- or 32-byte channel secrets (`addChannel`, `src/helpers/BaseChatMesh.cpp` L936) and stores them in a 32-byte buffer, zero-filled after a 16-byte secret. The stock companion protocol only sets and reads 16-byte secrets (`CMD_SET_CHANNEL` with 32 bytes returns unsupported, `MyMesh.cpp` L1758-1759; `CMD_GET_CHANNEL` returns 16 bytes, L1752-1753). **Meshkeep v1 channels use 16-byte secrets only.** An app on a stock companion could not derive the right keys for anything longer.
+The firmware accepts 16- or 32-byte channel secrets and stores them in a 32-byte buffer, zero-filled after a 16-byte secret. The stock companion protocol only sets and reads 16-byte secrets (`MyMesh.cpp` L1743-1769). **Meshkeep v1 channels use 16-byte secrets.**
 
 MeshCore's outer channel layer (`src/Utils.cpp`), for a 16-byte secret K:
 
 - AES-128-ECB with key K, plaintext zero-padded to a multiple of 16.
-- MAC: HMAC-SHA256 keyed with K followed by 16 zero bytes (the 32-byte buffer), over the ciphertext only, truncated to 2 bytes and placed before the ciphertext.
-- Channel hash: first byte of SHA-256(K) (`BaseChatMesh.cpp` L937 `addChannel`, L957-961 `setChannel`; `setChannel` hashes 16 bytes whenever bytes 16-31 are zero).
+- MAC: HMAC-SHA256 keyed with K followed by 16 zero bytes, over all ciphertext bytes, truncated to 2 bytes and placed before the ciphertext.
+- Receivers reject ciphertext that is not a multiple of 16 bytes, check the MAC over all of it, then decrypt all of it (`Utils::MACThenDecrypt` L147-175).
+- Channel hash: first byte of SHA-256(K).
 
-### Meshkeep keys (Proposed)
+### Meshkeep keys
 
 ```
-K     = the 16-byte channel secret
-PRK   = HKDF-Extract(salt = "meshkeep", IKM = K)                  ; RFC 5869, SHA-256
-K_enc = HKDF-Expand(PRK, info = "meshkeep v1 enc", L = 16)
-K_mac = HKDF-Expand(PRK, info = "meshkeep v1 mac", L = 32)
+K          = the 16-byte channel secret
+PRK        = HKDF-Extract(salt = "meshkeep", IKM = K)              ; RFC 5869, SHA-256
+K_enc      = HKDF-Expand(PRK, "meshkeep v1 enc", 16)               ; inner body
+K_mac      = HKDF-Expand(PRK, "meshkeep v1 mac", 32)               ; inner tag
+K_depot    = HKDF-Expand(PRK, "meshkeep depot", 32)                ; admission trailer
+K_lenc(D)  = HKDF-Expand(PRK, "meshkeep link enc" || D, 16)        ; per depot, D = 4-byte depot ID
+K_lmac(D)  = HKDF-Expand(PRK, "meshkeep link mac" || D, 32)        ; per depot
 ```
 
-### Body encryption (Proposed)
+Members hold K and derive everything. A depot holds, per channel it serves, only K_depot, its own K_lenc(D) and K_lmac(D), and the channel hash (section 8). None of these decrypts anything: K_depot and the link keys are one-way derivations of K ([ADR 0016](adr/0016-keyed-admission.md)). The depot and link labels carry no version, so a depot provisioned once stores and serves every inner version; a change to them would mean re-provisioning every depot.
 
-The body of each inner record (section 3) is encrypted with AES-128-CTR under `K_enc`. The 16-byte initial counter block is:
+| Key | Who can produce traffic under it |
+|---|---|
+| K (outer), K_enc, K_mac | members |
+| K_depot | members and every depot of the channel |
+| K_lenc(D), K_lmac(D) | members and depot D |
+
+## 2. The channel packet
+
+### Envelope
+
+Each Meshkeep message is one `GRP_DATA` (payload type 0x06) packet. The app builds the whole packet and sends it with `CMD_SEND_RAW_PACKET`, because `CMD_SEND_CHANNEL_DATA` builds its own payload and cannot carry the trailer.
+
+```
+P0  = data_type (2) || data_len (1) || record (D bytes) || zero padding to 16m
+C   = AES-128-ECB(K, P0)                                   ; m blocks
+T   = HMAC-SHA256(K_depot, channel_hash || C)[0..16]       ; admission trailer
+MAC = HMAC-SHA256(K || 0^16, C || T)[0..2]
+payload = channel_hash (1) || MAC (2) || C (16m) || T (16)
+```
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 0-3 | sender key prefix | as in the header |
-| 4-7 | sequence | as in the header (little-endian, as on the wire) |
-| 8 | attempt | as in the header |
-| 9-11 | sub | ESI for coded symbols, as on the wire; zero otherwise |
-| 12-15 | block counter | big-endian, starting at 0, incremented per 16-byte block |
+| 1 | channel hash | MeshCore |
+| 2 | MAC | MeshCore, over C and T |
+| 16m | C | outer ciphertext |
+| 16 | T | admission trailer |
 
-Bytes 0-11 are copied from the record exactly as transmitted. A body is at most 119 bytes (8 blocks).
+Payload length is `3 + 16m + 16`.
 
-The nonce is unique as long as a sender never reuses (sequence, attempt, sub) under one key. Senders persist their sequence counter. Two members of one channel with the same 4-byte key prefix share a nonce space; the chance is about 2^-32 per pair and is accepted.
+**Stock receivers accept it** (checked in source): the ciphertext they see is `C || T`, 16(m+1) bytes, block aligned (`Utils.cpp` L151); the MAC covers exactly those bytes (L164-171); they decrypt m+1 blocks; `onGroupDataRecv` checks only `data_len <= len - 3` (`BaseChatMesh.cpp` L444-457), which holds because the decrypted length is 16(m+1); the companion passes exactly `data_len` bytes to the app (`MyMesh.cpp` L588-614). T decrypts to one block of noise after the padding and is never read. Repeaters forward `GRP_DATA` without the key (`Mesh.cpp` L225-248).
 
-### Tag (Proposed)
+**What T gives.** A depot checks T and stores only packets that pass, so only someone holding K or K_depot can get anything stored. To an observer T is indistinguishable from ciphertext. The outer layer is still deterministic, so a sender, and any member holding the record, can rebuild the exact packet and its hash.
 
-```
-tag = HMAC-SHA256(K_mac, record[0 .. len-8])[0..8]
-```
+### Raw packet as sent
 
-The tag covers every byte of the inner record before it: the fixed header, the kind-specific header and the encrypted body. Encrypt then MAC. Receivers check the tag, in constant time, before decrypting or acting on any field. It does not cover the outer `data_type` or `data_len`; `data_len` fixes the record length, and the version nibble in the covered header binds the format.
-
-## 2. The GRP_DATA envelope
-
-### What MeshCore builds
-
-`BaseChatMesh::sendGroupData` (L556-582) and `Mesh::createGroupDatagram` (`src/Mesh.cpp` L540-558) produce this payload for payload type `GRP_DATA` (0x06):
-
-| Bytes | Field | Visible to | Notes |
-|---|---|---|---|
-| 1 | channel hash | everyone | |
-| 2 | MAC | everyone | HMAC-SHA256 over the ciphertext, truncated |
-| 16m | ciphertext | everyone | AES-128-ECB of the padded plaintext below |
-
-The plaintext before encryption is:
-
-| Bytes | Field | Notes |
+| Route | Header | Raw packet |
 |---|---|---|
-| 2 | data_type | uint16 little-endian |
-| 1 | data_len | uint8 |
-| data_len | data | the Meshkeep inner record |
-| 0-15 | zero padding | to a multiple of 16 |
+| Flood, unscoped | 0x19 | `19 || 40 || payload` |
+| Flood, scoped to a region | 0x18 | `18 || codes (4) || 40 || payload` |
+| Along a path | 0x1A | `1A || path_len || path || payload` |
 
-So `data_type` and `data_len` are inside the channel encryption; only the channel hash, the 2-byte MAC and the ciphertext length are visible on air. The receiver decrypts the padded length and trims by `data_len` (`BaseChatMesh::onGroupDataRecv` L443-459). The outer layer is deterministic: the same channel, `data_type` and data always give the same bytes. A sender can therefore compute its own packet hash before sending, even through `CMD_SEND_CHANNEL_DATA`.
+- **Path hash size.** `path_len` 0x40 is zero hops with 2-byte hashes (bits 7-6 are hash size - 1, `Packet.h` L79), and repeaters append hashes of the size the packet carries. The companion's own path hash setting applies only to floods the firmware builds, never to `CMD_SEND_RAW_PACKET`, so the app sets the size here. Paths the app sends along use 2-byte hashes too ([ADR 0009](adr/0009-keeping-traffic-local.md)).
+- **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). Region keys for hashtag regions are SHA-256 of the name.
+- **Own echo.** A raw send skips the sender's seen table (`sendFlood` marks it, `CMD_SEND_RAW_PACKET` does not), so the sender's companion decodes its own flood when a repeater passes it on and queues it as received channel data. Identity dedupe hides it; the app uses it to confirm Sent.
 
-Payload length is `3 + 16 * ceil((3 + D) / 16)` for D data bytes.
+### Data budget
 
-### Meshkeep data_type (Proposed)
+D is at most **125** bytes: 8 cipher blocks, payload 147 bytes, as before the trailer.
 
-Placeholder **0xFF6B** (on the wire `6B FF`), inside the testing range FF00-FFFF that upstream's [number allocations](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/docs/number_allocations.md) leaves free for development. Upstream asks for a working demonstration before allocating a value in 0100-FEFF. **Needs upstream registration** before release.
+| Max D | Blocks incl. T | Payload | Path a host depot can capture, unscoped | Scoped |
+|---|---|---|---|---|
+| 141 | 10 | 163 | 8 bytes | 4 bytes |
+| **125** | 9 | 147 | **24 bytes** | **20 bytes** |
 
-### Data budget (Proposed)
+A raw send is at most `2 + 4 + 147 = 153` bytes, inside the 174-byte limit. Received channel data is at most `D <= 125`, inside the 167-byte limit.
 
-MeshCore allows 165 data bytes. Meshkeep uses at most **141** (D <= 141, 9 cipher blocks, payload 147 bytes):
+### data_type
 
-| Max D | Blocks | Payload | Raw packet at a depot | Path a stock-companion depot can capture | Path, scoped flood |
-|---|---|---|---|---|---|
-| 165 | 11 | 179 | 181 + path | none | none |
-| 157 | 10 | 163 | 165 + path | 8 bytes | 4 bytes |
-| **141** | 9 | 147 | 149 + path | **24 bytes** | **20 bytes** |
-
-The 147-byte payload also leaves room to wrap a stored packet in a fetch reply (section 6) that a stock companion passes to its app (173 bytes) and that a stock-companion depot can send along a path of up to 18 bytes.
-
-**What depots store.** A depot cannot see `data_type`, so it cannot tell Meshkeep records from other applications' datagrams on the same channel hash ([ADR 0004](adr/0004-blind-depots.md)). It stores `GRP_DATA` (payload type 0x06) only, never `GRP_TXT`, and only payloads of at most 147 bytes. Anything larger could not be served by a replay or a push.
+Placeholder **0xFF6B** (on the wire `6B FF`), inside the FF00-FFFF range upstream leaves free for development (`docs/number_allocations.md`). **Needs upstream registration** before release.
 
 ## 3. Inner record
 
-### Fixed header (Proposed)
+### Fixed header
 
-Every inner record, of every kind, starts with the same 14 bytes, so a receiver can always read the sender and sequence for gap detection.
+Bytes 0-15 have this layout in every version and kind, so any receiver can read the stream and sequence of a record, even one it cannot verify.
 
-| Offset | Bytes | Field | Encrypted | Notes |
-|---|---|---|---|---|
-| 0 | 1 | version and kind | no | bits 7-4 version (1 in this draft), bits 3-0 kind |
-| 1 | 1 | attempt | no | 0 on first send, +1 per retry |
-| 2 | 4 | sender key prefix | no | first 4 bytes of the sender's MeshCore public key |
-| 6 | 4 | sequence | no | per sender, per channel, per inner version; counts messages |
-| 10 | 4 | timestamp | no | sender's clock, display only |
-| 14 | k | kind-specific header | no | |
-| 14+k | b | body | yes | AES-128-CTR, section 1 |
-| 14+k+b | 8 | tag | no | section 1 |
+| Offset | Bytes | Field | Notes |
+|---|---|---|---|
+| 0 | 1 | version and kind | bits 7-4 version (1), bits 3-0 kind |
+| 1 | 1 | attempt | 0 on the flood; a new value per resend along a path; not covered by tag or nonce |
+| 2 | 4 | sender key prefix | first 4 bytes of the sender's MeshCore public key |
+| 6 | 2 | sender epoch | random, chosen when the sending client creates its counter |
+| 8 | 4 | sequence | per (sender client, channel); starts at 0 in each epoch; counts messages of every version and kind |
+| 12 | 4 | timestamp | sender's clock, display only |
+| 16 | k | kind header | |
+| 16+k | b | body | AES-128-CTR under K_enc |
+| 16+k+b | 8 | tag | |
 
-"Not encrypted" means not under the inner layer; the whole record is still inside the outer channel encryption. Because the first outer block holds the sequence number and the body is CTR output, the outer ECB layer no longer shows repeated blocks.
+Overhead is 24 bytes plus the kind header.
 
-**Attempt.** A retry with identical bytes has the same packet hash as the first send, and every repeater that carried the first send drops it while the hash is among its last 160. Each retry therefore increments `attempt`, which changes the ciphertext, the hash and the nonce. Depots store each attempt as a separate packet; members show a message once per (sender, sequence). A sender gives up visibly after attempt 255.
+### Body encryption
 
-A retry carries the same timestamp and text as attempt 0. Its receipts may be newer. Receivers show the text from the first copy whose tag verifies and take receipts from every verified copy.
+AES-128-CTR under K_enc. Initial counter block:
 
-### Kinds (Proposed)
+| Bytes | Field |
+|---|---|
+| 0-3 | sender key prefix |
+| 4-5 | sender epoch |
+| 6-9 | sequence |
+| 10 | version and kind |
+| 11 | sub: ESI for coded symbols, otherwise 0 |
+| 12-15 | block counter, big-endian, from 0 |
 
-| Kind | Name | Kind-specific header | Body |
+The attempt byte is not in the nonce, so every attempt carries the same body ciphertext.
+
+### Tag
+
+```
+tag = HMAC-SHA256(K_mac, record[0 .. len-8] with byte 1 set to 0)[0..8]
+```
+
+Receivers check the tag in constant time before using any field. Because the attempt byte is excluded, every attempt of a message has the same tag.
+
+### Message identity
+
+A message is identified by **(sender prefix, sender epoch, sequence, digest)**. A message has exactly one digest, whatever number of packets (pieces) carry it:
+
+| Kind | Pieces | Digest |
+|---|---|---|
+| 1 text, 3 invite update | one | the tag |
+| 2 coded symbol | up to 5, indexed by ESI | the object digest in the kind header, the same in every piece |
+
+- Same four values: the same message: another attempt, a copy, or another piece. Shown once.
+- Same prefix, epoch and sequence, different digest: two different messages claim one slot. Both are shown, flagged as a conflict. Neither is discarded.
+- Each (prefix, epoch) pair is one stream, starting at sequence 0. Gaps are tracked per stream, including a missing start.
+
+Rules for senders:
+
+- A client picks a fresh random epoch whenever it creates a counter: first use, reinstall, cleared storage, new device. It never reuses an epoch value it remembers.
+- Two clients on one radio (phone app and meshkeep-proxy, say) each keep their own epoch and counter. They are two streams from one sender.
+- The Meshkeep firmware keeps the counter on the radio.
+
+What this does with the cases in [review C2](reviews/2026-12-07-architecture-review.md):
+
+| Case | Result |
+|---|---|
+| Reinstall, new phone | New epoch: a new stream, nothing collides |
+| Second client | Separate streams |
+| Epoch collision (2^-16 per reset) | Old and new messages with equal sequence differ in digest: shown as conflicts, not lost |
+| Member squats another's slot | Conflict shown; both messages kept |
+| Member jumps a stream's sequence far ahead | Receivers chase gaps only within 32 of the highest sequence seen; a larger jump shows one "unknown number missing" marker, resolved by a list from a depot |
+
+### Retries
+
+A resend is byte-identical to the flood except the attempt byte. The outer packet differs only in its first cipher block and the trailer, so its hash is new and repeaters that carried the flood do not drop it. Any member holding a message can build attempts 1 to 15 and their hashes, and ignores those prefixes in announcements.
+
+A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A check names at most 8 hashes: the newest 8 attempt values sent for the piece.
+
+### Kinds
+
+| Kind | Name | Kind header | Body |
 |---|---|---|---|
 | 0 | reserved | | |
-| 1 | text | none | receipts, then UTF-8 text |
-| 2 | coded symbol | 5 bytes | one RaptorQ symbol of a long message |
-| 3-15 | reserved | | |
+| 1 | text | none | UTF-8 text, no terminator |
+| 2 | coded symbol | 11 bytes | one RaptorQ symbol of a short long message |
+| 3 | invite update | none | section 9 |
+| 4-15 | reserved | | |
 
-There is no receipt-only kind. The architecture carries receipts only on messages a member was sending anyway.
+A receiver that meets an unknown kind, or an unknown version whose fixed header parses, records the stream and sequence for gap detection and shows "a message this version cannot read". It cannot verify such a record's tag. When it has the raw packet (the receive log, a replay) it checks the 16-byte trailer under K_depot, which members hold; with only the channel data from the offline queue it has the 2-byte outer MAC alone, and the placeholder says so.
 
 ### Text (kind 1)
 
-| Offset in body | Bytes | Field |
-|---|---|---|
-| 0 | 1 | receipt count n |
-| 1 | 8n | receipt entries |
-| 1+8n | t | text, UTF-8, no terminator |
+| Text bytes t | Data D | Blocks incl. T | Payload | Raw, flood |
+|---|---|---|---|---|
+| 0-5 | 24-29 | 3 | 51 | 53 |
+| 6-21 | 30-45 | 4 | 67 | 69 |
+| 22-37 | 46-61 | 5 | 83 | 85 |
+| 38-53 | 62-77 | 6 | 99 | 101 |
+| 54-69 | 78-93 | 7 | 115 | 117 |
+| 70-85 | 94-109 | 8 | 131 | 133 |
+| **86-101** | 110-125 | 9 | 147 | 149 |
 
-Receipt entry ("seen up to"):
+**101 bytes of text fit in one packet.** Version 1 carries no receipts.
+
+### Coded symbol (kind 2): short long messages
+
+A message longer than 101 bytes is one RaptorQ object ([RFC 6330](https://www.rfc-editor.org/rfc/rfc6330)) of **at most 4 source symbols**. It is one message: one sequence number, one digest. Its pieces differ only by ESI.
+
+Object: `content type (1) || content`. Content type 1 is UTF-8 text. T = 125 - 16 - 11 - 8 = 90 bytes, so content is at most 359 bytes.
+
+Kind header:
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 4 | sender key prefix | |
-| 4 | sequence | the reporting member holds every message from this sender up to and including this one |
+| 2 | F | object length in bytes, at most 360 |
+| 1 | ESI | encoding symbol ID, the piece index |
+| 8 | digest | `HMAC-SHA256(K_mac, "meshkeep v1 obj" || prefix || epoch || sequence || F || object)[0..8]` |
 
-Overhead is 14 + 1 + 8 = 23 bytes, so with D <= 141:
+Body: one encoding symbol, encrypted with sub = ESI. Fixed OTI: T 90, Z 1, N 1, Al 1, SBN 0. The sender floods ESI 0 to K: K source symbols and one repair symbol, K + 1 pieces. Every piece is D = 125 and has its own tag. Receivers group pieces by (prefix, epoch, sequence, digest), decode once they have enough, and check the digest over the decoded object before showing it. Missing pieces are fetched from a depot like any packet. The message is Stored when every one of its K + 1 pieces is held ([state machines](state-machines.md)).
 
-| Text bytes t (no receipts) | Data D | Cipher blocks | GRP_DATA payload |
-|---|---|---|---|
-| 0-6 | 23-29 | 2 | 35 |
-| 7-22 | 30-45 | 3 | 51 |
-| 23-38 | 46-61 | 4 | 67 |
-| 39-54 | 62-77 | 5 | 83 |
-| 55-70 | 78-93 | 6 | 99 |
-| 71-86 | 94-109 | 7 | 115 |
-| 87-102 | 110-125 | 8 | 131 |
-| **103-118** | 126-141 | 9 | 147 |
-
-**118 bytes of text fit in one packet.** Each receipt carried costs 8 bytes of text. Longer text goes as a long message.
-
-### Coded symbol (kind 2): long messages
-
-A long message is one object coded with RaptorQ ([RFC 6330](https://www.rfc-editor.org/rfc/rfc6330)). It takes one sequence number; its packets differ by ESI.
-
-Object: `content type (1) || content`. Content type 1 is UTF-8 text; others are reserved. Content is therefore at most 65534 bytes.
-
-**Implementations must implement RFC 6330 in full**: any Z, N and Al, K' up to 56403, the K' padding of section 5.3.1 and the mapping ISI = ESI + K' - K. Version 1 only uses a subset of the parameters; a codec that handles only that subset does not meet [ADR 0010](adr/0010-raptorq.md). Leaving fixed fields out of the packet and carrying F in 16 bits is a transport encoding of the OTI, which RFC 6330 section 3.3 leaves to the application; the code is unchanged.
-
-Kind-specific header:
-
-| Bytes | Field | RFC 6330 | Notes |
-|---|---|---|---|
-| 2 | F | transfer length | object length in bytes, at most 65535; little-endian |
-| 3 | ESI | encoding symbol ID | 24 bits, the ESI of the FEC Payload ID; little-endian |
-
-Body: one encoding symbol of T bytes, encrypted with sub = ESI.
-
-| OTI field | Value | Carried |
-|---|---|---|
-| F, transfer length | object length | yes, 16 bits (RFC field is 40) |
-| T, symbol size | 114 bytes (141 - 14 - 5 - 8) | no, fixed |
-| Z, source blocks | 1 | no, fixed |
-| N, sub-blocks | 1 | no, fixed |
-| Al, symbol alignment | 1 | no, fixed |
-| SBN | 0 | no, fixed |
-
-The last source symbol is zero-padded to T, as RFC 6330 specifies. Every packet is D = 141 bytes. A sender never sends the same ESI twice: retries send new repair symbols, so `attempt` stays 0 and every packet is new to repeaters. How many extra symbols to send is an open point.
+**Implementations must implement RFC 6330 in full** ([ADR 0019](adr/0019-raptorq-v1.md)): any Z, N and Al, K' up to 56403, the K' padding and ISI = ESI + K' - K. Leaving fixed fields off the air is a transport encoding of the OTI, which RFC 6330 section 3.3 leaves to the application.
 
 ## 4. Packet identity
 
-MeshCore's packet hash is `SHA-256(payload type byte || payload)` truncated to 8 bytes (`Packet::calculatePacketHash`, `src/Packet.cpp` L41-48, `MAX_HASH_SIZE` 8 in `src/MeshCore.h`). It excludes the header's route and version bits, transport codes and the path, so a flood has one hash however it arrived. (TRACE packets also hash `path_len`; Meshkeep does not use TRACE.)
+MeshCore's packet hash is `SHA-256(payload type || payload)[0..8]` (`src/Packet.cpp` L41-48). Path, route bits and transport codes are excluded.
 
-- **Packet hash**: for a Meshkeep message, `SHA-256(0x06 || GRP_DATA payload)[0..8]`. This is the value repeaters keep in their 160-entry seen table, and the depot's storage key.
-- **Prefix**: `packet hash[0..4]`, used in announcements, fetches and pushes.
+- **Packet hash**: `SHA-256(0x06 || payload)[0..8]`. The depot's storage key and the key in repeaters' 160-entry seen table.
+- **Prefix**: `packet hash[0..4]`, used in announcements and gets. Custody checks use the full 8 bytes.
 
-A sender computes the hash of what it sends (the outer layer is deterministic, section 2). A member checks any packet a depot hands back by recomputing its hash. Prefix collisions inside one depot are possible. A depot returns every stored packet matching a requested prefix; the member keeps every match whose outer MAC and inner tag verify, and drops the rest.
+A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; with C1 junk cannot be admitted, so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
 
-## 5. Depot packets on RAW_CUSTOM
+## 5. Link packets: depot traffic on RAW_CUSTOM
 
-Depots send `RAW_CUSTOM` (payload type 0x0F) along a known path, or zero-hop (direct route, empty path). Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path, and every radio that hears it passes it to `onRawDataRecv`. Stock companions pass the payload to a connected app only.
+Everything between members and depots is `RAW_CUSTOM` (payload type 0x0F) along a path or zero-hop. Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path. Every radio that hears any hop logs it (`PUSH_CODE_LOG_RX_DATA`, before filtering), so a connected app also hears link packets passing through its area.
 
-### Depot identity and trust (Proposed)
-
-A depot has a MeshCore-format identity (Ed25519 key pair). **Depot ID** is the first 4 bytes of its public key. A host depot on a stock companion (ADR 0014) holds its own key pair, separate from the companion's.
-
-Members learn depot keys from the channel invite, not from the air. The invite carries the channel secret and the public keys of the depots that serve the channel; those keys are **pinned** for that channel. Depots therefore need no adverts, which would be floods outside [ADR 0002](adr/0002-ride-the-existing-network.md).
-
-- Only an announcement signed by a pinned depot can mark a message Stored or stop a sender's retries.
-- An announcement from an unpinned key, or one that fails verification, is at most a hint: the member may fetch the listed prefixes from a pinned depot.
-- Members send fetch requests only to pinned depots and accept replies only to those requests.
-
-Invite layout:
-
-| Bytes | Field | Notes |
-|---|---|---|
-| 1 | invite version | 1 |
-| 16 | channel secret | |
-| 1 | depot count d | |
-| 32d | depot public keys | |
-
-How the invite is shared (QR code, link, file) is outside the wire format. The channel name stays whatever MeshCore's own channel sharing uses.
-
-### Common header (Proposed)
+### Common layout
 
 | Offset | Bytes | Field | Notes |
 |---|---|---|---|
 | 0 | 1 | magic | 0x6B |
-| 1 | 1 | version and kind | bits 7-4 version (1), bits 3-0 raw kind |
-
-| Raw kind | Name | Section |
-|---|---|---|
-| 1 | announce | 5 |
-| 2 | replay | 6 |
-| 3 | list | 6 |
-| 4 | missing | 6 |
-| 5 | batch | 7 |
-| 6 | push symbol | 7 |
-
-`RAW_CUSTOM` has no upstream allocation scheme, so other applications may use the same first byte. Signatures, request tags and hash checks reject anything that is not ours.
-
-### Announcement (raw kind 1)
-
-| Offset | Bytes | Field | Notes |
-|---|---|---|---|
-| 0 | 2 | common header | `6B 11` |
+| 1 | 1 | version and link kind | bits 7-4 version (1), bits 3-0 link kind |
 | 2 | 4 | depot ID | |
-| 6 | 4 | depot time | |
-| 10 | 1 | retention | days; 255 means 255 or more |
-| 11 | 1 | via path_len | MeshCore path_len encoding (bits 7-6 hash size - 1, bits 5-0 count) |
-| 12 | P | via path | the path this announcement was sent along; empty when zero-hop |
-| 12+P | 1 | section count c | |
-| | 4 + 4n each | sections | see below |
-| end-64 | 64 | signature | Ed25519 by the depot key |
+| 6 | 2 | store epoch | the depot's; in a request, the requester's view of it |
+| 8 | 4 | N | send counter, request tag, or batch ID and ESI, by kind |
+| 12 | b | body | AES-128-CTR under K_lenc(D) |
+| 12+b | 8 | MAC | HMAC-SHA256(K_lmac(D), bytes before it)[0..8]; absent on replays and push symbols |
 
-Section:
+Counter block for the body: `depot ID (4) || store epoch (2) || N (4) || link kind byte (1) || index (1) || block counter (4, big-endian)`. Index is the reply number for replays, otherwise 0.
+
+A depot serving several channels tries each channel's link keys; the MAC tells which. Replays and push symbols carry no MAC: their content is checked by the packet hash it must match, and then by the outer MAC and inner tag.
+
+| Link kind | Name | Direction | N |
+|---|---|---|---|
+| 1 | announce | depot | send counter |
+| 2 | request | member | request tag, random |
+| 3 | status | depot | request tag |
+| 4 | list | depot | request tag |
+| 5 | replay | depot | request tag |
+| 6 | batch | depot | send counter |
+| 7 | push symbol | depot | batch ID (2) \|\| ESI (2) |
+
+The send counter is per depot per epoch, persisted, incremented for every announce and batch. `RAW_CUSTOM` has no allocation scheme, so other applications may use 0x6B; MACs and hash checks reject anything that is not ours.
+
+### Depot identity and the store epoch
+
+**Depot ID** is 4 random bytes chosen when the depot is provisioned, pinned in the invite (section 9). The per-depot link keys derive from the channel secret and the ID, so pinning an ID pins the keys. Depots have no Ed25519 identity in v1 and send no adverts.
+
+**Store epoch** is 2 random bytes chosen whenever the depot's store for a channel is created or recreated (first boot, wipe, replacement, unrecoverable corruption). Arrival indices and send counters restart with it. A member that confirms a new epoch treats everything it believed held there as not held ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). A wiped depot that happens to draw its old epoch again (1 in 65536) is not detected; the same odds apply to sender epochs.
+
+**Confirming an epoch.** An old announcement stays valid under D's link keys after D moves to a new epoch, so anyone who recorded one could replay it. A member therefore never acts on an epoch it learns from an announcement. On an announcement from an epoch it has not confirmed, it sends a list request with a fresh tag (at most once per depot per 10 minutes), and acts only on the epoch in the MACed reply to that tag. It remembers every epoch it has confirmed for D and never goes back to an earlier one.
+
+### Announce (link kind 1)
+
+Body:
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 1 | channel hash | |
-| 2 | held | packets held for this channel hash, saturating at 65535 |
-| 1 | n | prefixes in this section |
-| 4n | prefixes | newest first |
+| 2 | oldest held age | age of the oldest packet held, in 10-minute units of the depot's running time, saturating |
+| 2 | held | packets held for this channel, saturating |
+| 4 | newest index | arrival index of the newest packet held |
+| 4 | fingerprint | XOR of the first 4 bytes of the hashes of every packet held |
+| 1 | via path_len | MeshCore encoding |
+| P | via path | the path this announcement was sent along; empty when zero-hop |
+| 1 | n | prefixes |
+| 4n | prefixes | in arrival order |
 
-Signature: Ed25519 over `"meshkeep v1 ann" || payload[0 .. len-64]`.
+Size `34 + P + 4n`. A host depot can send `34 + P + 4n <= 172 - P`: 34 prefixes zero-hop, 30 along 8 bytes. Version 1 caps n at 16.
 
-The via path lets members at the far end reach the depot: reversed, it is their path to the depot. Retention is carried because members must be able to see it ([ADR 0003](adr/0003-delivery-guarantee.md)).
+- **Ordering.** Members accept an announcement only if its epoch is the one confirmed for D and its send counter is above the last accepted. Anything else is ignored, except that an unconfirmed epoch triggers a confirming list. There is no wall time, so a depot with a wrong clock still works.
+- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted, so the age undercounts. Members read it as "held for at least this long", which errs towards caution.
+- **Newest index** lets a member whose cursor equals it know there is nothing new without a list.
+- **Fingerprint** lets two depots, or a member that listed everything, tell "same set" from "different" ([roadmap](roadmap.md) has the resolution step).
+- **Via path** reversed is the path to the depot for anyone who hears the final hop. A member that hears the announcement at an intermediate hop takes the part of the via path already travelled (the via path minus the path still in the raw packet) and reverses that.
 
-The signature, checked against a pinned key, is what lets a sender trust "Stored". A signature alone proves nothing: anyone can make a key and sign a list of prefixes they overheard. Without pinning, a forged announcement could stop a sender's retries, which is the silent loss [ADR 0003](adr/0003-delivery-guarantee.md) rules out.
+### Request (link kind 2)
 
-**Freshness.** A member accepts an announcement only if its depot time is later than the last one it accepted from that depot, and, when the member's clock is set, no more than 15 minutes from it. A replayed old announcement is dropped.
-
-**Capacity.** With one section the payload is 81 + P + 4n bytes. A stock-companion depot can send `81 + P + 4n <= 172 - P`; a firmware depot is held only by what stock apps accept, `<= 173`.
-
-| Via path P | Prefixes, stock-companion depot | Prefixes, firmware depot |
-|---|---|---|
-| 0 (zero-hop) | 22 | 23 |
-| 3 | 21 | 22 |
-| 8 | 18 | 21 |
-
-**Batching.** A depot queues the prefix of every packet it stores. After the first new arrival it waits a hold-off, then sends an announcement carrying queued prefixes, oldest first, as many as fit; the rest follow in later announcements. Each prefix appears in two announcements, so one lost announcement does not cost a sender its Stored mark. With nothing queued the depot announces at a low rate, listing its newest prefixes. Hold-off and rates are open points.
-
-## 6. Fetch
-
-### Request: ANON_REQ with an ephemeral key
-
-The app builds the whole packet and sends it with `CMD_SEND_RAW_PACKET`. The layout is exactly what `Mesh::createAnonDatagram` (`src/Mesh.cpp` L512-538) produces and `Mesh::onRecvPacket` (L197-222) parses, so a stock firmware parser decrypts it.
-
-Raw packet: `header 0x1E (ANON_REQ, direct route, payload version bits 00) || path_len || path to the depot || payload`.
-
-Payload:
+N is a fresh random 4-byte tag. Body:
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 1 | destination hash | depot public key[0] (`Identity::copyHashTo`) |
-| 32 | ephemeral public key | fresh Ed25519 key per request |
-| 2 | MAC | HMAC-SHA256 keyed with Z, over the ciphertext, truncated |
-| 16m | ciphertext | AES-128-ECB with key Z[0..16], plaintext zero-padded |
+| 4 | seen counter | highest send counter the member has seen from (D, epoch) |
+| 1 | reply path_len | MeshCore encoding |
+| R | reply path | the path this request is sent along, member to depot |
+| 1 | op | |
+| | arguments | |
 
-Z is MeshCore's shared secret: `ed25519_key_exchange` (`lib/ed25519/key_exchange.c`), which is X25519 with the clamped first 32 bytes of the 64-byte private key and the Edwards public key converted to Montgomery form. The requester computes it with the ephemeral private key and the depot's public key; the depot with its own private key and the ephemeral public key. Nothing in the request identifies the member.
-
-Plaintext, following the convention of stock anonymous requests (`simple_repeater/MyMesh.cpp` L699-720, L166-216: 4-byte tag, request type, then a path):
-
-| Offset | Bytes | Field | Notes |
+| Op | Name | Arguments | Size |
 |---|---|---|---|
-| 0 | 4 | request tag | random; echoed in every reply |
-| 4 | 1 | request type | 0x10, Meshkeep (Proposed) |
-| 5 | 1 | request path_len | MeshCore encoding; the path this request is sent along |
-| 6 | R | request path | member to depot, at most 16 bytes |
-| 6+R | 1 | version and op | bits 7-4 version (1), bits 3-0 op |
-| 7+R | 1 | channel hash | |
-| 8+R | | op arguments | |
+| 1 | list | since (4, arrival index, exclusive, rounded down to a multiple of 16), max (1, at most 32) | 31 + R |
+| 2 | get | n (1, at most 16), prefixes (4n) | 27 + R + 4n |
+| 3 | check | n (1, at most 8), packet hashes (8n) | 27 + R + 8n |
+| 4 | need | batch ID (2), count (1), missing source bitmap (4) | 33 + R |
+| 5 | push | since (4, rounded as for list), count lacking (1) | 31 + R |
 
-The depot replies only along the reverse of the request path, so replies go back the way the request came. A request whose path is longer than 16 bytes gets no reply.
+The depot answers along the reverse of the reply path. R is at most 32 bytes; a host depot can answer a replay only along at most 13 bytes.
 
-The request type must stay clear of stock values: 0x00 and 0x20 upwards are login passwords, 0x01 to 0x03 are repeater requests. A depot that is also a repeater shares one identity, so 0x10 needs agreeing with upstream.
+**Freshness.** Each request carries a nonce (the random tag N) and a time stamp in the depot's own time base (the seen counter). The depot keeps:
 
-| Op | Name | Arguments |
-|---|---|---|
-| 1 | list | since (4, arrival index, exclusive), max entries (1, at most 39) |
-| 2 | get | count n (1, at most 16), prefixes (4n) |
+- a replay cache of request tags from the last 2 hours, up to 512 entries (4 KB with arrival counters);
+- its send counter at each of the last 24 hour boundaries.
 
-The depot gives every packet it stores an **arrival index**: per channel hash, uint32, increasing in arrival order, persisted, never reused. `since` 0 lists from the oldest packet held.
-
-**Size.** The stock companion sends at most 174 raw bytes, so with a P-byte path the ciphertext is at most `137 - P`, rounded down to 16. The plaintext of a get is 9 + R + 4n bytes; here R = P:
-
-| Path P = R | Ciphertext | Prefixes that would fit | Allowed per get |
-|---|---|---|---|
-| 0 | 128 | 29 | 16 |
-| 8 | 128 | 27 | 16 |
-| 16 | 112 | 21 | 16 |
-
-The request arrives with an empty path, at most 2 + 35 + 128 = 165 bytes, inside what a stock-companion depot can capture.
-
-### Response: RAW_CUSTOM along the reverse path (Proposed)
-
-The depot answers with raw packets sent along the reverse of the request path. All carry the request tag, so each reply is a new packet to every repeater, however often the same stored packet is served.
-
-Replay (raw kind 2), one per stored packet:
-
-| Bytes | Field |
+| Request | Depot action |
 |---|---|
-| 2 | common header `6B 12` |
-| 4 | request tag |
-| 1 | stored payload length |
-| up to 147 | stored GRP_DATA payload, exactly as heard |
+| tag in the replay cache | dropped |
+| seen counter within the last 2 hours, epoch its own | answered |
+| seen counter 2 to 24 hours old, or another epoch | one status with code 1, from a separate allowance: 1 per reply path per 10 minutes, 6 per hour in total, not counted against the reply limits |
+| seen counter older than 24 hours | dropped |
 
-List (raw kind 3):
+A recorded request replayed by an outsider therefore costs the depot nothing within 2 hours (cached), at most 6 short statuses an hour after that, and nothing after a day. Genuine members keep the shared reply allowance.
+
+**Cost.** The tag and seen counter add 8 bytes to every request, about 0.06 s; the epoch and counter add 6 bytes to every announcement, about 0.07 s. At an event that is about 0.11 s per message at the busiest repeater, 3% of the per-message cost ([airtime](airtime.md)).
+
+### Status (link kind 3)
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 2 | common header `6B 13` | |
-| 4 | request tag | |
-| 1 | channel hash | |
-| 1 | flags | bit 0: more entries after these |
-| 4 | through | arrival index of the last entry listed; the next list asks since this |
-| 1 | count n | at most 39 |
+| 4 | send counter | current, so the member can refresh |
+| 1 | code | 0 done, 1 stale or wrong epoch (refresh and resend), 2 over limit (try later), 3 not storing (see below) |
+| 1 | n | entries the bitmap covers |
+| 2 | bitmap | bit i set: entry i of the request is held |
+
+Size 28. A check is always answered with a status; a get with replays for what is held and a status if anything is not. A depot whose store is full and cannot evict, or that is otherwise unable to store, answers checks with code 3, so senders stop resending to it.
+
+### List (link kind 4)
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 1 | flags | bit 0: more after these |
+| 4 | through | arrival index of the last entry; the next list asks since this |
+| 1 | n | at most 32 |
 | 4n | prefixes | arrival order |
 
-Missing (raw kind 4):
+Size `26 + 4n`, at most 154.
 
-| Bytes | Field |
-|---|---|
-| 2 | common header `6B 14` |
-| 4 | request tag |
-| 1 | count n |
-| 4n | requested prefixes the depot does not hold |
+### Replay (link kind 5)
 
-A member accepts a replay if the tag is one it is waiting for and `SHA-256(0x06 || stored payload)` starts with a prefix it asked for. Then it decrypts as usual. Any other member near the end of the path that also missed the packet can check and use it the same way.
+Body is a stored payload, exactly as heard, running to the end of the packet; no MAC. Size `12 + payload`, at most 159. The member decrypts, checks that `SHA-256(0x06 || payload)` starts with a prefix it asked for, then checks outer MAC and inner tag. Any member at the end of the reply path that misses the same packet may use it the same way.
 
-### Reply limits (Proposed)
+Why raw replays and not the stored `GRP_DATA` sent along the path: the stored packet's hash is the original's, and repeaters that carried the original drop it while it is in their seen table, which is exactly when it is wanted. The tag in N makes every replay a new packet.
 
-A request is anonymous and costs about 165 bytes; its replies can cost far more airtime, along a path the requester names. Stock repeaters rate-limit anonymous requests for the same reason (`anon_limiter`, `simple_repeater/MyMesh.cpp` L168, L186, L205). A depot:
+### Reply limits
 
-- sends at most 17 packets per request (16 replays and one missing, or one list);
-- sends at most 32 reply packets per reply path in any 10 minutes;
-- sends at most 120 reply packets in any hour in total;
-- drops requests over these limits without replying. The member retries later.
+A depot sends at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests, and never exceeds its own airtime budget ([airtime](airtime.md)). Over a limit it sends one status with code 2 per path per 10 minutes, then nothing.
 
-**Why raw replays and not RESPONSE packets.**
+## 6. Area push
 
-- Size. A replay is 7 + 147 = 154 bytes. A `RESPONSE` (`createDatagram`) would be 1 + 1 + 2 + 16 * ceil((4 + 147) / 16) = 164 bytes. A stock-companion depot can send a replay along a reply path of up to 18 bytes, a `RESPONSE` only up to 8.
-- Delivery. The member's stock companion cannot decrypt a `RESPONSE` addressed to an ephemeral key (it is no contact), so it reaches the app only through the receive log, exactly like a raw packet. Encrypting it again adds nothing: the stored packet is already channel ciphertext.
-- Reuse. A replay helps every member at the end of the path; a `RESPONSE` helps only the requester.
-- Duplicate suppression. Both are unique thanks to the tag. Sending the stored `GRP_DATA` itself along the path would not be: its hash is the original's, and the repeaters that carried the original drop it while it is among their last 160 hashes, which is exactly when a member is most likely to want it.
+A depot pushes a batch of stored packets along a path ending at the repeater serving an area. That repeater transmits each packet once, with an empty path, to everyone near it ([ADR 0009](adr/0009-keeping-traffic-local.md)).
 
-## 7. Area push
-
-A depot pushes a batch of stored packets to an area by sending along a path that ends at the target repeater ([ADR 0009](adr/0009-keeping-traffic-local.md)). That repeater transmits each packet once with an empty path, and every radio near it receives it.
+**Trigger.** A push op from a member, or need reports. A depot never pushes unasked.
 
 ### Batch object
 
-The batch is K stored packets of one channel hash. Source symbol i is `length (1) || stored payload i || zero padding`, to T = 148 bytes (1 + the 147-byte maximum payload). One stored packet is exactly one source symbol, so a listener that already holds packet i knows source symbol i without receiving it, and needs only as many symbols as it is missing, plus a small decoding overhead.
+K stored packets of one channel, K at most 32, grouped by size. T = 1 + the largest stored payload in the batch. Source symbol i is `length (1) || stored payload i || zero padding to T`. A listener that holds packet i knows source symbol i without receiving it.
 
 | OTI field | Value | Carried |
 |---|---|---|
-| F | 148 K | no, from K in the batch header |
-| T | 148 | no, fixed |
-| Z, N, Al | 1, 1, 1 | no, fixed |
-| SBN | 0 | no, fixed |
-| ESI | 24 bits | yes |
+| F | T K | no, from K and T |
+| T | per batch, at most 148 | yes, in every symbol |
+| Z, N, Al | 1, 1, 1 | no |
+| SBN | 0 | no |
+| ESI | 16 bits | yes, in N |
 
-The full RFC 6330 requirement in section 3 applies here too.
-
-### Batch header (raw kind 5)
-
-| Bytes | Field | Notes |
-|---|---|---|
-| 2 | common header `6B 15` | |
-| 4 | depot ID | |
-| 4 | depot time | |
-| 2 | batch ID | per depot, incrementing, persisted across restarts |
-| 1 | channel hash | |
-| 1 | K | |
-| 4K | prefixes | in source symbol order |
-| 64 | signature | Ed25519 over the label `"meshkeep v1 batch"` followed by the bytes before it |
-
-Size 78 + 4K, so K <= 23 zero-hop and K <= 20 along a 13-byte path from a stock-companion depot.
-
-### Push symbol (raw kind 6)
+### Batch (link kind 6)
 
 | Bytes | Field |
 |---|---|
-| 2 | common header `6B 16` |
-| 4 | depot ID |
 | 2 | batch ID |
-| 3 | ESI |
-| 148 | encoding symbol |
+| 1 | K |
+| 1 | T |
+| 4K | prefixes in source symbol order |
 
-159 bytes: within what a stock app accepts, and sendable by a stock-companion depot along a path of up to 13 bytes. Every ESI is distinct, so no repeater suppresses a symbol.
+Size `24 + 4K`.
 
-### Order
+### Push symbol (link kind 7)
 
-1. The depot sends the batch header along the path.
-2. It sends repair symbols, ESI K upwards. The count is an open point; listeners cannot acknowledge.
-3. A listener fills in source symbols for packets it holds, decodes once it has enough, and checks each recovered packet against the signed prefix list. A failed decode or a mismatch (a forged symbol, say) is dropped, and the listener falls back to a fetch.
+N is `batch ID (2) || ESI (2)`. Body: K (1), T (1), one encoding symbol of T bytes. No MAC. Size `14 + T`, at most 162; a host depot can send it along at most 10 bytes.
 
-A listener that missed the batch header cannot use the symbols and fetches instead.
+Carrying K and T in every symbol lets a listener that missed the batch packet at least collect symbols, but it does not know which source symbols it already holds, so it needs about K symbols in total and will rarely get them from repairs sized for others. It sends a need with count K + 2 and an empty bitmap, or falls back to gets.
 
-## 8. Direct messages
+### Order and feedback
 
-The inner record is the same: same header, kinds, encryption and tag. Only the keys differ:
+1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols (ESI below K, which are plain replays); otherwise `count + 2` repair symbols (ESI K upwards).
+2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, cancel if they hear a need for the same batch with a count at least theirs, and otherwise send their own need.
+3. The depot sends `max(count) + 1` more repair symbols per round, at most 3 rounds per batch.
+4. A failed decode falls back to gets.
 
-```
-S     = the 32-byte MeshCore shared secret of the two members (ed25519_key_exchange)
-K_enc = HKDF-Expand(HKDF-Extract("meshkeep", S), "meshkeep v1 dm enc", 16)
-K_mac = HKDF-Expand(HKDF-Extract("meshkeep", S), "meshkeep v1 dm mac", 32)
-```
+## 7. Versioning
 
-The sequence counts per sender per recipient. The carrier is open: a stock companion passes to its app only `TXT_MSG` that is valid UTF-8 (`BaseChatMesh::onPeerDataRecv` L238-249) and requests it understands, so a binary record cannot reach a stock recipient as a normal direct message. See the open points.
+- One `data_type` for all versions.
+- Bytes 0-15 of the inner record keep their layout in every version, and the sequence counts records of every version, so a member running an older version sees a placeholder, never a silent gap.
+- Inner key labels carry the version; a new inner version derives new inner keys. Depot and link key labels carry none, so depots need no re-provisioning for a new inner version.
+- A receiver ignores link kinds, ops and versions it does not know; a depot stores every inner version, because it checks only the trailer and never looks inside.
+- Sizes (D 125, T 90, at most 4 source symbols, at most 32 per batch) belong to version 1.
 
-## 9. Versioning and forward compatibility
+## 8. Depot provisioning
 
-- One `data_type` for all versions. A new value only if the outer use of `GRP_DATA` changes.
-- Inner version 1. A receiver ignores a record whose version it does not know. Depots never look inside, so they store and serve every version.
-- Within a version the 14-byte header and the trailing 8-byte tag are fixed for every kind. A receiver that meets an unknown kind still checks the tag and records the sequence number for gap detection, then does not display it.
-- Sequence numbers are counted per inner version. A member that cannot read a newer version therefore sees no gaps from a sender who uses both.
-- New behaviour comes as new kinds, raw kinds or ops, not as changes to existing ones.
-- Key labels carry the version. A new version derives new keys, so old and new records cannot be confused.
-- Sizes (D <= 141, T = 114, T = 148) belong to version 1. Raising them, for example once firmware depots replace host depots, needs a new version.
-- Raw packets and fetch ops carry the same version nibble. A depot ignores ops and versions it does not know; a member ignores raw kinds it does not know.
+Done off air, by the organiser's app over USB or the depot's local web page. Per channel the depot receives:
+
+| Bytes | Field |
+|---|---|
+| 1 | channel hash |
+| 4 | depot ID |
+| 32 | K_depot |
+| 16 | K_lenc(D) |
+| 32 | K_lmac(D) |
+| 1 | area path count a, at most 8 |
+| a x (1 + P) | area paths: path_len and path to each repeater along the event route |
+
+Area paths come from the event plan. The depot announces along them at its idle rate even when no traffic has arrived from that area, so a station that has never had a flood stored still learns a path to the depot ([state machines](state-machines.md)).
+
+A depot serves only channels it has been provisioned for. It needs no clock and does not enforce the invite's validity window; the organiser removes a channel from it after the event.
+
+## 9. Invite
+
+The invite is how an organiser puts a station inside an event channel. **Anyone holding it is a member**: it carries the channel secret, so it is shared like a password, in person as a QR code or in a closed organisers' group.
+
+### Bytes
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 1 | format | 1 |
+| 2 | invite version | increases with every reissue for this channel |
+| 16 | channel secret | |
+| 4 | valid from | Unix seconds |
+| 4 | valid until | Unix seconds |
+| 1 | depot count d | at most 8 |
+| 4d | depot IDs | pinned |
+| 1 | region length r | 0: floods unscoped |
+| r | region name | hashtag region for scoped floods, ASCII |
+| 1 | name length | at most 32 |
+| n | event name | UTF-8 |
+
+Two depots, a 12-character region and a 24-character name make 74 bytes.
+
+### Encoding
+
+`MESHKEEP:` followed by the bytes in base32 (RFC 4648 alphabet, no padding). Upper case and digits fit QR alphanumeric mode: the 74-byte example is a 128-character string, a version 6 QR code at error correction M (or 5 at L). The string can also be pasted into a closed organisers' group. Never send it over MeshCore: it carries the channel secret.
+
+### Validity and revocation
+
+- Apps send on the channel only inside the validity window, judged by the phone's clock. Outside it they still show history and let members read depots. A Meshkeep firmware radio running without an app and without a set clock treats the window as advisory and ignores it.
+- A higher invite version replaces a lower one for the same channel secret.
+- **Revoke a depot** (lost, retired): issue a new version without it. Members stop counting it for Stored, and messages held only there go back to retrying ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). The new version can be scanned again or sent on air as an invite update.
+- **Close the event or lock someone out** (a stolen depot or radio): issue an invite with a new channel secret, out of band. Anything holding the old secret, or an old K_depot, can still inject on the old channel, which nobody uses any more.
+
+### Invite update (inner kind 3)
+
+Carries a new invite version on air, without the secret.
+
+| Bytes | Field |
+|---|---|
+| 2 | invite version |
+| 4 | valid until |
+| 1 | depot count d |
+| 4d | depot IDs |
+
+Members apply it if the version is higher than theirs and show who sent it. Any member can send one; version 1 trusts members, as the organiser chose them.
 
 ## Constants
 
@@ -490,55 +502,45 @@ All Proposed.
 | `data_type` | 0xFF6B (placeholder, testing range) |
 | Channel secret length | 16 bytes |
 | HKDF salt | `"meshkeep"` |
-| Channel labels | `"meshkeep v1 enc"`, `"meshkeep v1 mac"` |
-| Direct message labels | `"meshkeep v1 dm enc"`, `"meshkeep v1 dm mac"` |
-| Tag length | 8 bytes |
-| Max inner record D | 141 bytes |
+| Key labels | `"meshkeep v1 enc"`, `"meshkeep v1 mac"`, `"meshkeep v1 obj"` (digest); version-free: `"meshkeep depot"`, `"meshkeep link enc"`, `"meshkeep link mac"` |
+| Admission trailer | 16 bytes |
+| Inner tag, link MAC | 8 bytes |
+| Max inner record D | 125 bytes |
+| Text per packet | 101 bytes |
 | Inner version | 1 |
-| Inner kinds | 1 text, 2 coded symbol |
-| Long message symbol size | 114 bytes |
-| Long message max length | 65535 bytes of object, 65534 of content |
+| Inner kinds | 1 text, 2 coded symbol, 3 invite update |
+| Attempts per message | 0 to 15 |
+| Gap chase window | 32 sequence numbers |
+| Long message | at most 4 source symbols of 90 bytes, 359 bytes of text; K + 1 pieces |
 | Raw magic | 0x6B |
-| Raw kinds | 1 announce, 2 replay, 3 list, 4 missing, 5 batch, 6 push symbol |
-| Announcement signature label | `"meshkeep v1 ann"` |
-| Batch signature label | `"meshkeep v1 batch"` |
-| Announcements per prefix | 2 |
-| Anonymous request type | 0x10 |
-| Fetch ops | 1 list, 2 get |
-| Max request path | 16 bytes |
-| Max prefixes per get | 16 |
-| Max entries per list | 39 |
+| Link kinds | 1 announce, 2 request, 3 status, 4 list, 5 replay, 6 batch, 7 push symbol |
+| Request ops | 1 list, 2 get, 3 check, 4 need, 5 push |
+| Prefixes per announcement | at most 16 |
+| Prefixes per get, entries per list | 16, 32 |
+| Hashes per check | 8 |
+| Max request path | 32 bytes |
+| Replay cache | 2 hours, 512 tags |
+| Stale-request allowance | 1 status per path per 10 minutes, 6 per hour, 24-hour horizon |
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
-| Announcement freshness window | 15 minutes |
-| Invite version | 1 |
-| Push symbol size | 148 bytes |
+| Push batch | at most 32 packets; at most 3 need rounds |
+| Invite format, max depots | 1, 8 |
 
 ## Open points
 
-1. **data_type registration.** Request a value in 0100-FEFF from upstream once the bench works.
-2. **Request type 0x10.** Agree with upstream so a depot that is also a repeater never clashes with future stock anonymous requests.
-3. **Data budget.** 141 bytes is set by host depots on stock companions. Once depots run Meshkeep firmware, 157 bytes (134 of text) is possible; that would be version 2.
-4. **Announcement signature cost.** 64 of about 172 bytes. Kept, because with pinned keys it is what makes Stored trustworthy.
-5. **Announcement hold-off and rates**, and how depots in one area share the load (already in [open questions](open-questions.md)).
-6. **Repair symbol counts** for long messages and pushes, without acknowledgements.
-7. **Unauthenticated list and missing replies.** They are bound only by the 4-byte tag, which on-path observers see in the first reply. A forged list can hide entries for one request; members also rely on sequence gaps and announcements.
-8. **Request paths are not verified.** The request path arrives consumed, so a depot cannot check that a request really came along the path it names. The reply limits are what bound misuse; the numbers need bench data.
-9. **Direct message carrier.** Options: a pair channel whose 16-byte secret both members derive from their shared secret and load into a channel slot (depots then store it like any channel, at the cost of a slot per partner, and the app needs the shared secret, which on stock firmware needs the private key exported); or Meshkeep firmware only. The home-depot hand-off in the architecture depends on this.
-10. **Sender authentication** within a channel (already in open questions). Nothing here prevents a member using another's key prefix.
-11. **Invites.** How invites are shared, and how a channel adds, replaces or retires a depot key once members hold the old list.
-12. **Multiple channel hashes per announcement.** The layout allows it; whether depots should mix channels in one announcement depends on load.
-13. **Files.** Long message content types other than text.
+1. **data_type registration.** Request a value in 0100-FEFF once the bench works.
+2. **Path hash size.** Meshkeep companions should use 2-byte path hashes (`CMD_SET_PATH_HASH_MODE`) so a path names one repeater, not any of its namesakes. Which UK repeaters forward multi-byte paths needs checking on air.
+3. **Data budget.** 125 bytes is set by host depots on stock companions. Firmware depots would allow 141 (117 of text); that would be version 2.
+4. **Request paths are not verified.** A request arrives with its path consumed, so a depot cannot check the reply path it names. The MAC limits this to members; the reply limits bound it.
+5. **Fingerprint drift.** Two depots evicting at slightly different times never match exactly. Good enough to trigger an ESP-NOW sync; not a basis for LoRa reconciliation.
 
 ## Test vectors
 
-TODO. Generate from the reference implementation ([ADR 0014](adr/0014-prototype-on-stock-companions.md)) and check against stock firmware where it applies:
+TODO. Generate from the reference implementation and check against stock firmware where it applies:
 
-- HKDF outputs for a 16-byte channel secret.
-- An invite with two depot keys.
-- A text record: header, counter block, ciphertext, tag; then the full `GRP_DATA` payload, packet hash and prefix, checked against a stock companion receiving it.
-- A retry of the same message (attempt 1), showing the new hash.
-- A three-symbol long message.
-- A fetch request with a fixed ephemeral key, decrypted by stock `Mesh::onRecvPacket`.
-- A replay, a list and a missing reply.
-- A signed announcement and a batch header.
-- A push batch with K = 3, decoded with one stored packet missing.
+- HKDF outputs for a 16-byte secret and a depot ID.
+- A text record, its counter block, tag, `GRP_DATA` payload with trailer, packet hash and prefix; received by a stock companion as channel data with the right `data_len`.
+- Attempt 1 of the same message: same tag and body, new hash.
+- A two-symbol long message.
+- Each link kind, with fixed request tags.
+- A push batch with K = 3, decoded with one stored packet missing and with the batch packet missing.
+- An invite, its base32 string and an invite update.

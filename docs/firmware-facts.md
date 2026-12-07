@@ -13,6 +13,8 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Unknown payload types are never flooded. | [src/Mesh.cpp L328][M-unknown] |
 | A packet's identity for duplicate suppression is SHA-256 over payload type and payload, truncated to 8 bytes, not the route. TRACE packets also hash `path_len`. | [src/Packet.cpp L41-48][M-hash], [src/MeshCore.h L7][M-hashsize] |
 | Repeaters remember the last 160 packet hashes and will not forward a repeat. | [src/helpers/SimpleMeshTables.h L9][M-seen] |
+| A direct packet with an empty path is processed by every node that hears it and forwarded by none. | [src/Mesh.cpp L78-110][M-direct], [L344-357][M-route] |
+| Repeaters default to an airtime factor of 1.0. The dispatcher's budget is a token bucket, not a rolling-hour count: capacity is one hour times `1 / (1 + factor)` (30 min at 1.0, 6 min at 9), full at boot, refilled continuously at the same rate. So in one rolling hour a node can transmit up to about twice the nominal share: up to 100% at factor 1.0, about 20% at factor 9. The factor is clamped to 0 to 9. | [examples/simple_repeater/MyMesh.cpp L1027][M-rpaf], [src/Dispatcher.cpp L25-27, L38-53][M-budget], [src/Dispatcher.h L174][M-window], [src/helpers/CommonCLI.cpp L111][M-afclamp] |
 | Default flood limits are 64 hops, scoped or not, and 8 hops for adverts. Operators can lower them, and some do. | [examples/simple_repeater/MyMesh.cpp L1042-1044][M-fmax] |
 
 ## Regions (flood scopes)
@@ -23,6 +25,7 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Unscoped floods pass by default (wildcard allows flood). | [src/helpers/RegionMap.cpp L48][M-wild] |
 | A repeater drops a scoped flood whose code matches none of its configured regions. A repeater with no regions drops all scoped floods. | [src/helpers/RegionMap.cpp L190-205][M-match], [examples/simple_repeater/MyMesh.cpp L568][M-drop] |
 | Repeaters before 1.10 have no regions and forward scoped floods like any other (reported by operators, not checked in source). | |
+| A scoped flood's transport codes are the region code and 0. The region code is the first 2 bytes of the HMAC, with 0x0000 and 0xFFFF reserved (mapped to 0x0001 and 0xFFFE). | [src/helpers/TransportKeyStore.cpp L4-18][M-tk], [examples/companion_radio/MyMesh.cpp L478-487][M-codes] |
 | The companion applies one scope to all its floods, channel data included. Per-channel scope is a TODO upstream. | [examples/companion_radio/MyMesh.cpp L502][M-scope], [src/helpers/BaseChatMesh.cpp L578-579][M-gdscope] |
 | The app can force unscoped sends. | [examples/companion_radio/MyMesh.cpp L1978][M-unscoped] |
 
@@ -30,14 +33,18 @@ What the upstream firmware actually does, checked in the source. Line links poin
 
 | Fact | Source |
 |---|---|
-| The app can send channel datagrams, flooded or along a path (`CMD_SEND_CHANNEL_DATA`, present in companion 1.18). | [examples/companion_radio/MyMesh.cpp L1189][M-cd] |
+| The app can send channel datagrams, flooded or along a path (`CMD_SEND_CHANNEL_DATA`, present in companion 1.18). The firmware builds the payload itself, so nothing can follow the ciphertext; Meshkeep sends its own packets with `CMD_SEND_RAW_PACKET` instead. | [examples/companion_radio/MyMesh.cpp L1189][M-cd], [src/helpers/BaseChatMesh.cpp L556-585][M-sgd] |
+| Channel receivers reject ciphertext that is not a multiple of 16 bytes, check the 2-byte MAC over all ciphertext bytes, then decrypt all of them. | [src/Utils.cpp L147-175][M-mtd] |
+| `GRP_DATA` is rejected only if `data_len` exceeds the decrypted length minus 3; extra decrypted blocks are ignored. The app is given exactly `data_len` bytes, and data over 167 bytes is dropped. | [src/helpers/BaseChatMesh.cpp L443-460][M-gdr], [examples/companion_radio/MyMesh.cpp L106, L588-614][M-cdr] |
 | Maximum channel datagram data is 165 bytes. | [src/MeshCore.h L21][M-max] |
 | Companion protocol frames are at most 176 bytes. So a received packet reaches the app only if its raw length is at most 173 bytes, and the app can transmit a raw packet of at most 174 bytes. | [src/helpers/BaseSerialInterface.h L5][M-frame], [MyMesh.cpp L293][M-rxlog], [MyMesh.cpp L2036][M-rawpkt] |
 | Channel secrets set or read over the companion protocol are 16 bytes. A 32-byte set returns unsupported. | [examples/companion_radio/MyMesh.cpp L1743-1769][M-chan] |
 | Received channel data is queued for the app while it is away, but the queue holds 16 frames and drops the oldest channel message when full. | [examples/companion_radio/MyMesh.h L62][M-oq], [MyMesh.cpp L225-231][M-oqdrop] |
-| Raw packets reach the app only while it is connected; otherwise they are dropped. | [examples/companion_radio/MyMesh.cpp L819-835][M-rawapp] |
+| Raw packets reach the app only while it is connected; otherwise they are dropped. A raw payload reaches the app only if it is at most 172 bytes: the frame is payload plus 4, and every serial, BLE and WiFi `writeFrame` drops frames over 176. | [examples/companion_radio/MyMesh.cpp L818-835][M-rawapp] |
+| Companions also default to an airtime factor of 1.0, with the same token bucket. The app can set it (`CMD_SET_TUNING_PARAMS`). | [examples/companion_radio/MyMesh.cpp L904][M-cpaf], [L1461-1470][M-tune] |
+| The app can set the path hash size used for floods the companion firmware builds: 1, 2 or 3 bytes (`CMD_SET_PATH_HASH_MODE`). It does not apply to `CMD_SEND_RAW_PACKET`, whose path size is whatever the app writes in `path_len` (bits 7-6 are hash size - 1). Repeaters append hashes of the size the packet carries. | [src/Packet.h L79][M-phs], [src/Mesh.cpp L344-357][M-route], [examples/companion_radio/MyMesh.cpp L1495-1500][M-phm], [L478-504][M-codes] |
 | Anonymous requests are not signed. They carry the sender's public key in clear and are encrypted with a 2-byte MAC under the shared secret of the two keys, so the recipient learns who asked. | [src/helpers/BaseChatMesh.cpp L663][M-anon], [src/Mesh.cpp L526-533][M-anonfmt] |
-| The app can transmit any packet it builds (`CMD_SEND_RAW_PACKET`, present in companion 1.18). | [examples/companion_radio/MyMesh.cpp L2036][M-rawpkt] |
+| The app can transmit any packet it builds (`CMD_SEND_RAW_PACKET`, present in companion 1.18). Unlike the firmware's own sends, it does not mark the packet seen, so the sender's companion processes its own flood when a repeater passes it back. | [examples/companion_radio/MyMesh.cpp L2036][M-rawpkt], [src/Mesh.cpp L651][M-mark] |
 | The companion reports every packet it receives to a connected app, before any filtering, if its raw length is at most 173 bytes (`PUSH_CODE_LOG_RX_DATA`). | [examples/companion_radio/MyMesh.cpp L292][M-rxlog], [src/Dispatcher.cpp L199][M-disp] |
 | WiFi builds join an existing network as a client and serve the companion protocol over TCP. No access point mode, no web page. | [examples/companion_radio/main.cpp L258][M-wifi], [src/helpers/wifi/SerialWifiInterface.cpp L6][M-tcp] |
 
@@ -57,7 +64,12 @@ What the upstream firmware actually does, checked in the source. Line links poin
 
 ## UK network
 
-Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/8. At those settings a full packet takes about 1.8 s on air.
+Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/8.
+
+| Fact | Source |
+|---|---|
+| The firmware uses a 32-symbol preamble at SF8 and below, 16 above. | [src/helpers/radiolib/RadioLibWrappers.h L60][M-pre] |
+| So a full Meshkeep message (149 raw bytes) takes 1.43 s on air and the largest possible packet (250 bytes) 2.25 s. Worked in [airtime](airtime.md). | calculated |
 
 [M-direct]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L78
 [M-grp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L225-L248
@@ -77,7 +89,7 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-max]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/MeshCore.h#L21
 [M-oq]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.h#L62
 [M-oqdrop]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L225-L231
-[M-rawapp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L819-L835
+[M-rawapp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L818-L835
 [M-anon]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseChatMesh.cpp#L663
 [M-wifi]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/main.cpp#L258
 [M-tcp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/wifi/SerialWifiInterface.cpp#L6
@@ -94,3 +106,19 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-frame]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseSerialInterface.h#L5
 [M-chan]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1743-L1769
 [M-anonfmt]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L526-L533
+[M-route]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L344-L357
+[M-rpaf]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L1027
+[M-budget]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp#L25-L53
+[M-window]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h#L174
+[M-afclamp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/CommonCLI.cpp#L111
+[M-codes]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L478-L504
+[M-sgd]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseChatMesh.cpp#L556-L585
+[M-mtd]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Utils.cpp#L147-L175
+[M-gdr]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseChatMesh.cpp#L443-L460
+[M-cdr]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L588-L614
+[M-cpaf]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L904
+[M-tune]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1461-L1470
+[M-phm]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1495-L1500
+[M-pre]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/radiolib/RadioLibWrappers.h#L60
+[M-phs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Packet.h#L79
+[M-mark]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L651

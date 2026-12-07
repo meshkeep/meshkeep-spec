@@ -9,19 +9,17 @@ A blind depot cannot send a channel message, so it cannot reply inside the chann
 
 ## Decision
 
-Depots announce what they hold. An announcement lists, per channel hash, a count and the 4-byte prefixes of recently stored packet hashes. It also carries the depot's retention, the path it was sent along (so members can reverse it to reach the depot) and an Ed25519 signature by the depot key. Depots send one shortly after new traffic arrives (batched), and otherwise at a low rate.
+Depots announce what they hold. An announcement carries the depot's store epoch and send counter, the 4-byte prefixes of recently stored packet hashes, how many packets it holds, the age of the oldest, its newest arrival index, a fingerprint of its set, and the path it was sent along so hearers can reach the depot. It is encrypted and carries an 8-byte MAC under the depot's link key ([ADR 0016](0016-keyed-admission.md)).
 
-Members trust only depots whose public keys came with the channel invite. Only a valid signature from such a pinned depot marks a message Stored or stops retries. An announcement from any other key is at most a hint of what to fetch from a pinned depot.
+Members trust only depots pinned in the invite. An announcement from a pinned depot, in an epoch the member has confirmed and with a counter above the last it accepted, marks a message Stored, recorded against that depot and epoch. An announcement from an unfamiliar epoch is never acted on directly: it could be a recorded old one. The member confirms the epoch with a request under a fresh tag.
 
-Announcements go as raw packets along known paths: zero-hop to neighbours, or through a chosen repeater to an area ([ADR 0009](0009-keeping-traffic-local.md)).
-
-- A sender that sees its packet's prefix marks the message Stored.
-- A member that sees a prefix it lacks fetches it.
+Depots announce only after the packet is safely written. They send one shortly after new traffic (batched, each prefix twice), and otherwise at a low rate. They announce zero-hop, and along the reverse of the path each stored flood arrived by, so the sender hears it wherever it is. Among depots of one channel in one area, the lowest depot ID announces and the others stay quiet unless they hold something it did not list.
 
 ## Consequences
 
 - One packet serves every sender and receiver nearby, and links no sender to a message.
-- Stock companions pass raw packets to the app only while connected. A member who was away catches up through a normal fetch when they reconnect.
-- Members out of range of any announcement rely on sequence gaps and periodic fetches.
-- The signature costs 64 bytes, about a third of an announcement. Without pinned keys it would prove nothing, since anyone can make a key.
-- Adding or replacing a depot means updating the invite.
+- An announcement costs about 0.5 to 0.65 s, against about 0.9 s with a signature.
+- Ordering uses the depot's epoch and counter, not its clock; depots need no time.
+- Stock companions pass raw packets to the app only while connected. A member who was away catches up by listing each depot on reconnect.
+- Any member could forge an announcement. Members are provisioned ([ADR 0020](0020-event-organisers.md)).
+- Adding or retiring a depot means a new invite version.

@@ -23,5 +23,6 @@ A display board without LoRa (such as a CYD) is not a depot. It could be a statu
 
 ## Consequences
 
-- Storage format must survive power loss: append-only log, rebuilt index on boot.
+- Storage format must survive power loss: append-only log, flushed before a packet is announced, index rebuilt on boot. A store that cannot be recovered starts a new store epoch ([ADR 0017](0017-delivery-guarantee-v2.md)).
+- Depots need no clock. Retention is by arrival order, and ages are counted in running time.
 - The nRF52 boards lack WiFi and ESP-NOW. They are depots without a local web interface.
