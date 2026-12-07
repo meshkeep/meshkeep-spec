@@ -1,8 +1,8 @@
 # Wire format
 
-Draft. Byte-level layout of everything Meshkeep version 1 puts on air, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md); airtime is costed in [airtime](airtime.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
+Byte-level layout of everything Meshkeep version 1 puts on air, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
 
-Every value chosen here is **Proposed**. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
+Every value chosen here is **Proposed** until the wire format is frozen with test vectors. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
 
 ## Conventions
 
@@ -11,7 +11,7 @@ Every value chosen here is **Proposed**. The [constants table](#constants) colle
 - `a || b` is concatenation. `X[i..j]` is bytes i to j-1.
 - Times are Unix seconds, uint32. Only members' apps use wall time; depots never need it.
 - Labels are ASCII with no terminator.
-- "Stock companion" means meshcore-dev `examples/companion_radio` at the commit above. "Host depot" means depot software on a computer attached to a stock companion ([ADR 0014](adr/0014-prototype-on-stock-companions.md)).
+- "Stock companion" means meshcore-dev `examples/companion_radio` at the commit above. "Host depot" means depot software on a computer attached to a stock companion, the bench tooling of [ADR 0022](adr/0022-firmware-first-demo.md).
 
 ## 0. Size limits that shape everything
 
@@ -177,7 +177,7 @@ Rules for senders:
 - Two clients on one radio (phone app and meshkeep-proxy, say) each keep their own epoch and counter. They are two streams from one sender.
 - The Meshkeep firmware keeps the counter on the radio.
 
-What this does with the cases in [review C2](reviews/2026-12-07-architecture-review.md):
+How identity handles the awkward cases:
 
 | Case | Result |
 |---|---|
@@ -244,7 +244,7 @@ MeshCore's packet hash is `SHA-256(payload type || payload)[0..8]` (`src/Packet.
 - **Packet hash**: `SHA-256(0x06 || payload)[0..8]`. The depot's storage key and the key in repeaters' 160-entry seen table.
 - **Prefix**: `packet hash[0..4]`, used in announcements and gets. Custody checks use the full 8 bytes.
 
-A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; with C1 junk cannot be admitted, so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
+A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; junk cannot be admitted ([ADR 0016](adr/0016-keyed-admission.md)), so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
 
 ## 5. Link packets: depot traffic on RAW_CUSTOM
 
@@ -345,7 +345,7 @@ The depot answers along the reverse of the reply path. R is at most 32 bytes; a 
 
 A recorded request replayed by an outsider therefore costs the depot nothing within 2 hours (cached), at most 6 short statuses an hour after that, and nothing after a day. Genuine members keep the shared reply allowance.
 
-**Cost.** The tag and seen counter add 8 bytes to every request, about 0.06 s; the epoch and counter add 6 bytes to every announcement, about 0.07 s. At an event that is about 0.11 s per message at the busiest repeater, 3% of the per-message cost ([airtime](airtime.md)).
+**Cost.** The tag and seen counter add 8 bytes to every request, about 0.06 s; the epoch and counter add 6 bytes to every announcement, about 0.07 s.
 
 ### Status (link kind 3)
 
@@ -530,7 +530,7 @@ All Proposed.
 ## Open points
 
 1. **data_type registration.** Request a value in 0100-FEFF once the bench works.
-2. **Path hash size.** Meshkeep companions should use 2-byte path hashes (`CMD_SET_PATH_HASH_MODE`) so a path names one repeater, not any of its namesakes. Which UK repeaters forward multi-byte paths needs checking on air.
+2. **Path hash size.** The app writes 2-byte path hashes on every packet it builds (section 2). Which UK repeaters forward them needs checking on air (bench test 7).
 3. **Data budget.** 125 bytes is set by host depots on stock companions. Firmware depots would allow 141 (117 of text); that would be version 2.
 4. **Request paths are not verified.** A request arrives with its path consumed, so a depot cannot check the reply path it names. The MAC limits this to members; the reply limits bound it.
 5. **Fingerprint drift.** Two depots evicting at slightly different times never match exactly. Good enough to trigger an ESP-NOW sync; not a basis for LoRa reconciliation.

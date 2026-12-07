@@ -1,8 +1,8 @@
 # 0017. What "guaranteed" means, revised
 
-- Status: Proposed
+- Status: Accepted; timer values to be set by the host simulation
 - Date: 2026-12-07
-- Supersedes, once accepted: [0003](0003-delivery-guarantee.md)
+- Supersedes: [0003](0003-delivery-guarantee.md)
 
 ## Context
 
@@ -29,6 +29,6 @@ The machines that implement this are in [state machines](../state-machines.md).
 
 - States: Queued, Sent (transmitted, not just handed to the radio), Waiting for a depot, No depot in reach (message held), Stored (n depots), Expired.
 - No failed state and no unbounded retry: an unstorable message stays visible and held until the user deletes it.
-- Stays Proposed until the host simulation in [open questions](../open-questions.md) has exercised the timers it depends on.
+- The timer values (30 minutes, 30 days and those in the state machines) are provisional until the host simulation in [open questions](../open-questions.md) sets them.
 - Outbox copies are kept for up to 30 days; the app needs the storage.
 - Without senders authenticating, a member can still impersonate another. The guarantee makes that visible, not impossible.

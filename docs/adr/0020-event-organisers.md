@@ -1,6 +1,6 @@
 # 0020. Built for event organisers; invites by QR
 
-- Status: Accepted; airtime part superseded by [0024](0024-no-airtime-budget.md)
+- Status: Accepted, except the airtime rules in the last bullet, superseded by [0024](0024-no-airtime-budget.md)
 - Date: 2026-12-07
 
 ## Context

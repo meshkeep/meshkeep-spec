@@ -2,7 +2,6 @@
 
 What the upstream firmware actually does, checked in the source. Line links point at meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) (main, 2026-12-03). Recheck these when upstream moves.
 
-
 ## Repeaters
 
 | Fact | Source |
@@ -13,6 +12,7 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Unknown payload types are never flooded. | [src/Mesh.cpp L328][M-unknown] |
 | A packet's identity for duplicate suppression is SHA-256 over payload type and payload, truncated to 8 bytes, not the route. TRACE packets also hash `path_len`. | [src/Packet.cpp L41-48][M-hash], [src/MeshCore.h L7][M-hashsize] |
 | Repeaters remember the last 160 packet hashes and will not forward a repeat. | [src/helpers/SimpleMeshTables.h L9][M-seen] |
+| Regions and scopes apply only to floods. A packet sent along a path is forwarded by the repeater its path names next, whatever transport codes it carries and whatever regions the repeater holds; every region check in `allowPacketForward` is guarded by `isRouteFlood()`. Apart from the seen table, only `disable_fwd` stops it. So a stock public repeater relays Meshkeep's path-routed traffic with no configuration. | [src/Mesh.cpp L78-110][M-direct] (the forward test is [L89][M-fwd]), [examples/simple_repeater/MyMesh.cpp L562-571][M-allowfwd], [L682-694][M-rxregion] |
 | A direct packet with an empty path is processed by every node that hears it and forwarded by none. | [src/Mesh.cpp L78-110][M-direct], [L344-357][M-route] |
 | Repeaters default to an airtime factor of 1.0. The dispatcher's budget is a token bucket, not a rolling-hour count: capacity is one hour times `1 / (1 + factor)` (30 min at 1.0, 6 min at 9), full at boot, refilled continuously at the same rate. So in one rolling hour a node can transmit up to about twice the nominal share: up to 100% at factor 1.0, about 20% at factor 9. The factor is clamped to 0 to 9. | [examples/simple_repeater/MyMesh.cpp L1027][M-rpaf], [src/Dispatcher.cpp L25-27, L38-53][M-budget], [src/Dispatcher.h L174][M-window], [src/helpers/CommonCLI.cpp L111][M-afclamp] |
 | Default flood limits are 64 hops, scoped or not, and 8 hops for adverts. Operators can lower them, and some do. | [examples/simple_repeater/MyMesh.cpp L1042-1044][M-fmax] |
@@ -73,7 +73,10 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 | The firmware uses a 32-symbol preamble at SF8 and below, 16 above. | [src/helpers/radiolib/RadioLibWrappers.h L60][M-pre] |
 | So a full Meshkeep message (149 raw bytes) takes 1.43 s on air and the largest possible packet (250 bytes) 2.25 s. Worked in [airtime](airtime.md). | calculated |
 
-[M-direct]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L78
+[M-direct]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L78-L110
+[M-fwd]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L89
+[M-allowfwd]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L562-L571
+[M-rxregion]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L682-L694
 [M-grp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L225-L248
 [M-raw]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L292-L295
 [M-unknown]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L328
