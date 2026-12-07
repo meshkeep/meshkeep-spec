@@ -65,35 +65,51 @@ impl<S: Storage> Node<S> {
     pub fn tick(&mut self, now: Now, rng: &mut (impl RngCore + CryptoRng));
     pub fn next_deadline(&self) -> Option<Millis>;
     pub fn poll_output(&mut self) -> Option<Output<'_>>;
+    pub fn persist_done(&mut self, now: Now, ok: bool);
     pub fn poll_transmit(&mut self, now: Now) -> Option<TxPacket>;
     pub fn status(&self) -> Status;
 }
 ```
+
+`Now` replaces the `WallClock` trait in meshkeep-core's `time.rs`, which goes when the facade lands: time is always an argument.
 
 ### Call pattern
 
 1. `new`, then `restore` once for every stored record, in any order, then `start`. `start` arms every timer from `now`.
 2. Feed every received raw packet to `on_rx`, configuration to `configure`, user actions to `command`.
 3. Call `tick` when `now.mono` reaches `next_deadline()`, and after any other call. Calling it early is harmless.
-4. After each call, drain `poll_output` until empty, then `poll_transmit` whenever the radio can take a packet.
+4. After each call, drain `poll_output` until empty, answering each `Persist` with `persist_done`, then call `poll_transmit` whenever the radio can take a packet.
 
 ### Rules
 
-- **Outputs before transmits.** `poll_transmit` returns nothing while any output is waiting. The host makes each `Persist` durable before it polls again. This is how "persist before first send" for the outbox and "write, sync, then announce" for the depot reach every host, including one whose storage is asynchronous.
+- **Outputs before transmits.** `poll_transmit` returns nothing while any output is waiting or any `Persist` is unanswered. After a `Persist` the core offers nothing more until the host calls `persist_done`, with `ok` true only once the record is durable. This is how "persist before first send" for the outbox reaches every host, including one whose storage is asynchronous.
 - **Transmit order is the core's.** `poll_transmit` returns packets in [transmit order](state-machines.md#transmit-order) and only when they are due (jitter and holds included). The host sends what it gets, in order, with no added delay. `class` is for the host's own queue only.
 - **Received packets are never errors.** Malformed, foreign or duplicate packets give `Ignored` and a status counter. `on_rx` sees every packet the radio decodes and does its own deduplication by packet hash. The outcome is informational: the host handles the packet as it would without Meshkeep ([ADR 0007](adr/0007-firmware-fork-policy.md)).
 - **No time survives a restart.** `Millis` values are never persisted. Records hold counts, running time and wall time only; `start` re-arms timers.
+- **Records change rarely.** A record is written when its state changes in a way the user could see or a restart must keep: for an outbox message, created, Stored and deleted. Never per retry, per timer or per received packet. Flash wear on the radio depends on this.
 - **Single owner.** A `Node` is called from one thread or task, never re-entered, and makes no calls of its own except to `Storage` and the RNG passed in.
 
 ### Persistence records
 
-Small state (outbox messages, member sync per depot, depot counters and epoch, provisioning, learned areas) crosses the boundary as keyed records. The host stores them however it likes (files on the radio, a database in the app, IndexedDB in a browser) and hands them all back at the next start. Values are at most 1024 bytes, opaque to the host, `postcard` encoded, and start with a format version byte. The core reads every older format version and refuses newer ones with `UnknownVersion`; the host keeps such a record and the core starts as if it were absent.
+Small state (outbox messages, member sync per depot, depot counters and epoch, provisioning, learned areas) crosses the boundary as keyed records. The host stores them however it likes (files on the radio, a database in the app, IndexedDB in a browser) and hands them all back at the next start. Values are at most 1024 bytes, opaque to the host, `postcard` encoded, and start with a format version byte. The core reads every older format version and refuses newer ones with `UnknownVersion`. The host keeps such a record; the core starts without its state and never writes or deletes that key, so the record survives for the newer version that wrote it.
+
+### Failed writes
+
+A record write that fails is answered `persist_done(now, false)`. The core offers the same record again after 1 s, 10 s and 60 s. If the fourth attempt fails it enters a storage fault: it emits a `StorageFault` event, sets the fault bit in its status and logs an error, and keeps retrying every 10 minutes; a success clears the fault. Until a record is durable nothing that depends on it is transmitted: a new message is not sent, a depot does not use a new store epoch before it is saved. Transmits that depend on no unsaved record carry on. The retry intervals are open parameters. Failed writes to the depot log follow the depot's [store](state-machines.md#store) machine (`STUCK`).
 
 The depot's packet log is the one exception: it is large and read at random for replays, so the core reaches it through the synchronous `Storage` trait instead. Only firmware and the host prototype run depots, and both have synchronous storage. Its shape (block device or file), record format and what else lives in it are for the store design ([#17](https://github.com/meshkeep/meshkeep-spec/issues/17)); the C sketch below shows a block device as a placeholder.
 
 ### Commands and events
 
-`command` takes, and `Output::Event` carries, `postcard` encodings of `Command` and `Event` enums defined in meshkeep-core (send a message, mark read; message state changed, message received, depot checked at, and so on). Bytes rather than structs keep both the C ABI and the companion link stable: Meshkeep firmware passes them between its core and the app unchanged, and the app decodes them with the same crate. How they travel over the companion protocol is a firmware issue.
+`command` takes, and `Output::Event` carries, `postcard` encodings of `Command` and `Event` enums defined in meshkeep-core (send a message, mark read; message state changed, message received, depot checked at, storage fault, and so on). Bytes rather than structs keep both the C ABI and the companion link stable: Meshkeep firmware passes them between its core and the app unchanged, and the app decodes them with the same crate. How they travel over the companion protocol is a firmware issue.
+
+### Mixed versions of app and radio
+
+A radio running the core advertises a capability bit set and the highest command encoding it reads, in its status and in the companion handshake. Each capability is a piece of work the radio does instead of the app (the outbox, member sync, depot catch-up, RaptorQ decoding, and so on).
+
+- **App newer than the radio.** For anything the radio does not advertise, the app takes the stock-companion path: it runs that part of the core itself on raw packets, exactly as with stock firmware. It encodes commands at the highest version the radio reads.
+- **App older than the radio.** It ignores capability bits it does not know. Whatever it does not hand to the radio it does itself, as with stock firmware.
+- **Readers.** Every reader accepts all older encodings of records, commands and events and skips event kinds it does not know.
 
 ## Firmware: the C ABI
 
@@ -117,13 +133,13 @@ The depot's packet log is the one exception: it is large and read at random for 
 
 /* Results: 0 or a positive count is success, negative is an error. Codes are only ever appended. */
 #define MK_OK            0
-#define MK_ERR_ABI      -1  /* header and library majors differ */
+#define MK_ERR_ABI      -1  /* header and library versions differ */
 #define MK_ERR_ARG      -2  /* null pointer or impossible length */
 #define MK_ERR_BUFFER   -3  /* caller's buffer too small; the item stays queued */
 #define MK_ERR_STATE    -4  /* call out of order, such as mk_rx before mk_start */
 #define MK_ERR_INPUT    -5  /* config, invite or command bytes invalid */
 #define MK_ERR_VERSION  -6  /* record or command from a newer version */
-#define MK_ERR_STORAGE  -7  /* a storage callback failed */
+#define MK_ERR_STORAGE  -7  /* the depot log failed */
 #define MK_ERR_FULL     -8  /* a fixed capacity is reached, such as the outbox */
 
 typedef struct mk_core mk_core;
@@ -145,7 +161,10 @@ typedef struct {        /* depot log; shape set by the store design (#17) */
 typedef struct {
     uint32_t size;      /* sizeof(mk_platform), for growth within a major */
     void *ctx;
-    void (*random)(void *ctx, uint8_t *dest, size_t len);              /* cryptographic */
+    void (*random)(void *ctx, uint8_t *dest, size_t len);              /* hardware TRNG only */
+    void *(*alloc)(void *ctx, size_t size, size_t align);              /* NULL if it cannot */
+    void (*free)(void *ctx, void *ptr, size_t size, size_t align);
+    size_t heap_budget;                                                /* bytes the core may hold at once */
     void (*log)(void *ctx, uint8_t level, const char *msg, size_t len); /* 1 error .. 4 debug */
     void (*panic)(void *ctx, const char *msg, size_t len);             /* must not return */
     const mk_storage_ops *store;                                       /* NULL without a depot role */
@@ -165,12 +184,15 @@ typedef struct {
     uint32_t outbox_messages;
     uint32_t outputs_waiting, tx_waiting;
     uint32_t rx_taken, rx_ignored;
-    uint32_t heap_size, heap_used, heap_peak;
+    uint64_t capabilities;         /* work this radio does instead of the app */
+    uint8_t  command_version;      /* highest command encoding it reads */
+    uint8_t  faults;               /* bit 0 storage fault */
+    uint32_t heap_budget, heap_used, heap_peak;
     int32_t  last_error;
 } mk_status;
 
 uint32_t mk_abi_version(void);
-int32_t  mk_init(uint32_t abi_major, const mk_platform *platform, mk_core **out);
+int32_t  mk_init(uint32_t abi_major, uint32_t abi_minor, const mk_platform *platform, mk_core **out);
 int32_t  mk_restore(mk_core *c, const uint8_t key[MK_KEY_LEN], const uint8_t *value, size_t len);
 int32_t  mk_start(mk_core *c, mk_now now);
 int32_t  mk_configure(mk_core *c, mk_now now, uint8_t kind, const uint8_t *bytes, size_t len);
@@ -180,6 +202,7 @@ int32_t  mk_tick(mk_core *c, mk_now now);
 uint64_t mk_next_deadline(const mk_core *c);
 /* Returns 1 and fills the item, 0 if none waiting, or an error. */
 int32_t  mk_poll_output(mk_core *c, uint8_t *kind, uint8_t key[MK_KEY_LEN], uint8_t *buf, size_t cap, size_t *len);
+int32_t  mk_persist_done(mk_core *c, mk_now now, bool ok);
 int32_t  mk_poll_tx(mk_core *c, mk_now now, uint8_t *buf, size_t cap, size_t *len, uint8_t *tx_class);
 int32_t  mk_status_read(const mk_core *c, mk_status *out);
 ```
@@ -188,33 +211,43 @@ int32_t  mk_status_read(const mk_core *c, mk_status *out);
 
 ### How the fork uses it
 
-- **Receive.** The fork overrides `logRxRaw`, which MeshCore calls with every raw frame before parsing, and passes the frame to `mk_rx` with SNR times four and RSSI, then calls the upstream body ([firmware facts](firmware-facts.md#firmware-hooks)).
+- **Receive.** MeshCore calls `logRxRaw` with every raw frame before parsing; the companion and repeater already override it. The fork adds a call to `mk_rx` at the top of those overrides, with SNR times four and RSSI, and does nothing else there: outputs are drained and flash written later in the main loop, outside the receive path ([firmware facts](firmware-facts.md#firmware-hooks)).
 - **Transmit.** In its loop, when MeshCore's outbound queue has nothing due, the fork takes one packet from `mk_poll_tx`, builds a MeshCore packet from the raw bytes and queues it with `sendPacket` and no delay. Waiting for an idle queue keeps the core's order and never fills MeshCore's packet pool. The MeshCore priority for each `tx_class` is set in the firmware issue.
 - **Time.** MeshCore's millisecond clock is 32 bits and wraps after 49.7 days; the fork extends it to 64 bits for `mono_ms`. `unix_s` is the radio's RTC if it has been set, else 0.
-- **Randomness.** `random` calls MeshCore's `RNG::random`, backed by the board's hardware generator.
-- **Records.** One file per record key on the board's filesystem; `mk_restore` for each at boot before `mk_start`.
+- **Randomness.** `random` reads the hardware TRNG directly: on nRF52 the RNG peripheral (through the SoftDevice) or the CC310; on ESP32-S3 `esp_fill_random`, which is true random only while RF or the bootloader entropy source is on, so the fork enables the latter before `mk_init`. Every key, nonce and ID the core makes comes from this hook. MeshCore's own mesh RNG is a seeded PRNG and is never used for them ([firmware facts](firmware-facts.md#firmware-hooks)).
+- **Records.** On the larger filesystem (on nRF52 the external flash or ExtraFS, never InternalFS, which is too small for the wear); `mk_restore` for each at boot before `mk_start`. One file per key unless the firmware issue finds that each file costs a whole flash block, in which case records go into one append-only file.
+- **Panic loop guard.** The fork counts boots that end in a panic before the core has run 10 minutes. After three in a row it moves the records aside, starts without them and shows a storage fault.
 - **Threading.** All calls from the main loop task. Callbacks must not call `mk_*`.
 
 ## Memory model
 
 - **Static state.** All core state lives in one static `Node` inside `meshkeep-ffi`, in `.bss`, so the firmware's size report shows it. `mk_init` returns a pointer to it; there is one instance. Every queue, table and buffer has a fixed capacity chosen per build (companion or depot, board) with `heapless`; when one is full the call returns `MK_ERR_FULL` or the state machine's own overflow rule applies. Buffers over 256 bytes live in the static state, never on the stack.
-- **Hot path allocates nothing.** `on_rx`, `tick`, `poll_output`, `poll_transmit` and `status` never allocate. A test runs a long scripted session on the host under an allocator that fails any allocation during those calls.
-- **Allocation is cold and bounded.** Only configuration (invite parsing) and RaptorQ allocate. They use a dedicated arena (`embedded-alloc`) inside `meshkeep-ffi`, never the C heap, so neither side can starve the other. The arena is a static array sized per build.
-- **RaptorQ fits by construction.** Before decoding, the core checks the block's K and T against the build's limits and leaves a larger block to the app; it decodes one block at a time. The arena is sized for that worst case, so an allocation failure is a bug: it panics.
+- **Hot path allocates nothing.** `on_rx`, `tick`, `poll_output`, `persist_done`, `poll_transmit` and `status` never allocate. A test runs a long scripted session on the host under an allocator that fails any allocation during those calls.
+- **No permanent arena.** Rust's global allocator in `meshkeep-ffi` calls the platform's `alloc` and `free`, which use the firmware's heap (PSRAM first where the board has it). Nothing is reserved at boot. Only invite parsing (a few hundred bytes, briefly) and RaptorQ allocate.
+- **Budget from measured heap.** Before `mk_init` the fork measures the largest free heap block and passes a budget: that figure minus a reserve for MeshCore, BLE and WiFi. The core never holds more than the budget at once.
+- **RaptorQ on demand.** Before decoding a block the core estimates the workspace for its K and T from a table measured on the target, with a margin. If it fits the budget, it allocates the workspace, decodes that one block and frees it. If not, it leaves the block to the app. An allocation failure inside the decoder cannot be recovered in Rust and panics, so the estimate and the reserve must be conservative.
 - **Panics.** `panic = "abort"`. The panic handler formats a short message and calls the platform's `panic`, which logs it and reboots. Records already persisted carry the state across.
 
-| Build | RaptorQ limit | Arena | Basis |
-|---|---|---|---|
-| ESP32-S3 | K <= 32, T <= 148 | 128 KiB | peak 102432 B on a 32-bit host with loss ([#34](https://github.com/meshkeep/meshkeep-spec/issues/34)) |
-| nRF52840 | K <= 8, T <= 148 | 64 KiB | K=4 peak 40036 B; K=8 not yet measured |
-| Without RaptorQ | none decoded | 4 KiB | invite parsing only |
+| Build | RaptorQ on the radio | Basis |
+|---|---|---|
+| ESP32-S3 | within the budget; K <= 32, T <= 148 provisional | peak 102432 B on a 32-bit host with loss ([#34](https://github.com/meshkeep/meshkeep-spec/issues/34)); the limit holds until measured on the bench with BLE and WiFi active |
+| nRF52840 | none in version 1 | a full companion leaves too little RAM and flash; the app decodes area pushes and long messages, and the radio still relays and stores raw symbols |
 
-Firmware decodes RaptorQ only once [ADR 0019](adr/0019-raptorq-v1.md)'s conditions are met; until then firmware builds leave the `raptorq` feature off and use the last row.
+Firmware decodes RaptorQ only once [ADR 0019](adr/0019-raptorq-v1.md)'s conditions are met; until then ESP32-S3 builds also leave the `raptorq` feature off. Every firmware build has the `alloc` feature, which invite parsing needs.
 
 ## Errors and logging
 
 - **Rust.** Calls return `Result<_, Error>` with the core's `Error`. Errors are for host misuse and bad input from the user or organiser, never for what arrives over the air.
-- **C.** Negative `int32_t` codes from the header. Each code is fixed for the life of the ABI; new codes are appended. Detail (such as the text of `Error::Invalid`) goes to the log, not across the ABI.
+- **C.** Negative `int32_t` codes from the header. Each code is fixed for the life of the ABI; new codes are appended. Detail (such as the text of `Error::Invalid`) goes to the log, not across the ABI. meshkeep-core's `Error` gains `Full` and `Storage`; the mapping is:
+
+| `Error` | C code |
+|---|---|
+| `Truncated`, `BadLength`, `BadMac`, `BadTag`, `BadTrailer`, `WrongChannel`, `UnknownKind`, `TooLong`, `Invalid` | `MK_ERR_INPUT` |
+| `UnknownVersion` | `MK_ERR_VERSION` |
+| `Full` | `MK_ERR_FULL` |
+| `Storage` | `MK_ERR_STORAGE` |
+
+`MK_ERR_ABI`, `MK_ERR_ARG`, `MK_ERR_BUFFER` and `MK_ERR_STATE` come from `meshkeep-ffi` itself.
 - **Dart and JavaScript.** An error becomes an exception carrying the code name and the detail text.
 - **Logging.** The core logs with the `log` crate. `meshkeep-ffi` installs a logger that formats into a 120-byte buffer and calls the platform's `log`; release firmware compiles out debug. The app's bridge forwards log lines to Dart, `meshkeep-wasm` to the browser console. Lines are plain ASCII, one line, no newline.
 - **Never logged.** Keys, channel secrets, invite text and plaintext, at any level.
@@ -222,7 +255,7 @@ Firmware decodes RaptorQ only once [ADR 0019](adr/0019-raptorq-v1.md)'s conditio
 
 ## App and browser
 
-The app and the browser use `meshkeep-api`: `Session` wraps `Node<NoStorage>` with owned types and generates randomness itself (`getrandom`; `crypto.getRandomValues` in a browser). Time still comes from the caller on every call. Every function is synchronous: the app owns one `Session` and calls it from one isolate, and the core starts no threads.
+The app and the browser use `meshkeep-api`: `Session` wraps `Node<NoStorage>` with owned types and takes randomness from the operating system's CSPRNG (`getrandom`; `crypto.getRandomValues` in a browser, through its JS backend). Time still comes from the caller on every call. Every function is synchronous and marked `#[frb(sync)]` in the bridge, since flutter_rust_bridge otherwise runs calls on a worker pool: the app owns one `Session` and calls it from one isolate, and the core starts no threads.
 
 ```rust
 pub struct Session { /* Node<NoStorage> */ }
@@ -242,16 +275,17 @@ impl Session {
     pub fn tick(&mut self, mono_ms: u64, unix_s: Option<u32>);
     pub fn next_deadline(&self) -> Option<u64>;
     pub fn poll_output(&mut self) -> Option<Output>;
+    pub fn persist_done(&mut self, mono_ms: u64, unix_s: Option<u32>, ok: bool);
     pub fn poll_transmit(&mut self, mono_ms: u64, unix_s: Option<u32>) -> Option<TxPacket>;
     pub fn status(&self) -> Status;
 
     // Codecs for a host that talks to a radio running the core.
-    pub fn encode_command(cmd: Command) -> Vec<u8>;
+    pub fn encode_command(cmd: Command, peer_version: u8) -> Result<Vec<u8>, ApiError>;
     pub fn decode_event(bytes: Vec<u8>) -> Result<Event, ApiError>;
 }
 ```
 
-On a stock companion the app runs the member core itself: `on_rx` takes each `PUSH_CODE_LOG_RX_DATA` frame with the SNR and RSSI it carries, and each `TxPacket` goes out with `CMD_SEND_RAW_PACKET`, whose 174-byte limit `Session` keeps to ([firmware facts](firmware-facts.md#stock-companion)). With Meshkeep firmware the radio runs the core and the app uses only the codecs. Records go into the app's own database; a write completes before the app polls again.
+On a stock companion the app runs the member core itself: `on_rx` takes each `PUSH_CODE_LOG_RX_DATA` frame with the SNR and RSSI it carries, and each `TxPacket` goes out with `CMD_SEND_RAW_PACKET`, whose 174-byte limit `Session` keeps to ([firmware facts](firmware-facts.md#stock-companion)). With Meshkeep firmware the radio does the work it advertises and the app uses the codecs for that, running the rest itself ([mixed versions](#mixed-versions-of-app-and-radio)). Records go into the app's own database; the app calls `persist_done` when the write completes.
 
 - **App, all platforms: flutter_rust_bridge.** It generates Dart classes for Rust structs and enums, runs on Android, iOS, desktop and the web from one bridge crate, and is widely used. Hand-written `dart:ffi` over the C ABI was rejected: Flutter's web build has no `dart:ffi`, and hand-kept Dart copies of every enum are the drift [ADR 0015](adr/0015-rust-core.md) exists to prevent.
 - **App, web build.** flutter_rust_bridge's web target is used if it runs where the app's web build is hosted (its documentation calls for particular hosting headers; the bridge issue checks). Otherwise the web build calls `meshkeep-wasm` through `dart:js_interop`: the same API, so nothing above the bridge changes.
@@ -259,15 +293,16 @@ On a stock companion the app runs the member core itself: `on_rx` takes each `PU
 
 ## Versioning
 
-- **C ABI.** `MK_ABI_MAJOR` and `MK_ABI_MINOR`, independent of crate versions. `mk_init` refuses a different major with `MK_ERR_ABI`. A minor release only adds: functions, error codes, output kinds, `mk_status` fields at the end, `mk_platform` fields at the end (the `size` field tells the library which exist). The firmware skips output kinds it does not know. The ABI stays at major 0, free to change, until the first firmware release, then becomes 1.
-- **Crates.** meshkeep-core, `meshkeep-api` and `meshkeep-wasm` share one semver version and tag. The app pins a tag; the firmware fork pins a tag.
-- **Records, commands, events.** Each encoding starts with a format version byte, independent of the ABI. Readers accept every older version. Firmware and app at different versions interoperate through these, not through the ABI.
+- **C ABI.** `MK_ABI_MAJOR` and `MK_ABI_MINOR`, independent of crate versions. `mk_init` refuses a different major with `MK_ERR_ABI`; while the major is 0 it also refuses a different minor. A minor release only adds: functions, error codes, output kinds, `mk_status` fields at the end, `mk_platform` fields at the end (the `size` field tells the library which exist). The firmware skips output kinds it does not know. The ABI stays at major 0, free to change, until the first firmware release, then becomes 1.
+- **Crates.** meshkeep-core, `meshkeep-ffi`, `meshkeep-api` and `meshkeep-wasm` share one semver version and tag. The app pins a tag; the firmware fork pins a tag.
+- **Records, commands, events.** Each encoding starts with a format version byte, independent of the ABI. Readers accept every older version; writers encode at the highest version the peer reads. Firmware and app at different versions interoperate through these and the capability bits, not through the ABI.
 
 ## Open parameters
 
 Per [ADR 0026](adr/0026-accept-with-open-parameters.md):
 
-- Arena sizes and RaptorQ limits per board: settled by measuring free heap on a real MeshCore build of each board, with the core linked in.
+- ESP32-S3 heap reserve, RaptorQ workspace table and K limit: settled on the bench by measuring free heap on a real MeshCore companion build with BLE and WiFi active and the core linked in.
+- Record retry intervals (1 s, 10 s, 60 s, then every 10 minutes).
 - Fixed capacities per build (outbox, pinned depots, queues): set by the state machine issues, checked against the same measurement.
 - Stack use per call: measured on target against the firmware's loop task stack.
 - The `Storage` shape: set by the store design, [#17](https://github.com/meshkeep/meshkeep-spec/issues/17).
