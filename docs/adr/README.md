@@ -16,5 +16,6 @@
 | 0012 | [Local WiFi for interfaces only; no IP between nodes](0012-local-wifi-no-ip-links.md) | Accepted |
 | 0013 | [Name and upstream](0013-name-and-upstream.md) | Accepted |
 | 0014 | [Prototype on stock companions with host software](0014-prototype-on-stock-companions.md) | Accepted |
+| 0015 | [One protocol core, in Rust](0015-rust-core.md) | Accepted |
 
 New records use [the template](0000-template.md).
