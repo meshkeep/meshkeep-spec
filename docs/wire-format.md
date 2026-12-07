@@ -420,6 +420,8 @@ K stored packets of one channel, K at most 32, grouped by size. T = 1 + the larg
 
 Size `24 + 4K`.
 
+**Batch ID** is the low 16 bits of the batch packet's send counter (N), so it names one batch per (depot ID, epoch) and does not repeat until 65536 more announcements and batches have been sent. A depot keeps batches in RAM only; it ignores a need for a batch it does not have, for example after a reboot, and the listener falls back to gets.
+
 ### Push symbol (link kind 7)
 
 N is `batch ID (2) || ESI (2)`. Body: K (1), T (1), one encoding symbol of T bytes. No MAC. Size `14 + T`, at most 162; a host depot can send it along at most 10 bytes.
@@ -428,10 +430,12 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 
 ### Order and feedback
 
-1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols (ESI below K, which are plain replays); otherwise `count + 2` repair symbols (ESI K upwards).
+1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols, as push symbols (link kind 7) with ESI below K; otherwise `count + 2` repair symbols (ESI K upwards).
 2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, cancel if they hear a need for the same batch with a count at least theirs, and otherwise send their own need.
 3. The depot sends `max(count) + 1` more repair symbols per round, at most 3 rounds per batch.
 4. A failed decode falls back to gets.
+
+Source symbols go as push symbols, not replays, because only a push symbol carries the batch ID and ESI that let every listener feed it to the decoder.
 
 ## 7. Versioning
 
