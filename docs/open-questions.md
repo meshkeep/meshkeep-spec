@@ -1,6 +1,6 @@
 # Open questions and bench tests
 
-To settle before the wire format is fixed. Bench: one Heltec V3 companion on stock 1.18, two stock repeaters, one depot prototype.
+To settle before the wire format is fixed. Bench setup and radio settings: [bench](bench.md).
 
 ## Bench tests
 
