@@ -1,6 +1,6 @@
 # 0004. Depots store what they cannot read
 
-- Status: Accepted
+- Status: Superseded by [0016](0016-keyed-admission.md)
 - Date: 2026-12-07
 
 ## Context

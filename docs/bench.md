@@ -16,9 +16,9 @@ This sits in the UK licence-exempt band 869.40 to 869.65 MHz (500 mW ERP, 10% du
 
 ## Duty cycle
 
-- Each node's airtime limit is set well under 10%.
+- Each node's airtime factor is set to 9 (10% budget); stock firmware defaults to 1.0, which is 50%.
 - Test scripts count airtime per device per rolling hour and stop at 6%.
-- At these settings a full packet takes about 1.8 s, so 6% allows about 120 full packets per device per hour.
+- At these settings a full Meshkeep message (149 raw bytes) takes 1.43 s, so 6% allows about 150 per device per hour. Figures are in [airtime](airtime.md).
 
 ## Hardware
 
@@ -29,3 +29,7 @@ This sits in the UK licence-exempt band 869.40 to 869.65 MHz (500 mW ERP, 10% du
 | To find | ESP32 boards | Second repeater, depot, ESP-NOW tests |
 
 The live companion that serves meshkeep-proxy stays on the UK network and is not used.
+
+## Known limits of the host depot
+
+A host depot on a stock companion sees only packets of at most 173 raw bytes, so it cannot capture a full message whose flood path is longer than 24 bytes (20 when scoped): 24 hops with 1-byte hashes, 12 with 2-byte. It can send a replay only along a path of at most 13 bytes. Record these in bench results so they are not mistaken for loss.

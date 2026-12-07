@@ -1,20 +1,26 @@
 # Architecture outline
 
-This is the shape of the system. Each choice is argued in a [decision record](adr/); facts about the upstream firmware are collected in [firmware facts](firmware-facts.md). The byte-level layout is drafted in [wire format](wire-format.md).
+This is the shape of the system. Each choice is argued in a [decision record](adr/); facts about the upstream firmware are in [firmware facts](firmware-facts.md). Bytes are in the [wire format](wire-format.md), behaviour and timers in the [state machines](state-machines.md), costs in [airtime](airtime.md), and what version 1 leaves out in the [roadmap](roadmap.md).
+
+## Who it is for
+
+Event organisers: a RAYNET group or similar marshalling a walk or run. Net control, checkpoint marshals and sweep vehicles, typically 5 to 20 stations, on kit and channels the organiser provisions ([ADR 0020](adr/0020-event-organisers.md)). Participants are not members. If they carry public MeshCore radios, the event's repeaters carry that traffic as usual and Meshkeep does nothing else for them.
 
 ## Goals
 
-1. No silent loss on private channels and direct messages, up to a stated retention horizon.
-2. The same privacy as a MeshCore private channel. Nothing that stores or relays a message can read it without the channel key.
+1. No silent loss on the organiser's private channels, up to a stated retention horizon.
+2. Privacy at least that of a MeshCore private channel. Nothing that stores or relays a message can read it without the channel secret.
 3. Runs over the existing UK MeshCore network. Stock repeaters carry it unchanged.
 4. Stock companion firmware works. Better firmware is optional.
-5. Uses as little airtime as possible, and keeps local traffic local.
+5. Uses as little airtime as possible, keeps event traffic on the event's repeaters, and stays inside 10% duty on every transmitter it uses.
 6. Needs no internet or IP link between nodes.
 
 ## Non-goals
 
 - Delivery to a radio that never comes back into range.
+- Anything for participants, public channels or direct messages (version 1).
 - Hiding that a channel is active. Like MeshCore today, an observer can see traffic volume and timing per channel hash.
+- Silent listening. A member who missed something asks a depot for it, and that request shows roughly where the member is.
 - Replacing MeshCore routing.
 
 ## Parts
@@ -25,63 +31,77 @@ This is the shape of the system. Each choice is argued in a [decision record](ad
                                    +------ ESP-NOW (close range) ------+
 ```
 
-**Repeaters** run stock or Meshkeep firmware. Meshkeep never depends on repeater changes.
+**Repeaters** run stock firmware. Those the organiser controls carry the event region and a 10% airtime budget.
 
-**Companions** run stock firmware or the Meshkeep build. With stock firmware the app holds the outbox and runs retries and sync while connected. The Meshkeep build moves both onto the radio.
+**Companions** run stock firmware or the Meshkeep build. With stock firmware the app holds the outbox and runs sync while connected. The Meshkeep build moves both onto the radio.
 
-**Depots** are LoRa boards that store channel ciphertext they cannot read, keyed by packet hash. They announce what they hold, serve missed messages, and sync with each other over LoRa or ESP-NOW. A depot can also be a repeater.
+**Depots** are LoRa boards that store channel ciphertext they cannot read, keyed by packet hash. They store only packets carrying a valid admission trailer for a channel they were provisioned for. They announce what they hold, answer requests and push to areas on request. A depot can also be a repeater.
 
-**The app** runs on a phone or in a browser served by the radio over local WiFi. It shows each message as Queued, Sent, Stored or Seen.
+**The app** runs on a phone or in a browser served by the radio over local WiFi. It shows each message as Queued, Sent, Waiting for a depot, Stored or Expired.
+
+## Before the event
+
+1. The organiser creates the channel, provisions each depot with its keys for it, and sets the event region on the event repeaters.
+2. The app produces the invite: a `MESHKEEP:` string carrying the channel secret, validity window, pinned depot IDs, region and event name. It is shown as a QR code in person, or shared in a closed organisers' group.
+3. Each station scans it. Anyone holding the invite is inside, so it is handled like a password.
+
+To retire a depot the organiser issues a higher invite version without it, by QR or on air as an invite update. To close the event, or shut out a lost radio or depot, the organiser issues an invite with a new secret.
 
 ## Messages on air
 
-A Meshkeep message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal hash, encrypted with the channel key as usual. Inside, a second layer keyed from the same secret adds a proper authentication tag and per-message nonce. See [ADR 0005](adr/0005-message-format.md).
+A Meshkeep message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal hash, encrypted with the channel key as usual, followed by a 16-byte admission trailer that only members and the channel's depots can produce. Stock receivers ignore the trailer. Inside, a second layer adds a proper tag and per-message nonce ([ADR 0005](adr/0005-message-format.md)).
 
-The inner header carries the sender's key prefix, a per-sender sequence number, a timestamp and piggybacked "seen up to" receipts. Up to 118 bytes per packet are left for text. Longer messages and files are sent as RaptorQ-coded packets ([ADR 0010](adr/0010-raptorq.md)).
+The inner header carries the sender's key prefix, a random stream epoch, a sequence number and a timestamp. 101 bytes of text fit in a packet; up to 391 as a short RaptorQ-coded message.
 
 ## Sending
 
-1. The companion sends the datagram as a flood, so members in range get it at once.
-2. Depots that hear it store it.
-3. The depot's next announcement lists the packet's hash. The sender sees it and marks the message Stored.
-4. If no depot lists it within the retry window, the companion repeats the send with backoff. The outbox survives reboots.
+1. The app floods the packet once, scoped to the event region.
+2. Depots that hear it check the trailer, write it to storage, then announce its hash prefix: zero-hop, and back along the path the flood arrived by.
+3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
+4. If no announcement comes, the sender asks a depot along a known path whether it holds the message, and if not resends it along that path. It never floods again. With no path it shows "Waiting for a depot" until it hears any depot.
+5. The sender keeps its copy. If the depot's epoch changes or the organiser retires the depot, the message goes back to step 4.
 
-## Missing something
+## Catching up
 
-Members notice a gap in two ways: a jump in a sender's sequence number, or a depot announcement listing a hash they never received. They then ask the depot for the missing packets, which come back along a known path, not as a flood.
-
-A depot can also push recent traffic to an area: it sends RaptorQ-coded packets through a chosen repeater, which transmits them once to everyone nearby. Each listener rebuilds whatever they personally missed. See [ADR 0009](adr/0009-keeping-traffic-local.md).
+A member notices a gap from a sequence jump, an announcement listing something it lacks, or simply reconnecting. On every reconnect it lists each pinned depot before showing the channel as up to date, and shows when it last checked. It then fetches what it lacks along a path, after a short random wait in case another member's fetch brings it first. A member far behind asks for a push: the depot sends a RaptorQ-coded batch through the area's repeater, and everyone nearby fills their own gaps, reporting how many symbols they still need.
 
 ## Receipts
 
-- **Sent**: the radio transmitted it.
-- **Stored**: at least one depot listed its hash.
-- **Seen by n**: other members' "seen up to" receipts, carried only on messages they were sending anyway.
-
-## Direct messages
-
-Same model, encrypted to the recipient. The recipient's MeshCore acknowledgement means Delivered. If that fails after a few tries, the message goes to the recipient's home depot, named in their profile, which passes it on when it next hears them.
+- **Sent**: transmitted, confirmed by hearing a repeater pass it on.
+- **Stored (n)**: held by n pinned depots, each in its current epoch.
+- Seen receipts are deferred ([roadmap](roadmap.md)).
 
 ## Depots in more detail
 
-- Store each packet once, by hash, for a retention period (for example 30 days).
-- Announce at a low rate, and soon after new traffic: depot ID, and for each channel hash a count and the recent packet hashes.
-- Serve requests for specific packets, and pushes to an area.
-- Sync with other depots by set reconciliation over LoRa at quiet times, or over ESP-NOW when close.
-- Offer a web interface over WiFi, as an access point and on an existing network.
+- Store each packet once, by hash, in an append-only log. Write, sync, then announce.
+- Announce with the store epoch, a counter instead of a clock, the age of the oldest packet held, and a fingerprint of the set.
+- Among depots of one channel in one area, the lowest ID announces.
+- Answer list, get, check and push requests from members, within reply limits and an 8% airtime budget.
+- Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
+- Offer a web interface over WiFi.
 
 ## Keeping traffic local
 
-Three tools, used together:
+1. One flood per message, scoped to the event region.
+2. Known paths for everything else.
+3. Targeted local broadcast: a packet sent along a path that ends at a chosen repeater is transmitted once by it and heard by everyone near it.
+4. 2-byte path hashes, so a path names one repeater.
 
-1. **Known paths** for everything except the original send.
-2. **Targeted local broadcast** for events: a packet sent along a path that ends at a chosen repeater is transmitted once by that repeater and heard by everyone near it. Stock repeaters already do this.
-3. **Regions**, where the local network uses them. Optional.
+See [ADR 0009](adr/0009-keeping-traffic-local.md).
+
+## Privacy
+
+Compared with a plain MeshCore private channel:
+
+- Equal or better: content confidentiality, no ECB patterns, 64-bit authentication against outsiders. Senders learn Stored from a broadcast, so nothing links them to a message. Depot traffic is encrypted, so an observer sees a depot talking but not which packets.
+- Worse: members transmit to catch up, so a request shows that someone near a repeater follows the depot. Lists ask from cursors rounded to 16, which makes repeat requests harder to tell apart, though the reply path still links them.
+- Worse: a depot is an archive. Someone who steals the channel secret later can fetch what depots still hold, not just what they recorded at the time. A fresh secret per event bounds this.
+- Announcements show, per depot, how busy it is and which areas it announces to.
 
 ## Firmware
 
-The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases and stays compatible on air with the main UK network. See [ADR 0007](adr/0007-firmware-fork-policy.md).
+The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases and stays compatible on air with the main UK network ([ADR 0007](adr/0007-firmware-fork-policy.md)).
 
-## Bench tests before the spec is fixed
+## Plan
 
 See [open questions](open-questions.md).
