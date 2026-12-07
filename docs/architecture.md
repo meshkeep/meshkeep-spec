@@ -56,7 +56,7 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 2. Depots that hear it check the trailer, write it, then announce its hash prefix zero-hop and back along the path it arrived by ([ADR 0006](adr/0006-depot-announcements.md)).
 3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
 4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. It never floods again.
-5. The sender keeps its copy until every depot holding it would have evicted it, or 30 days. If a depot's epoch changes or it is retired, the message goes back to step 4.
+5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days. If a depot's epoch changes or it is retired, the message goes back to step 4.
 
 ### States
 
@@ -67,7 +67,7 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 | Waiting for a depot | no path to a pinned depot yet, for up to 30 minutes |
 | No depot in reach | copy held; sent again when a depot is reachable or the user asks |
 | Stored (n) | every piece held by at least n pinned depots |
-| Expired | the depots have evicted it |
+| Expired | every depot that held it has confirmed it evicted |
 
 There is no failed state and no unbounded retry. The full machine is in [state machines](state-machines.md#1-outbox-sender-per-message).
 

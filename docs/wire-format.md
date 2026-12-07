@@ -95,7 +95,10 @@ Payload length is `3 + 16m + 16`.
 | Flood, unscoped | 0x19 | `19 || 40 || payload` |
 | Flood, scoped to a region | 0x18 | `18 || codes (4) || 40 || payload` |
 | Along a path | 0x1A | `1A || path_len || path || payload` |
+| Zero-hop | 0x1A | `1A || 00 || payload` |
 
+- **Header.** Route type in bits 1-0, payload type in bits 5-2, version 0 in bits 7-6 ([firmware facts](firmware-facts.md#packet-header-and-paths), `Packet.h` L8-34): 0x19 flood, 0x18 transport flood, 0x1A direct.
+- **Zero-hop** is a direct packet with an empty path: every node in earshot processes it and none forwards it (`Mesh.cpp` L78, L225-250, L344-357). A stock companion passes it to its app with path byte 0xFF (`MyMesh.cpp` L604). `path_len` is 0x00, as stock firmware writes it (`Mesh.cpp` L721). Receivers at the pinned commit test only the hash count, so 0x40 would also work, but 0x00 is what firmware before path hash sizes writes (`Dispatcher.cpp` L166), and hash size means nothing with no hashes.
 - **Path hash size.** `path_len` 0x40 is zero hops with 2-byte hashes (bits 7-6 are hash size - 1, `Packet.h` L79), and repeaters append hashes of the size the packet carries. The companion's own path hash setting applies only to floods the firmware builds, never to `CMD_SEND_RAW_PACKET`, so the app sets the size here. Paths the app sends along use 2-byte hashes too ([ADR 0009](adr/0009-keeping-traffic-local.md)).
 - **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). The region key for a hashtag region is the **first 16 bytes** of SHA-256 of its name including the leading `#`, and those 16 bytes are the HMAC key (`TransportKeyStore.h` L8, `TransportKeyStore.cpp` L37-50); a repeater given the name without `#` adds it (`RegionMap.cpp` L177-185). Anyone who knows the name has the key: regions scope routing and give no security.
 - **Own echo.** A raw send skips the sender's seen table (`sendFlood` marks it, `CMD_SEND_RAW_PACKET` does not), so the sender's companion decodes its own flood when a repeater passes it on and queues it as received channel data. Identity dedupe hides it; the app uses it to confirm Sent.
@@ -191,7 +194,7 @@ How identity handles the awkward cases:
 
 A resend is byte-identical to the flood except the attempt byte. The outer packet differs only in its first cipher block and the trailer, so its hash is new and repeaters that carried the flood do not drop it. Any member holding a message can build attempts 1 to 15 and their hashes, and ignores those prefixes in announcements.
 
-A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A check names at most 8 hashes: the newest 8 attempt values sent for the piece.
+A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A check names at most 8 hashes: the newest 8 attempt values sent for the piece, except a release check, which names the attempt each depot was recorded holding ([state machines](state-machines.md#transitions)).
 
 ### Kinds
 
@@ -250,6 +253,13 @@ A prefix match from a depot's announcement is wrong only if another admitted pac
 
 Everything between members and depots is `RAW_CUSTOM` (payload type 0x0F) along a path or zero-hop. Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path. Every radio that hears any hop logs it (`PUSH_CODE_LOG_RX_DATA`, before filtering), so a connected app also hears link packets passing through its area.
 
+| Route | Header | `path_len` | Raw packet |
+|---|---|---|---|
+| Along a path of n hops | 0x3E | 0x40 \| n | `3E || path_len || path (2n) || payload` |
+| Zero-hop | 0x3E | 0x00 | `3E || 00 || payload` |
+
+0x3E is direct route (2) with payload type 0x0F, version 0 (`Packet.h` L8-34). Paths use 2-byte hashes, as for channel packets; zero-hop uses 0x00 as above. Stock firmware forwards a link packet only at the node its path names next, and only if that node forwards (repeaters do; companions only with repeat enabled), and passes it to a connected app (`PUSH_CODE_RAW_DATA`) only once the path is empty (`Mesh.cpp` L78-110, L292-299; `companion_radio/MyMesh.cpp` L819-838). Details in [firmware facts](firmware-facts.md#packet-header-and-paths).
+
 ### Common layout
 
 | Offset | Bytes | Field | Notes |
@@ -282,7 +292,7 @@ The send counter is per depot per epoch, persisted, incremented for every announ
 
 **Depot ID** is 4 random bytes chosen when the depot is provisioned, pinned in the invite (section 9). The per-depot link keys derive from the channel secret and the ID, so pinning an ID pins the keys. Depots have no Ed25519 identity in v1 and send no adverts.
 
-**Store epoch** is 2 random bytes chosen whenever the depot's store for a channel is created or recreated (first boot, wipe, replacement, unrecoverable corruption). Arrival indices and send counters restart with it. A member that confirms a new epoch treats everything it believed held there as not held ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). A wiped depot that happens to draw its old epoch again (1 in 65536) is not detected; the same odds apply to sender epochs.
+**Store epoch** is 2 random bytes chosen whenever the depot's store for a channel is created or recreated (first boot, wipe, replacement, unrecoverable corruption). Arrival indices and send counters restart with it. The first packet stored in an epoch has arrival index 1. A member that confirms a new epoch treats everything it believed held there as not held ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). A wiped depot that happens to draw its old epoch again (1 in 65536) is not detected; the same odds apply to sender epochs.
 
 **Confirming an epoch.** An old announcement stays valid under D's link keys after D moves to a new epoch, so anyone who recorded one could replay it. A member therefore never acts on an epoch it learns from an announcement. On an announcement from an epoch it has not confirmed, it sends a list request with a fresh tag (at most once per depot per 10 minutes), and acts only on the epoch in the MACed reply to that tag. It remembers every epoch it has confirmed for D and never goes back to an earlier one.
 
@@ -294,7 +304,7 @@ Body:
 |---|---|---|
 | 2 | oldest held age | age of the oldest packet held, in 10-minute units of the depot's running time, saturating |
 | 2 | held | packets held for this channel, saturating |
-| 4 | newest index | arrival index of the newest packet held |
+| 4 | newest index | last arrival index assigned in this epoch; 0 before the first packet is stored |
 | 4 | fingerprint | XOR of the first 4 bytes of the hashes of every packet held |
 | 1 | via path_len | MeshCore encoding |
 | P | via path | the path this announcement was sent along; empty when zero-hop |
@@ -304,7 +314,7 @@ Body:
 Size `34 + P + 4n`. A host depot can send `34 + P + 4n <= 172 - P`: 34 prefixes zero-hop, 30 along 8 bytes. Version 1 caps n at 16.
 
 - **Ordering.** Members accept an announcement only if its epoch is the one confirmed for D and its send counter is above the last accepted. Anything else is ignored, except that an unconfirmed epoch triggers a confirming list. There is no wall time, so a depot with a wrong clock still works.
-- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted, so the age undercounts. Members read it as "held for at least this long", which errs towards caution.
+- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted, so the age undercounts. It is a hint: a sender uses it to decide when to check whether a message is still held, never to drop a copy or to mark a gap expired.
 - **Newest index** lets a member whose cursor equals it know there is nothing new without a list.
 - **Fingerprint** lets two depots, or a member that listed everything, tell "same set" from "different" ([roadmap](roadmap.md) has the resolution step).
 - **Via path** reversed is the path to the depot for anyone who hears the final hop. A member that hears the announcement at an intermediate hop takes the part of the via path already travelled (the via path minus the path still in the raw packet) and reverses that.
@@ -369,6 +379,8 @@ Size 28. A check is always answered with a status; a get with replays for what i
 
 Size `26 + 4n`, at most 154.
 
+`since` is exclusive and arrival indices start at 1, so `since` 0 lists from the first packet, and rounding `since` down to a multiple of 16 can only repeat entries, never skip one.
+
 ### Replay (link kind 5)
 
 Body is a stored payload, exactly as heard, running to the end of the packet; no MAC. Size `12 + payload`, at most 159. The member decrypts, checks that `SHA-256(0x06 || payload)` starts with a prefix it asked for, then checks outer MAC and inner tag. Any member at the end of the reply path that misses the same packet may use it the same way.
@@ -408,6 +420,8 @@ K stored packets of one channel, K at most 32, grouped by size. T = 1 + the larg
 
 Size `24 + 4K`.
 
+**Batch ID** is the low 16 bits of the batch packet's send counter (N); the batch ID field carries the same value, and listeners ignore a batch where the two differ. It names one batch per (depot ID, epoch) and does not repeat until 65536 more announcements and batches have been sent. A depot keeps batches in RAM only; it ignores a need for a batch it does not have, for example after a reboot, and the listener falls back to gets.
+
 ### Push symbol (link kind 7)
 
 N is `batch ID (2) || ESI (2)`. Body: K (1), T (1), one encoding symbol of T bytes. No MAC. Size `14 + T`, at most 162; a host depot can send it along at most 10 bytes.
@@ -416,10 +430,12 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 
 ### Order and feedback
 
-1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols (ESI below K, which are plain replays); otherwise `count + 2` repair symbols (ESI K upwards).
+1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols, as push symbols (link kind 7) with ESI below K; otherwise `count + 2` repair symbols (ESI K upwards).
 2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, cancel if they hear a need for the same batch with a count at least theirs, and otherwise send their own need.
 3. The depot sends `max(count) + 1` more repair symbols per round, at most 3 rounds per batch.
 4. A failed decode falls back to gets.
+
+Source symbols go as push symbols, not replays, because only a push symbol carries the batch ID and ESI that let every listener feed it to the decoder.
 
 ## 7. Versioning
 
