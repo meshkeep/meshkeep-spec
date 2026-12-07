@@ -21,11 +21,11 @@ The inner record is at most 125 bytes, so that the whole payload stays at 147 by
 | sender epoch | 2 | random per counter, so a reset starts a new stream |
 | sequence | 4 | per sender client, per channel, across versions |
 | timestamp | 4 | sender's clock, display only |
-| kind-specific header | 0 or 3 | coded symbols |
+| kind-specific header | 0 or 11 | coded symbols: length, piece index, message digest |
 | body | rest | text or a coded symbol, AES-128-CTR |
-| tag | 8 | truncated HMAC-SHA256; also the message's content digest |
+| tag | 8 | truncated HMAC-SHA256; for single-packet kinds also the message digest |
 
-Inner keys come from HKDF-SHA256 over the channel secret. A message is identified by sender prefix, epoch, sequence and tag ([ADR 0017](0017-delivery-guarantee-v2.md)).
+Inner keys come from HKDF-SHA256 over the channel secret. A message is identified by sender prefix, epoch, sequence and one digest for the whole message ([ADR 0017](0017-delivery-guarantee-v2.md)).
 
 Up to 101 bytes of text fit in one packet.
 

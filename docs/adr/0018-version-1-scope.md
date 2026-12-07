@@ -11,7 +11,7 @@ The [architecture review](../reviews/2026-12-07-architecture-review.md) found th
 
 Version 1 covers private channels only, for event organisers ([ADR 0020](0020-event-organisers.md)):
 
-- text up to 101 bytes per packet, and up to 4 coded symbols (391 bytes) per message;
+- text up to 101 bytes per packet, and up to 4 source symbols (359 bytes) per message, sent as one message of five pieces;
 - depot storage, announcements, list, get, check and area push with feedback;
 - depot comparison by fingerprint only, with ESP-NOW for actual sync at the same site.
 

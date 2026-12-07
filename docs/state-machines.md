@@ -2,7 +2,7 @@
 
 Where the delivery guarantee ([ADR 0017](adr/0017-delivery-guarantee-v2.md)) actually lives. Three machines: the sender's outbox, a member's sync with each depot, and the depot. Packets are in the [wire format](wire-format.md); costs in [airtime](airtime.md). Every timer value is **Proposed** and needs a host simulation with lossy links before it is fixed.
 
-Notation: `->` is a transition. "Jitter" means a uniformly random extra of 0 to 25% of the timer.
+Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 
 ## Shared timers
 
@@ -12,18 +12,26 @@ Notation: `->` is a transition. "Jitter" means a uniformly random extra of 0 to 
 | `ANN_GAP` | 60 s | depot: minimum gap between two announcements carrying the same prefix |
 | `CHECK0` | 180 s | outbox: first check after sending; must exceed `HOLD + 2 ANN_GAP` (140 s) |
 | `CHECK_MAX` | 60 min | outbox: backoff ceiling |
-| `DEPOSIT_WAIT` | 60 s | outbox: from a resend along a path to the next check |
+| `DEPOSIT_WAIT` | 60 s, doubling per resend | outbox: from a resend along a path to the next check |
+| `NO_DEPOT_WAIT` | 30 min | outbox: longest wait for a depot before showing "No depot in reach" |
+| `ZERO_HOP_GAP` | 10 min | outbox: minimum gap between zero-hop resends of one message |
 | `REQ_WAIT` | 30 s | member: from a request to giving up on its replies |
 | `FETCH_BACKOFF` | 2 to 10 s, random | member: wait before a get, cancelled if the packet is overheard |
-| `IDLE_ANN` | 30 min | depot: idle zero-hop announcement |
+| `RECONNECT_WAIT` | 2 min | member: wait after reconnect for an announcement before listing |
+| `CATCHUP_LORA` | 64 packets | member: most a late joiner pulls over LoRa without being asked |
+| `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
 | `AREA_TTL` | 6 h | depot: how long a reply or arrival path counts as an area with members |
 | `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped |
-| `TAG_MEMORY` | 2 h | depot: request tags remembered |
-| `KEEP_MIN`, `KEEP_MAX` | 7 days, 30 days | outbox: how long a Stored message's copy is kept |
+| `REPLAY_CACHE` | 2 h, 512 tags | depot: request tags remembered |
+| `KEEP_MAX` | 30 days | outbox: longest a Stored message's copy is kept |
 
 ## 1. Outbox (sender, per message)
 
 Runs in the app on a stock companion while it is connected, and on the radio with Meshkeep firmware. The outbox survives restarts.
+
+### Pieces
+
+A text message is one piece. A long message is K + 1 pieces (K source symbols and one repair symbol), all sharing one sequence and one digest. The outbox tracks custody per piece, as (depot, epoch) records, and attempt values per piece. The message's state is the least advanced of its pieces: it is Stored only when every piece is held by at least one pinned depot. Checks may carry hashes for several pieces (8 hashes per check).
 
 ### States
 
@@ -31,50 +39,53 @@ Runs in the app on a stock companion while it is connected, and on the radio wit
 |---|---|---|
 | `QUEUED` | Queued | in the outbox, not yet transmitted, or held over the event budget |
 | `SENT` | Sent | transmitted once as a flood |
-| `NO_PATH` | Waiting for a depot | no depot has confirmed it and no path to a pinned depot is known |
+| `WAITING` | Waiting for a depot | not confirmed, no path to a pinned depot yet, waiting at most `NO_DEPOT_WAIT` |
 | `CHECKING` | Sent | a path is known; asking a depot along it |
-| `STORED` | Stored (n) | held by n pinned depots, each recorded as (depot, epoch) |
-| `KEPT` | Stored (n) | as `STORED`, past the point the sender would normally care; copy still kept |
+| `HELD` | No depot in reach, message held | gave up waiting; copy kept; nothing sent until something changes |
+| `STORED` | Stored (n) | every piece held by at least one pinned depot; n is the fewest depots holding any piece |
 | `RETIRED` | Stored, or Expired | copy dropped; nothing left to do |
 
-There is no failed state. A message that cannot be stored stays in `NO_PATH` or `CHECKING`, visible, until the user deletes it. That is what keeps loss from being silent.
+There is no failed state and no unbounded retry. A message that cannot be stored ends in `HELD`: visible, copy kept, sent again only when a depot becomes reachable or the user asks. That keeps loss from being silent without spending airtime on a hopeless case.
 
 ### Sent means transmitted
 
-On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. The app moves to `SENT` when it hears its own packet repeated (same hash in the receive log, path length at least 1) or when any depot lists it. With Meshkeep firmware the radio reports transmission directly.
+On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. The app moves to `SENT` when it hears its own flood repeated (same hash in the receive log, path length at least 1) or when any depot lists it. With Meshkeep firmware the radio reports transmission directly.
 
 ### Transitions
 
 | From | Event | To | Action |
 |---|---|---|---|
-| (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 |
-| `QUEUED` | within budget and window | `QUEUED` | flood attempt 0 once |
+| (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 of each piece |
+| `QUEUED` | within budget and validity window | `QUEUED` | flood each piece once |
 | `QUEUED` | own flood heard repeated | `SENT` | start `CHECK0` |
 | `QUEUED` | no echo after `CHECK0` | `SENT` | assume sent; the check will tell |
-| `SENT` | announcement from pinned D lists the prefix | `STORED` | record (D, epoch); learn the path from the via path |
-| `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | send a check with the hashes of every attempt sent |
-| `SENT` | `CHECK0` expires, no path | `NO_PATH` | |
-| `NO_PATH` | path to a pinned depot learned (any announcement, any status) | `CHECKING` | check at once, with jitter |
-| `NO_PATH` | companion connects or reboots | `NO_PATH` | send the next attempt zero-hop once; a depot in earshot stores it and announces |
-| `CHECKING` | status: held | `STORED` | record (D, epoch) |
-| `CHECKING` | status: not held | `CHECKING` | resend as attempt n+1 along the path; check again after `DEPOSIT_WAIT` |
+| `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch) for the piece; learn the path from the via path |
+| `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
+| `SENT` | `CHECK0` expires, no path | `WAITING` | |
+| `WAITING` | path to a pinned depot learned (any announcement or status) | `CHECKING` | check at once, with jitter |
+| `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
+| `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
+| `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch) |
+| `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend |
+| `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
 | `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter |
-| `CHECKING` | `PATH_STALE` reached on every known path | `NO_PATH` | |
-| `CHECKING` | attempt 15 sent and not held | `CHECKING` | no more resends; keep checking at `CHECK_MAX` in case it arrives another way |
-| `STORED` | another pinned depot lists or confirms it | `STORED` | add (D', epoch) |
-| `STORED` | a depot it was recorded with shows a new epoch | `STORED` or `CHECKING` | drop that record; if none left, `CHECKING` |
-| `STORED` | invite update drops a depot it was recorded with | `STORED` or `CHECKING` | as above |
-| `STORED` | `KEEP_MIN` passes | `KEPT` | |
-| `KEPT` | every recorded depot's oldest held age exceeds the message's age, or `KEEP_MAX` | `RETIRED` | drop the copy |
-| `KEPT` | as `STORED`, epoch change or depot dropped | `CHECKING` | |
+| `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | restart `NO_DEPOT_WAIT` |
+| `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
+| `HELD` | path to a pinned depot learned | `CHECKING` | as from `WAITING` |
+| `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
+| `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch) |
+| `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store) |
+| `STORED` | for every piece, every recorded depot reports an oldest held age **less than** the message's age (it has evicted everything that old), or `KEEP_MAX` | `RETIRED` | drop the copy; shown Expired if the eviction came first |
 
-**A message is flooded once.** Every later attempt goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again.
+**A message is flooded once.** Every later send goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again.
 
-The member sync machine below feeds this one: every list or status from a depot carries its epoch, so a sender learns of a wiped depot at its next sync even if it never hears an announcement.
+"Confirmed sent" for a resend along a path means the app heard the first hop pass it on. A resend the radio never transmitted does not count against a depot.
+
+The member sync machine below feeds this one: lists and statuses carry the depot's epoch, so a sender learns of a wiped depot at its next sync even if it never hears an announcement.
 
 ## 2. Member sync (per member, per pinned depot)
 
-Keeps a member up to date with one depot. Per depot it holds: last accepted (epoch, send counter), list cursor, known paths with their age, and "last checked at".
+Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, list cursor, known paths with their age, "last checked at", and a faulty flag.
 
 ### States
 
@@ -82,6 +93,7 @@ Keeps a member up to date with one depot. Per depot it holds: last accepted (epo
 |---|---|
 | `UNKNOWN` | never heard from this depot; no path |
 | `IDLE` | up to date as of "last checked at" |
+| `RECONNECTING` | companion just connected; listening for an announcement |
 | `LISTING` | list requested, collecting entries |
 | `FETCHING` | gets in flight |
 | `PUSHING` | a push batch is arriving |
@@ -91,13 +103,18 @@ Keeps a member up to date with one depot. Per depot it holds: last accepted (epo
 
 | From | Event | To | Action |
 |---|---|---|---|
-| any | announcement or status with a new epoch | `LISTING` | reset cursor to 0; tell the outbox |
-| `UNKNOWN` | any announcement or status from D | `IDLE` | store the path |
-| `IDLE` | companion connects or reboots | `LISTING` | **always**, before the channel shows as up to date |
+| any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
+| any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
+| any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
+| `UNKNOWN` | any accepted announcement or status from D | `IDLE` | store the path |
+| `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
+| `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
+| `RECONNECTING` | announcement with newest index above the cursor, or `RECONNECT_WAIT` expires | `LISTING` | |
 | `IDLE` | announcement with newest index above the cursor | `LISTING` | |
-| `IDLE` | announcement lists a prefix the member lacks and cannot explain as an attempt it holds | `FETCHING` | after `FETCH_BACKOFF` |
+| `IDLE` | announcement lists a prefix the member lacks and cannot explain as an attempt of a piece it holds | `FETCHING` | after `FETCH_BACKOFF` |
 | `IDLE` | sequence gap within 32 in a stream | `LISTING` | |
 | `IDLE` | 30 min connected with no announcement from D | `LISTING` | |
+| `LISTING` | cursor is 0 (late joiner, or storage cleared) | `LISTING` | list from `newest index - CATCHUP_LORA`, rounded down to 16; older history only when the user asks, or over ESP-NOW at a depot |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
@@ -105,7 +122,7 @@ Keeps a member up to date with one depot. Per depot it holds: last accepted (epo
 | `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need at least as large is heard |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
-| any request state | status code 1 (stale) | same | refresh counter and epoch, resend once |
+| any request state | status code 1 (stale) | same | refresh counter, resend once |
 | any request state | status code 2 (over limit) | `BACKOFF` | |
 | `BACKOFF` | 2 min doubling to 30 min, with jitter | previous | |
 
@@ -113,10 +130,12 @@ The app shows, per channel, "checked with depot at hh:mm" from the newest `IDLE`
 
 ### Display rules
 
-- Per stream, messages appear in sequence order. A missing one shows as a gap marker; a late arrival is inserted in place. Later messages are never held back.
+- Per stream, messages appear in sequence order from 0. A missing one shows as a gap marker; a late arrival is inserted in place. Later messages are never held back.
+- Pieces of one long message are collected under one entry; the message appears once decoded and its digest checks.
 - Across senders, order by sender timestamp when it is within 10 minutes of when the member first received the message, otherwise by receive time.
-- A conflict (same slot, different tag) shows both messages side by side, flagged.
+- A conflict (same slot, different digest) shows both messages side by side, flagged.
 - A gap whose depots report an oldest held age newer than the gap shows as "expired", never as hidden.
+- Older history not pulled at catch-up shows as "earlier messages on the depot", fetchable on request.
 
 ## 3. Depot (per channel)
 
@@ -127,14 +146,17 @@ The app shows, per channel, "checked with depot at hh:mm" from the newest `IDLE`
 | `UNPROVISIONED` | ignores the channel |
 | `RUNNING(E)` | storing in epoch E |
 | `FULL(E)` | storing, evicting oldest first; oldest held age shrinks accordingly |
+| `STUCK(E)` | cannot store (full and cannot evict, storage fault); answers checks with status code 3 |
 
 | From | Event | To | Action |
 |---|---|---|---|
-| `UNPROVISIONED` | provisioned | `RUNNING(E)` | new random epoch E; counters 0 |
-| `RUNNING`, `FULL` | store lost or unreadable at boot | `RUNNING(E')` | new random epoch; never reuse E |
+| `UNPROVISIONED` | provisioned | `RUNNING(E)` | new random epoch E; counters and running time 0 |
+| any | store lost or unreadable at boot | `RUNNING(E')` | new random epoch; never reuse E |
 | `RUNNING` | storage over 95% | `FULL` | |
+| `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix**; record the arrival path as an area |
 | any | trailer fails, or hash held | same | ignore |
+| any | every 10 minutes | same | persist running time |
 
 Write, sync, then announce: a prefix is never announced before the packet is durable.
 
@@ -143,28 +165,29 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | State | Event | Action |
 |---|---|---|
 | `QUIET` | prefix queued | start `HOLD` -> `HOLDING` |
-| `HOLDING` | `HOLD` expires, budget allows | send one announcement zero-hop and one along each area path whose arrival brought a queued prefix, merging paths that share a chain; each carries up to 16 queued prefixes, oldest first; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
-| `QUIET` | `IDLE_ANN` | zero-hop announcement with the newest prefixes, unless suppressed |
+| `HOLDING` | `HOLD` expires, budget allows | send one announcement zero-hop and one along each area path whose arrival brought a queued prefix, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
+| `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order, unless suppressed |
 | any | budget exhausted | defer; prefixes wait |
 
 **One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new.
 
-**Areas with members.** Each arrival path and each reply path is remembered for `AREA_TTL`. Area announcements go only to remembered areas.
+**Areas with members.** Each arrival path and each reply path is remembered for `AREA_TTL`, on top of the provisioned area paths, which never expire. Area announcements go only to these.
 
 ### Requests
 
 | Event | Action |
 |---|---|
 | request, MAC fails | ignore |
-| tag seen within `TAG_MEMORY` | ignore |
-| wrong epoch or seen counter older than 2 h | status code 1, within limits |
+| tag in the replay cache | ignore |
+| seen counter older than 24 h | ignore |
+| wrong epoch, or seen counter 2 to 24 h old | status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
 | over a reply limit or the budget | status code 2, at most once per path per 10 min |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
-| check | status with the bitmap |
+| check | status with the bitmap; code 3 when `STUCK` |
 | push | batch and symbols per the [wire format](wire-format.md#6-area-push) |
 | need | more repair symbols, at most 3 rounds per batch |
 
 ### Budget
 
-Rolling one-hour count of the depot's own transmissions, stop at 8% (288 s). Priority when short: statuses and checks, then announcements, then replays, then push symbols.
+The depot keeps its own true rolling-hour count of its transmissions and stops at 8% (288 s in any 60 minutes). The firmware's airtime factor is set to 9 as a backstop only: its token bucket can allow up to about 20% in a rolling hour ([airtime](airtime.md)). Priority when short: statuses and checks, then announcements, then replays, then push symbols.

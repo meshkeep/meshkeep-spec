@@ -11,6 +11,8 @@ Bench setup and radio settings: [bench](bench.md).
 5. **Freeze the wire format** and generate test vectors.
 6. Host depot and client prototype ([ADR 0014](adr/0014-prototype-on-stock-companions.md)), then a trial event.
 
+ADR 0016 waits on bench test 4, ADR 0017 on step 2, and ADR 0019 on step 4 and the licensing question below; each stays Proposed until then.
+
 ## Bench tests
 
 1. **Region tagging on channel data.** Send a scoped `GRP_DATA`; confirm a repeater with the region forwards it and one without drops it.
@@ -18,8 +20,9 @@ Bench setup and radio settings: [bench](bench.md).
 3. **Duplicate suppression.** Push the same packet through A then B; confirm B drops it if it heard A. Confirm resends with a new attempt byte and distinct push symbols pass.
 4. **Stock companion delivery.** Confirm a `GRP_DATA` with the admission trailer, sent with `CMD_SEND_RAW_PACKET`, reaches a stock app with the right `data_len`, live and from the offline queue, and that raw packets reach a connected app.
 5. **Airtime.** Measure a full message, an announcement and a replay on the UK preset; compare with [airtime](airtime.md).
-6. **Miss rate.** Measure how often a station misses a flood on a realistic event layout; it dominates the event ceiling.
-7. **2-byte path hashes.** Confirm UK repeaters in use forward packets with 2-byte path hashes.
+6. **Miss rate and reconnects.** Measure how often a station misses a flood on a realistic event layout, and how often phones drop BLE to the companion; both set the event ceiling.
+7. **2-byte path hashes.** Confirm UK repeaters in use forward raw-sent floods with `path_len` 0x40 and append 2-byte hashes.
+8. **Dispatcher budget.** Confirm on air that a quiet node at factor 9 can send about 20% in its first hour, so nobody mistakes the factor for compliance.
 
 ## Questions
 

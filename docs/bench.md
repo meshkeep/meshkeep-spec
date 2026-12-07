@@ -16,8 +16,8 @@ This sits in the UK licence-exempt band 869.40 to 869.65 MHz (500 mW ERP, 10% du
 
 ## Duty cycle
 
-- Each node's airtime factor is set to 9 (10% budget); stock firmware defaults to 1.0, which is 50%.
-- Test scripts count airtime per device per rolling hour and stop at 6%.
+- Test scripts keep a true rolling-hour count of airtime per device and stop at 6%. That count is the control.
+- Each node's airtime factor is also set to 9, as a backstop only: the firmware's token bucket starts full and can allow about 20% in a rolling hour at factor 9, and up to 100% at the default 1.0 ([airtime](airtime.md#duty-cycle)).
 - At these settings a full Meshkeep message (149 raw bytes) takes 1.43 s, so 6% allows about 150 per device per hour. Figures are in [airtime](airtime.md).
 
 ## Hardware

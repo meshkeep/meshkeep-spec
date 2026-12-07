@@ -1,6 +1,6 @@
 # Meshkeep
 
-Messages that arrive. Meshkeep adds guaranteed delivery to MeshCore private channels, running over the existing UK MeshCore network, with the same privacy as a private channel.
+Messages that arrive. Meshkeep adds guaranteed delivery to MeshCore private channels, running over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
 
 It is for event organisers: a RAYNET group or similar marshalling a walk or run, with net control, checkpoint marshals and sweep vehicles, typically 5 to 20 stations on kit and channels the organiser provisions. Walkers and runners are not members.
 
@@ -13,7 +13,7 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - It is either still in the sender's outbox, or a depot has confirmed it holds it, and the sender keeps a copy in case that depot is lost.
 - Every member checks with the depots when it reconnects, can tell when it has missed a message, and can fetch it.
 - Nothing is dropped as a duplicate unless it is one, and each sender's messages appear in order.
-- Each message is flooded once. Everything else goes along known paths, inside the 10% duty limit. An event can plan on about 60 full messages an hour ([airtime](docs/airtime.md)).
+- Each message is flooded once. Everything else goes along known paths. Every Meshkeep transmitter counts its own airtime and stops at 8%, under the 10% limit. An event can plan on about 50 full messages an hour ([airtime](docs/airtime.md)).
 
 ## How it fits together
 

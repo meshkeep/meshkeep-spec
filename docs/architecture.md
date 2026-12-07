@@ -9,10 +9,10 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 ## Goals
 
 1. No silent loss on the organiser's private channels, up to a stated retention horizon.
-2. Privacy at least that of a MeshCore private channel. Nothing that stores or relays a message can read it without the channel secret.
+2. Content confidentiality at least that of a MeshCore private channel: nothing that stores or relays a message can read it without the channel secret. The metadata exposures Meshkeep accepts beyond that are listed under [Privacy](#privacy).
 3. Runs over the existing UK MeshCore network. Stock repeaters carry it unchanged.
 4. Stock companion firmware works. Better firmware is optional.
-5. Uses as little airtime as possible, keeps event traffic on the event's repeaters, and stays inside 10% duty on every transmitter it uses.
+5. Uses as little airtime as possible and keeps event traffic on the event's repeaters. Every Meshkeep transmitter keeps its own rolling-hour airtime count and stops at 8%; the event message budget keeps the repeaters it uses under 10%.
 6. Needs no internet or IP link between nodes.
 
 ## Non-goals
@@ -31,7 +31,7 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
                                    +------ ESP-NOW (close range) ------+
 ```
 
-**Repeaters** run stock firmware. Those the organiser controls carry the event region and a 10% airtime budget.
+**Repeaters** run stock firmware with no required changes. Those the organiser controls can carry an event region, which keeps event floods on them and allows a higher message budget, and airtime factor 9 as a backstop.
 
 **Companions** run stock firmware or the Meshkeep build. With stock firmware the app holds the outbox and runs sync while connected. The Meshkeep build moves both onto the radio.
 
@@ -41,8 +41,8 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 
 ## Before the event
 
-1. The organiser creates the channel, provisions each depot with its keys for it, and sets the event region on the event repeaters.
-2. The app produces the invite: a `MESHKEEP:` string carrying the channel secret, validity window, pinned depot IDs, region and event name. It is shown as a QR code in person, or shared in a closed organisers' group.
+1. The organiser creates the channel, provisions each depot with its keys and the event's repeater paths, and optionally sets an event region on repeaters it controls.
+2. The app produces the invite: a `MESHKEEP:` string carrying the channel secret, validity window, pinned depot IDs, region and event name. It is shown as a QR code in person, or shared in a closed organisers' group, never over MeshCore.
 3. Each station scans it. Anyone holding the invite is inside, so it is handled like a password.
 
 To retire a depot the organiser issues a higher invite version without it, by QR or on air as an invite update. To close the event, or shut out a lost radio or depot, the organiser issues an invite with a new secret.
@@ -51,19 +51,19 @@ To retire a depot the organiser issues a higher invite version without it, by QR
 
 A Meshkeep message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal hash, encrypted with the channel key as usual, followed by a 16-byte admission trailer that only members and the channel's depots can produce. Stock receivers ignore the trailer. Inside, a second layer adds a proper tag and per-message nonce ([ADR 0005](adr/0005-message-format.md)).
 
-The inner header carries the sender's key prefix, a random stream epoch, a sequence number and a timestamp. 101 bytes of text fit in a packet; up to 391 as a short RaptorQ-coded message.
+The inner header carries the sender's key prefix, a random stream epoch, a sequence number and a timestamp. 101 bytes of text fit in a packet; up to 359 as a short RaptorQ-coded message of up to five pieces.
 
 ## Sending
 
-1. The app floods the packet once, scoped to the event region.
+1. The app floods the packet once, scoped to the event region if there is one.
 2. Depots that hear it check the trailer, write it to storage, then announce its hash prefix: zero-hop, and back along the path the flood arrived by.
 3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
-4. If no announcement comes, the sender asks a depot along a known path whether it holds the message, and if not resends it along that path. It never floods again. With no path it shows "Waiting for a depot" until it hears any depot.
-5. The sender keeps its copy. If the depot's epoch changes or the organiser retires the depot, the message goes back to step 4.
+4. If no announcement comes, the sender asks a depot along a known path whether it holds the message, and if not resends it along that path. It never floods again. With no path it shows "Waiting for a depot" for up to 30 minutes, then "No depot in reach, message held", and keeps the copy until a depot is heard or the user tries again.
+5. The sender keeps its copy until the depot would have evicted it anyway. If the depot's epoch changes or the organiser retires the depot, the message goes back to step 4.
 
 ## Catching up
 
-A member notices a gap from a sequence jump, an announcement listing something it lacks, or simply reconnecting. On every reconnect it lists each pinned depot before showing the channel as up to date, and shows when it last checked. It then fetches what it lacks along a path, after a short random wait in case another member's fetch brings it first. A member far behind asks for a push: the depot sends a RaptorQ-coded batch through the area's repeater, and everyone nearby fills their own gaps, reporting how many symbols they still need.
+A member notices a gap from a sequence jump, an announcement listing something it lacks, or simply reconnecting. On every reconnect it checks each pinned depot before showing the channel as up to date (an announcement showing nothing new will do, otherwise a list), and shows when it last checked. A late joiner pulls the last hour or so over LoRa; older history on request, or over ESP-NOW at a depot. It then fetches what it lacks along a path, after a short random wait in case another member's fetch brings it first. A member far behind asks for a push: the depot sends a RaptorQ-coded batch through the area's repeater, and everyone nearby fills their own gaps, reporting how many symbols they still need.
 
 ## Receipts
 
@@ -76,13 +76,13 @@ A member notices a gap from a sequence jump, an announcement listing something i
 - Store each packet once, by hash, in an append-only log. Write, sync, then announce.
 - Announce with the store epoch, a counter instead of a clock, the age of the oldest packet held, and a fingerprint of the set.
 - Among depots of one channel in one area, the lowest ID announces.
-- Answer list, get, check and push requests from members, within reply limits and an 8% airtime budget.
+- Answer list, get, check and push requests from members, within reply limits, a replay cache, and its own 8% rolling-hour airtime count.
 - Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
 - Offer a web interface over WiFi.
 
 ## Keeping traffic local
 
-1. One flood per message, scoped to the event region.
+1. One flood per message, scoped to the event region where there is one.
 2. Known paths for everything else.
 3. Targeted local broadcast: a packet sent along a path that ends at a chosen repeater is transmitted once by it and heard by everyone near it.
 4. 2-byte path hashes, so a path names one repeater.
@@ -93,9 +93,14 @@ See [ADR 0009](adr/0009-keeping-traffic-local.md).
 
 Compared with a plain MeshCore private channel:
 
-- Equal or better: content confidentiality, no ECB patterns, 64-bit authentication against outsiders. Senders learn Stored from a broadcast, so nothing links them to a message. Depot traffic is encrypted, so an observer sees a depot talking but not which packets.
-- Worse: members transmit to catch up, so a request shows that someone near a repeater follows the depot. Lists ask from cursors rounded to 16, which makes repeat requests harder to tell apart, though the reply path still links them.
-- Worse: a depot is an archive. Someone who steals the channel secret later can fetch what depots still hold, not just what they recorded at the time. A fresh secret per event bounds this.
+Equal or better:
+
+- Content confidentiality, no ECB patterns, 64-bit authentication against outsiders. Senders learn Stored from a broadcast, so nothing links them to a message. Depot traffic is encrypted, so an observer sees a depot talking but not which packets.
+
+Accepted exposures, worse than a plain private channel:
+
+- Members transmit to catch up, so a request shows that someone near a repeater follows the depot. Lists ask from cursors rounded to 16, which makes repeat requests harder to tell apart, though the reply path still links them.
+- A depot is an archive. Someone who steals the channel secret later can fetch what depots still hold, not just what they recorded at the time. A fresh secret per event bounds this.
 - Announcements show, per depot, how busy it is and which areas it announces to.
 
 ## Firmware

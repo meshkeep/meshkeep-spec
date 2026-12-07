@@ -1,8 +1,8 @@
 # 0019. RaptorQ in version 1
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-12-07
-- Supersedes: [0010](0010-raptorq.md)
+- Supersedes, once accepted: [0010](0010-raptorq.md)
 
 ## Context
 
@@ -13,7 +13,7 @@ ADR 0010 chose RaptorQ for area pushes and long messages. The [architecture revi
 Use RaptorQ ([RFC 6330](https://www.rfc-editor.org/rfc/rfc6330)), always as a full implementation:
 
 - **Area pushes**, only when asked: by a member's push request or by need reports. Symbol size is set per batch from the largest packet in it. Every symbol carries K and T. Listeners report how many symbols they still need, with random backoff and suppression. With one listener the depot sends exactly the source symbols it lacks, which are plain replays; with several it sends repair symbols sized from the reports.
-- **Short long messages**, at most 4 source symbols, flooded with one repair symbol.
+- **Short long messages**, at most 4 source symbols, flooded with one repair symbol. A long message is one message: one sequence number and one digest; its pieces are indexed by ESI.
 - Not for single packets, one-to-one repairs or ESP-NOW.
 
 ## Licensing
@@ -26,4 +26,5 @@ So every Meshkeep implementation handles any Z, N and Al, K' up to 56403, the K'
 
 - Push feedback costs a small request per listener area, against far fewer wasted symbols.
 - Long messages stay rare and short in version 1.
+- Stays Proposed until the legal question above and the build spike are settled.
 - The `raptorq` crate needs a heap; whether it fits nRF52 and ESP32-S3 depots is checked in a build spike ([ADR 0015](0015-rust-core.md)).

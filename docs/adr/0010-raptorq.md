@@ -1,6 +1,6 @@
 # 0010. RaptorQ for area pushes and long messages
 
-- Status: Superseded by [0019](0019-raptorq-v1.md)
+- Status: Accepted; to be superseded by [0019](0019-raptorq-v1.md) (Proposed)
 - Date: 2026-12-07
 
 ## Context
