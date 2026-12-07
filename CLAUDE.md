@@ -26,6 +26,10 @@ Implementation is done by cheaper models working from tight specs, one issue eac
 
 Each issue carries a label for the intended implementer tier: `impl:haiku`, `impl:sonnet`, `impl:deepseek`, `impl:opus` or `impl:fable`. Reviews are by Opus sub-agents. Fable only for heavy design or analysis work where justified. Reviewers check claims against the code, since cheaper models sometimes report work they did not do.
 
+## Checkouts
+
+Several agents work at once. Never switch branches in a shared clone (for example /home/tf/src/meshkeep-spec or /home/tf/src/meshkeep-core). Make your own worktree, `git -C <clone> fetch origin && git -C <clone> worktree add ../<repo>-<issue> -b <branch> origin/main`, work only there, and remove it when your PR is merged or abandoned. Leave shared clones on main and clean.
+
 ## Decisions
 
 Follow [ADR 0001](docs/adr/0001-record-decisions.md). A significant decision gets a numbered record from `docs/adr/0000-template.md`. Proposed records may be edited in place. Accepted records are not rewritten: a change gets a new record, and the old one's status becomes "Superseded by NNNN". Update the index in `docs/adr/README.md` and `docs/architecture.md` in the same PR.
