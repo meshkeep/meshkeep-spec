@@ -9,7 +9,7 @@ The MeshCore name is subject to a trademark dispute, and the project has split. 
 
 ## Decision
 
-- The ecosystem is called Meshkeep, extending the existing [meshkeep](https://github.com/M0LTE/meshkeep) proxy. "MeshCore" is used only to describe compatibility.
+- The ecosystem is called Meshkeep, extending the existing [meshkeep](https://github.com/meshkeep/meshkeep) proxy. "MeshCore" is used only to describe compatibility.
 - Upstream is meshcore-dev (meshcore.io). Nothing from meshcore.co.uk is used.
 
 ## Consequences

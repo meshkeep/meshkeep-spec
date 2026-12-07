@@ -26,7 +26,7 @@ Start with [the architecture](docs/architecture.md), then the [decision records]
 | Repository | Role | State |
 |---|---|---|
 | meshkeep-spec | Architecture, decisions, wire format | This repo |
-| [meshkeep](https://github.com/M0LTE/meshkeep) | Always-on storing proxy and web client for a companion | Released |
+| [meshkeep](https://github.com/meshkeep/meshkeep) | Always-on storing proxy and web client for a companion | Released |
 | meshkeep-depot | Depot firmware | Planned |
 | meshkeep-firmware | Companion and repeater firmware, tracking upstream | Planned |
 | meshkeep-app | Phone and web app | Planned |
