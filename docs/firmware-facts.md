@@ -8,9 +8,9 @@ What the upstream firmware actually does, checked in the source. Line links poin
 |---|---|
 | The header byte is route type in bits 1-0 (0 transport flood, 1 flood, 2 direct, 3 transport direct), payload type in bits 5-2, version in bits 7-6 (0 for version 1). So a direct `GRP_DATA` (0x06) is 0x1A and a direct `RAW_CUSTOM` (0x0F) is 0x3E. | [src/Packet.h L8-17, L25, L32, L34][M-hdr] |
 | `path_len` is the hash count in bits 5-0 and hash size - 1 in bits 7-6. Size 4 is reserved; a received packet with bits 7-6 set to 3 is dropped. | [src/Packet.h L79-83][M-plen], [src/Dispatcher.cpp L165-176][M-parse] |
-| Zero-hop is a direct packet with hash count 0. Stock firmware writes `path_len` 0 (`sendZeroHop`), but receivers test only the count, so 0x40 is also zero-hop. | [src/Mesh.cpp L717-726][M-zh], [L78][M-direct] |
+| Zero-hop is a direct packet with hash count 0. Stock firmware writes `path_len` 0 (`sendZeroHop`), the value legacy firmware uses ([src/Dispatcher.cpp L166][M-parse]), but receivers test only the count, so 0x40 is also zero-hop. | [src/Mesh.cpp L717-726][M-zh], [L78][M-direct] |
 | A zero-hop `GRP_DATA` is deduplicated by the seen table, decrypted with every matching channel and passed to the app, then dropped: `routeRecvPacket` forwards floods only. The companion reports its path byte to the app as 0xFF. | [src/Mesh.cpp L225-250][M-grp0], [L344-357][M-route], [examples/companion_radio/MyMesh.cpp L604][M-cdpath] |
-| A zero-hop `RAW_CUSTOM` is deduplicated and passed to a connected app (`PUSH_CODE_RAW_DATA`), never forwarded. A direct `RAW_CUSTOM` with hashes left in its path is only forwarded, by the node it names next; it never reaches any app except through `PUSH_CODE_LOG_RX_DATA`. | [src/Mesh.cpp L292-299][M-raw0], [L78-110][M-direct], [examples/companion_radio/MyMesh.cpp L819-838][M-rawpush] |
+| A zero-hop `RAW_CUSTOM` is deduplicated and passed to a connected app (`PUSH_CODE_RAW_DATA`), never forwarded. A direct `RAW_CUSTOM` with hashes left in its path is only forwarded, by the node it names next and only if that node forwards (`allowPacketForward`: false in the base class, the repeat setting on companions, true on repeaters unless forwarding is disabled); it never reaches any app except through `PUSH_CODE_LOG_RX_DATA`. | [src/Mesh.cpp L292-299][M-raw0], [L78-110][M-direct], [examples/companion_radio/MyMesh.cpp L819-838][M-rawpush], [src/Mesh.cpp L14-16][M-fwdbase], [L89][M-fwd], [examples/companion_radio/MyMesh.cpp L474-476][M-crep] |
 
 ## Repeaters
 
@@ -148,6 +148,8 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-plen]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Packet.h#L79-L83
 [M-parse]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp#L165-L176
 [M-zh]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L717-L726
+[M-crep]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L474-L476
+[M-fwdbase]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L14-L16
 [M-grp0]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L225-L250
 [M-cdpath]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L604
 [M-raw0]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L292-L299
