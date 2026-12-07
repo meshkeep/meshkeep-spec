@@ -2,7 +2,16 @@
 
 What version 1 leaves out ([ADR 0018](adr/0018-version-1-scope.md)), with the design worked out so far. Nothing here is committed. Each item needs its own decision record before it is built, and adding any of it to the wire format is a new inner version.
 
+## In version 1
+
+- Meshkeep private channels with the delivery guarantee.
+- The app, a fork of MeshCore Open ([ADR 0025](adr/0025-app-forks-meshcore-open.md)), as an ordinary MeshCore client alongside them: public and private MeshCore channels and direct messages exactly as upstream has them, best effort, kept visually distinct from Meshkeep channels ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)).
+
+Everything below is deferred.
+
 ## Direct messages
+
+Meshkeep direct messages, with the guarantee. Ordinary MeshCore direct messages already work in the app, best effort.
 
 Same inner record as channel messages, keyed from the pair's MeshCore shared secret:
 

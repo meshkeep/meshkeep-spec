@@ -37,7 +37,7 @@ A text message is one piece. A long message is K + 1 pieces (K source symbols an
 
 | State | Shown as | Meaning |
 |---|---|---|
-| `QUEUED` | Queued | in the outbox, not yet transmitted, or held over the event budget |
+| `QUEUED` | Queued | in the outbox, not yet transmitted |
 | `SENT` | Sent | transmitted once as a flood |
 | `WAITING` | Waiting for a depot | not confirmed, no path to a pinned depot yet, waiting at most `NO_DEPOT_WAIT` |
 | `CHECKING` | Sent | a path is known; asking a depot along it |
@@ -56,13 +56,14 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | From | Event | To | Action |
 |---|---|---|---|
 | (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 of each piece |
-| `QUEUED` | within budget and validity window | `QUEUED` | flood each piece once |
+| `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
 | `QUEUED` | own flood heard repeated | `SENT` | start `CHECK0` |
 | `QUEUED` | no echo after `CHECK0` | `SENT` | assume sent; the check will tell |
 | `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch) for the piece; learn the path from the via path |
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
-| `WAITING` | path to a pinned depot learned (any announcement or status) | `CHECKING` | check at once, with jitter |
+| `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check at once, with jitter |
+| `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
 | `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
 | `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch) |
@@ -106,7 +107,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
 | any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| `UNKNOWN` | any accepted announcement or status from D | `IDLE` | store the path |
+| `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
 | `RECONNECTING` | announcement with newest index above the cursor, or `RECONNECT_WAIT` expires | `LISTING` | |
@@ -165,9 +166,8 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | State | Event | Action |
 |---|---|---|
 | `QUIET` | prefix queued | start `HOLD` -> `HOLDING` |
-| `HOLDING` | `HOLD` expires, budget allows | send one announcement zero-hop and one along each area path whose arrival brought a queued prefix, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
+| `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along each area path whose arrival brought a queued prefix, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
 | `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order, unless suppressed |
-| any | budget exhausted | defer; prefixes wait |
 
 **One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new.
 
@@ -181,13 +181,13 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | tag in the replay cache | ignore |
 | seen counter older than 24 h | ignore |
 | wrong epoch, or seen counter 2 to 24 h old | status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
-| over a reply limit or the budget | status code 2, at most once per path per 10 min |
+| over a reply limit | status code 2, at most once per path per 10 min |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
 | check | status with the bitmap; code 3 when `STUCK` |
 | push | batch and symbols per the [wire format](wire-format.md#6-area-push) |
 | need | more repair symbols, at most 3 rounds per batch |
 
-### Budget
+### Transmit order
 
-The depot keeps its own true rolling-hour count of its transmissions and stops at 8% (288 s in any 60 minutes). The firmware's airtime factor is set to 9 as a backstop only: its token bucket can allow up to about 20% in a rolling hour ([airtime](airtime.md)). Priority when short: statuses and checks, then announcements, then replays, then push symbols.
+When several packets wait for the radio: statuses and checks, then announcements, then replays, then push symbols. The firmware's airtime factor stays at its default. Reply limits exist to bound abuse, not airtime ([wire format](wire-format.md#reply-limits)); how much a depot transmits at an event is planning information in [airtime](airtime.md).

@@ -21,7 +21,9 @@ What the upstream firmware actually does, checked in the source. Line links poin
 
 | Fact | Source |
 |---|---|
-| A scoped flood carries a 16-bit code: HMAC-SHA256 of payload type and payload under the region key. Hashtag region keys are SHA-256 of the name. | [src/helpers/TransportKeyStore.cpp][M-tk] |
+| A scoped flood carries a 16-bit code: HMAC-SHA256 of payload type and payload under the region key. The region key is 16 bytes. For a hashtag region it is the first 16 bytes of SHA-256 of the name including the leading `#`; a name stored without `#` gets one added before hashing. Names starting `$` are private regions with stored keys. | [src/helpers/TransportKeyStore.h L8][M-tkh], [src/helpers/TransportKeyStore.cpp L37-50][M-tk], [src/helpers/RegionMap.cpp L172-188][M-rkeys] |
+| Region names allow only `-`, `$`, `#`, digits and bytes from `A` upwards (letters, `_` and others); space, `.`, `/`, `:` and most punctuation are refused. A name is stored in 31 bytes, so at most 30 characters including any `#`; a longer one is cut short silently, which changes its key. Names are case-sensitive for the key. A repeater holds at most 32 regions. | [src/helpers/RegionMap.cpp L52-55, L149-170][M-rname], [src/helpers/RegionMap.h L7-18][M-rmh] |
+| `region put <name>` adds a region that allows floods and takes effect at once. It is written to flash only by `region save` or `region default <name>`; regions load from flash at boot. `region remove <name>` deletes it; the leading `#` is ignored when matching. | [src/helpers/CommonCLI.cpp L929, L974-985, L994-1017][M-rcli], [examples/simple_repeater/MyMesh.cpp L1088][M-rload], [src/helpers/RegionMap.cpp L208-212][M-rfind] |
 | Unscoped floods pass by default (wildcard allows flood). | [src/helpers/RegionMap.cpp L48][M-wild] |
 | A repeater drops a scoped flood whose code matches none of its configured regions. A repeater with no regions drops all scoped floods. | [src/helpers/RegionMap.cpp L190-205][M-match], [examples/simple_repeater/MyMesh.cpp L568][M-drop] |
 | Repeaters before 1.10 have no regions and forward scoped floods like any other (reported by operators, not checked in source). | |
@@ -122,3 +124,10 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-pre]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/radiolib/RadioLibWrappers.h#L60
 [M-phs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Packet.h#L79
 [M-mark]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L651
+[M-tkh]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/TransportKeyStore.h#L8
+[M-rkeys]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/RegionMap.cpp#L172-L188
+[M-rname]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/RegionMap.cpp#L52-L170
+[M-rmh]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/RegionMap.h#L7-L18
+[M-rcli]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/CommonCLI.cpp#L929-L1017
+[M-rload]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L1088
+[M-rfind]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/RegionMap.cpp#L208-L212
