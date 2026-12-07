@@ -161,6 +161,7 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 | any | store lost or unreadable at boot | `RUNNING(E')` | new random epoch; never reuse E |
 | `RUNNING` | storage over 95%: the first eviction ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
+| `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
 | `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix**; record the arrival path as an area |
 | any | trailer fails, or hash held | same | ignore |
 | any | every 10 minutes | same | persist running time |

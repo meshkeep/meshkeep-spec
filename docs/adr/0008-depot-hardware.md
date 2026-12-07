@@ -25,6 +25,6 @@ A display board without LoRa (such as a CYD) is not a depot. It could be a statu
 
 ## Consequences
 
-- Storage format must survive power loss: append-only log in erase-unit segments, each record checksummed and synced before its packet is announced, index rebuilt on boot. A torn last record is discarded; any other loss starts a new store epoch ([ADR 0017](0017-delivery-guarantee-v2.md)). Eviction is oldest segment first.
+- Storage format must survive power loss: append-only log in erase-unit segments, each record checksummed and synced before its packet is announced, index rebuilt on boot. Only the unsynced record in flight may be discarded as torn; any other loss starts a new store epoch ([ADR 0017](0017-delivery-guarantee-v2.md)). Eviction is oldest segment first.
 - Depots need no clock. Retention is by arrival order, and ages are counted in running time.
 - The nRF52 boards lack WiFi and ESP-NOW. They are depots without a local web interface.

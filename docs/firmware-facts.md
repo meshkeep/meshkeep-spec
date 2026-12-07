@@ -96,7 +96,7 @@ What the [depot store](depot-store.md) does not reuse.
 |---|---|
 | ESP32 builds keep their files on SPIFFS. nRF52 builds keep them on LittleFS in internal flash (`InternalFS`), with a second LittleFS either on QSPI flash (`QSPIFLASH`) or, with `EXTRAFS`, on 100 KB of internal flash at 0xD4000 (`ExtraFS`). | [examples/companion_radio/main.cpp L91-111, L163-185][M-fs] |
 | `EXTRAFS` is in the nRF52 base build flags (a build may unset it); ExtraFS builds use a linker script that ends the application at 0xD4000 instead of 0xED000. | [platformio.ini L93][M-extrafs], [boards/nrf52840_s140_v6.ld L8][M-ld], [boards/nrf52840_s140_v6_extrafs.ld L8][M-ldx] |
-| The RAK4631 has no flash of its own on QSPI; its variant names the QSPI pins for an external chip. Upstream RAK4631 companion builds use ExtraFS, not external flash. | [variants/rak4631/variant.h L171-183][M-rakq], [variants/rak4631/platformio.ini L181, L207][M-rakfs] |
+| The RAK4631 has no flash of its own; its variant names QSPI pins for an external chip and declares `EXTERNAL_FLASH_DEVICES IS25LP080D`, an 8 Mbit part that is not the RAK15001's, so a driver must identify the chip by its JEDEC ID. Upstream RAK4631 USB and BLE companion builds use ExtraFS; the Ethernet companion unsets `EXTRAFS` and uses the plain linker script. None uses external flash. | [variants/rak4631/variant.h L171-183][M-rakq], [variants/rak4631/platformio.ini L179-181, L201-207, L233-235][M-rakfs] |
 
 ## Room server
 
@@ -224,4 +224,4 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-ld]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/nrf52840_s140_v6.ld#L8
 [M-ldx]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/nrf52840_s140_v6_extrafs.ld#L8
 [M-rakq]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/rak4631/variant.h#L171-L183
-[M-rakfs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/rak4631/platformio.ini#L181-L207
+[M-rakfs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/rak4631/platformio.ini#L179-L235
