@@ -67,7 +67,7 @@ A member notices a gap from a sequence jump, an announcement listing something i
 
 ## Receipts
 
-- **Sent**: transmitted, confirmed by hearing a repeater pass it on.
+- **Sent**: transmitted once as a flood. See [state machines](state-machines.md) for why hearing a repeater pass it on is not required.
 - **Stored (n)**: held by n pinned depots, each in its current epoch.
 - Seen receipts are deferred ([roadmap](roadmap.md)).
 
@@ -78,7 +78,7 @@ A member notices a gap from a sequence jump, an announcement listing something i
 - Among depots of one channel in one area, the lowest ID announces.
 - Answer list, get, check and push requests from members, within reply limits, a replay cache, and its own 8% rolling-hour airtime count.
 - Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
-- Offer a web interface over WiFi.
+- ESP32 depots offer a web interface over WiFi; nRF52 depots have no WiFi.
 
 ## Keeping traffic local
 
