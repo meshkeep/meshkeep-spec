@@ -95,7 +95,10 @@ Payload length is `3 + 16m + 16`.
 | Flood, unscoped | 0x19 | `19 || 40 || payload` |
 | Flood, scoped to a region | 0x18 | `18 || codes (4) || 40 || payload` |
 | Along a path | 0x1A | `1A || path_len || path || payload` |
+| Zero-hop | 0x1A | `1A || 40 || payload` |
 
+- **Header.** Route type in bits 1-0, payload type in bits 5-2, version 0 in bits 7-6 ([firmware facts](firmware-facts.md#packet-header-and-paths), `Packet.h` L8-34): 0x19 flood, 0x18 transport flood, 0x1A direct.
+- **Zero-hop** is a direct packet with an empty path: every node in earshot processes it and none forwards it (`Mesh.cpp` L78, L225-250, L344-357). A stock companion passes it to its app with path byte 0xFF (`MyMesh.cpp` L604). Stock firmware writes `path_len` 0 for zero-hop (`Mesh.cpp` L721); receivers test only the hash count, so the app writes 0x40 as on every packet it builds.
 - **Path hash size.** `path_len` 0x40 is zero hops with 2-byte hashes (bits 7-6 are hash size - 1, `Packet.h` L79), and repeaters append hashes of the size the packet carries. The companion's own path hash setting applies only to floods the firmware builds, never to `CMD_SEND_RAW_PACKET`, so the app sets the size here. Paths the app sends along use 2-byte hashes too ([ADR 0009](adr/0009-keeping-traffic-local.md)).
 - **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). The region key for a hashtag region is the **first 16 bytes** of SHA-256 of its name including the leading `#`, and those 16 bytes are the HMAC key (`TransportKeyStore.h` L8, `TransportKeyStore.cpp` L37-50); a repeater given the name without `#` adds it (`RegionMap.cpp` L177-185). Anyone who knows the name has the key: regions scope routing and give no security.
 - **Own echo.** A raw send skips the sender's seen table (`sendFlood` marks it, `CMD_SEND_RAW_PACKET` does not), so the sender's companion decodes its own flood when a repeater passes it on and queues it as received channel data. Identity dedupe hides it; the app uses it to confirm Sent.
@@ -249,6 +252,13 @@ A prefix match from a depot's announcement is wrong only if another admitted pac
 ## 5. Link packets: depot traffic on RAW_CUSTOM
 
 Everything between members and depots is `RAW_CUSTOM` (payload type 0x0F) along a path or zero-hop. Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path. Every radio that hears any hop logs it (`PUSH_CODE_LOG_RX_DATA`, before filtering), so a connected app also hears link packets passing through its area.
+
+| Route | Header | `path_len` | Raw packet |
+|---|---|---|---|
+| Along a path of n hops | 0x3E | 0x40 \| n | `3E || path_len || path (2n) || payload` |
+| Zero-hop | 0x3E | 0x40 | `3E || 40 || payload` |
+
+0x3E is direct route (2) with payload type 0x0F, version 0 (`Packet.h` L8-34). Paths use 2-byte hashes, as for channel packets. Stock firmware forwards a link packet only at the node its path names next and passes it to a connected app (`PUSH_CODE_RAW_DATA`) only once the path is empty (`Mesh.cpp` L78-110, L292-299; `companion_radio/MyMesh.cpp` L819-838). Details in [firmware facts](firmware-facts.md#packet-header-and-paths).
 
 ### Common layout
 

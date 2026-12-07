@@ -21,7 +21,7 @@ Still open in accepted records: ADR 0016 needs bench test 4, ADR 0017's timers c
 1. **Region tagging on channel data.** Send a scoped `GRP_DATA`; confirm a repeater with the region forwards it and one without drops it.
 2. **Targeted local broadcast.** Send along a path ending at repeater B; confirm radios near B receive it and radios only near A do not. Confirm a connected app near A logs the hop A transmits.
 3. **Duplicate suppression.** Push the same packet through A then B; confirm B drops it if it heard A. Confirm resends with a new attempt byte and distinct push symbols pass.
-4. **Stock companion delivery.** Confirm a `GRP_DATA` with the admission trailer, sent with `CMD_SEND_RAW_PACKET`, reaches a stock app with the right `data_len`, live and from the offline queue, and that raw packets reach a connected app.
+4. **Stock companion delivery.** Confirm a `GRP_DATA` with the admission trailer, sent with `CMD_SEND_RAW_PACKET`, reaches a stock app with the right `data_len`, live and from the offline queue, and that raw packets reach a connected app. Also zero-hop, with `path_len` 0x40: a `GRP_DATA` (header 0x1A) reaches the app as channel data and a `RAW_CUSTOM` (0x3E) as raw data, and a stock repeater in earshot forwards neither.
 5. **Airtime.** Measure a full message, an announcement and a replay on the UK preset; compare with [airtime](airtime.md).
 6. **Miss rate and reconnects.** Measure how often a station misses a flood on a realistic event layout, and how often phones drop BLE to the companion; both drive an event's airtime.
 7. **2-byte path hashes.** Confirm UK repeaters in use forward raw-sent floods with `path_len` 0x40 and append 2-byte hashes.
