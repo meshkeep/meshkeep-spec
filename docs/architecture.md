@@ -121,7 +121,8 @@ It accepts three exposures:
 ## Build order
 
 1. Protocol core in Rust and host tooling on stock companions, enough for the bench tests and a host simulation.
-2. Companion and depot firmware with the core linked in, and the app.
-3. A demo to the marshalling group on that firmware, then a first event trial.
+2. An early field test with the marshalling group on their stock companions: the app with a minimal Meshkeep channel, on a new channel, and a host depot.
+3. Companion and depot firmware with the core linked in, and the full app.
+4. A demo to the marshalling group on that firmware, then a first event trial.
 
-See [ADR 0022](adr/0022-firmware-first-demo.md) and the steps in [open questions](open-questions.md).
+See [ADR 0022](adr/0022-firmware-first-demo.md), [ADR 0029](adr/0029-early-field-test.md) and the steps in [open questions](open-questions.md).

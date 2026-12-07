@@ -55,4 +55,4 @@ Let a channel require two depots before the outbox lets go. Version 1 shows how 
 
 ## Firmware decoding of RaptorQ
 
-Depot and radio decoding wait for the build spike ([ADR 0015](adr/0015-rust-core.md)) and a legal opinion on whether a microcontroller limited in K' meets the "fully implements" condition ([ADR 0019](adr/0019-raptorq-v1.md)). Until then pushes are decoded in apps and host software.
+Depot and radio decoding wait for the build spike ([ADR 0015](adr/0015-rust-core.md)); any decoder is the full RFC 6330 implementation ([ADR 0028](adr/0028-raptorq-licensing.md)). Until then pushes are decoded in apps and host software.

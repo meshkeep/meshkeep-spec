@@ -1,6 +1,6 @@
 # 0022. The first demo runs on firmware
 
-- Status: Accepted
+- Status: Accepted; build order amended by [0029](0029-early-field-test.md)
 - Date: 2026-12-07
 - Supersedes: the build-order part of [0014](0014-prototype-on-stock-companions.md)
 
