@@ -67,7 +67,7 @@ A member notices a gap from a sequence jump, an announcement listing something i
 
 ## Receipts
 
-- **Sent**: transmitted once as a flood. See [state machines](state-machines.md) for why hearing a repeater pass it on is not required.
+- **Sent**: on air, confirmed by hearing a repeater pass it on or a depot listing it (see [state machines](state-machines.md)).
 - **Stored (n)**: held by n pinned depots, each in its current epoch.
 - Seen receipts are deferred ([roadmap](roadmap.md)).
 
