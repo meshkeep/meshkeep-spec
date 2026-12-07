@@ -73,6 +73,18 @@ Checked at zjs81/meshcore-open commit [`0d460af`](https://github.com/zjs81/meshc
 | Channel data frames are acted on only for data type 0xAE1C (images, when enabled) and 0x0100 (its games); any other data type is not shown. | [lib/connector/meshcore_connector.dart L7566-7585][O-cd], [lib/services/image_chunk_transport.dart L1384][O-img], [lib/games/chess/chess_link.dart L76][O-chess], [lib/games/game_packet.dart L8][O-gtype] |
 | The app reads every channel slot of the connected companion to build its channel list. | [lib/connector/meshcore_connector.dart L6957-6990][O-getch] |
 
+## Firmware hooks
+
+What the fork uses to link in the core ([core interface](core-interface.md)).
+
+| Fact | Source |
+|---|---|
+| `Dispatcher::logRxRaw(snr, rssi, raw, len)` is a virtual hook, empty in the base class, called with every raw frame the radio receives, before it is parsed or deduplicated. SNR and RSSI are floats. | [src/Dispatcher.h L160][M-rxhook], [src/Dispatcher.cpp L199][M-disp] |
+| A parsed packet keeps its SNR as a signed byte holding SNR times four; the companion reports SNR to the app the same way, and RSSI as a signed byte. | [src/Packet.h L51, L92][M-snr], [src/Dispatcher.cpp L206][M-snrset], [examples/companion_radio/MyMesh.cpp L292-298][M-rxlog] |
+| `sendPacket(packet, priority, delay_millis)` queues a packet for transmission. The queue sends, among packets that are due, the one with the lowest priority number. The packet manager reports how many queued packets are due (`getOutboundCount`). | [src/Dispatcher.h L182][M-send], [src/helpers/StaticPoolPacketManager.cpp L22-30][M-pq], [src/Dispatcher.h L94][M-obc] |
+| Randomness comes from an `RNG` interface with `random(dest, sz)`. | [src/Utils.h L9-11][M-rng] |
+| The millisecond clock returns `unsigned long`, 32 bits on both targets, so it wraps after about 49.7 days. | [src/Dispatcher.h L14-17][M-ms] |
+
 ## Room server
 
 | Fact | Source |
@@ -181,3 +193,11 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-scopepick]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L495-L509
 [M-scopeset]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1969-L1976
 [M-scopeget]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1997-L2005
+[M-rxhook]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h#L160
+[M-snr]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Packet.h#L51
+[M-snrset]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp#L206
+[M-send]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h#L182
+[M-pq]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/StaticPoolPacketManager.cpp#L22-L30
+[M-obc]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h#L94
+[M-rng]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Utils.h#L9-L11
+[M-ms]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h#L14-L17
