@@ -52,7 +52,7 @@ pub enum TxClass { StatusOrCheck = 0, Announce = 1, Replay = 2, PushSymbol = 3 }
 
 pub enum RxOutcome { Ignored, Taken }
 
-pub trait Storage { /* depot log; shape set by the store design, #17 */ }
+pub trait Storage { /* depot log: a block device, see depot store */ }
 pub struct NoStorage;
 
 impl<S: Storage> Node<S> {
@@ -91,13 +91,13 @@ impl<S: Storage> Node<S> {
 
 ### Persistence records
 
-Small state (outbox messages, member sync per depot, depot counters and epoch, provisioning, learned areas) crosses the boundary as keyed records. The host stores them however it likes (files on the radio, a database in the app, IndexedDB in a browser) and hands them all back at the next start. Values are at most 1024 bytes, opaque to the host, `postcard` encoded, and start with a format version byte. The core reads every older format version and refuses newer ones with `UnknownVersion`. The host keeps such a record; the core starts without its state and never writes or deletes that key, so the record survives for the newer version that wrote it.
+Small state (outbox messages, member sync per depot, depot provisioning and epoch) crosses the boundary as keyed records. The host stores them however it likes (files on the radio, a database in the app, IndexedDB in a browser) and hands them all back at the next start. Values are at most 1024 bytes, opaque to the host, `postcard` encoded, and start with a format version byte. The core reads every older format version and refuses newer ones with `UnknownVersion`. The host keeps such a record; the core starts without its state and never writes or deletes that key, so the record survives for the newer version that wrote it.
 
 ### Failed writes
 
 A record write that fails is answered `persist_done(now, false)`. The core offers the same record again after 1 s, 10 s and 60 s. If the fourth attempt fails it enters a storage fault: it emits a `StorageFault` event, sets the fault bit in its status and logs an error, and keeps retrying every 10 minutes; a success clears the fault. Until a record is durable nothing that depends on it is transmitted: a new message is not sent, a depot does not use a new store epoch before it is saved. Transmits that depend on no unsaved record carry on. The retry intervals are open parameters. Failed writes to the depot log follow the depot's [store](state-machines.md#store) machine (`STUCK`).
 
-The depot's packet log is the one exception: it is large and read at random for replays, so the core reaches it through the synchronous `Storage` trait instead. Only firmware and the host prototype run depots, and both have synchronous storage. Its shape (block device or file), record format and what else lives in it are for the store design ([#17](https://github.com/meshkeep/meshkeep-spec/issues/17)); the C sketch below shows a block device as a placeholder.
+The depot's packet log is the one exception: it is large and read at random for replays, so the core reaches it through the synchronous `Storage` trait instead. Only firmware and the host prototype run depots, and both have synchronous storage. It is a block device; the [depot store](depot-store.md) fixes its semantics, the record format, and the depot state kept in the log (counters, running time, learned areas) rather than in records.
 
 ### Commands and events
 
@@ -149,7 +149,7 @@ typedef struct {
     uint32_t unix_s;    /* wall clock, 0 if unknown */
 } mk_now;
 
-typedef struct {        /* depot log; shape set by the store design (#17) */
+typedef struct {        /* depot log: block device, see depot-store.md */
     void *ctx;
     uint32_t block_size, block_count, prog_size;
     int32_t (*read)(void *ctx, uint32_t block, uint32_t off, uint8_t *buf, size_t len);
@@ -305,4 +305,4 @@ Per [ADR 0026](adr/0026-accept-with-open-parameters.md):
 - Record retry intervals (1 s, 10 s, 60 s, then every 10 minutes).
 - Fixed capacities per build (outbox, pinned depots, queues): set by the state machine issues, checked against the same measurement.
 - Stack use per call: measured on target against the firmware's loop task stack.
-- The `Storage` shape: set by the store design, [#17](https://github.com/meshkeep/meshkeep-spec/issues/17).
+- Depot store geometry and capacities: [depot store](depot-store.md#open-parameters).

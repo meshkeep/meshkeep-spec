@@ -88,6 +88,16 @@ What the fork uses to link in the core ([core interface](core-interface.md)).
 | The repeater also overrides `logRxRaw`, as the companion does. | [examples/simple_repeater/MyMesh.cpp L598][M-replog], [examples/companion_radio/MyMesh.cpp L292][M-rxlog] |
 | The millisecond clock returns `unsigned long`, 32 bits on both targets, so it wraps after about 49.7 days. | [src/Dispatcher.h L14-17][M-ms] |
 
+## Storage
+
+What the [depot store](depot-store.md) does not reuse.
+
+| Fact | Source |
+|---|---|
+| ESP32 builds keep their files on SPIFFS. nRF52 builds keep them on LittleFS in internal flash (`InternalFS`), with a second LittleFS either on QSPI flash (`QSPIFLASH`) or, with `EXTRAFS`, on 100 KB of internal flash at 0xD4000 (`ExtraFS`). | [examples/companion_radio/main.cpp L91-111, L163-185][M-fs] |
+| `EXTRAFS` is in the nRF52 base build flags (a build may unset it); ExtraFS builds use a linker script that ends the application at 0xD4000 instead of 0xED000. | [platformio.ini L93][M-extrafs], [boards/nrf52840_s140_v6.ld L8][M-ld], [boards/nrf52840_s140_v6_extrafs.ld L8][M-ldx] |
+| The RAK4631 has no flash of its own on QSPI; its variant names the QSPI pins for an external chip. Upstream RAK4631 companion builds use ExtraFS, not external flash. | [variants/rak4631/variant.h L171-183][M-rakq], [variants/rak4631/platformio.ini L181, L207][M-rakfs] |
+
 ## Room server
 
 | Fact | Source |
@@ -209,3 +219,9 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-seed]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/radiolib/RadioLibWrappers.cpp#L46-L47
 [M-noise]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/radiolib/RadioLibWrappers.h#L93-L108
 [M-replog]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L598
+[M-fs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/main.cpp#L91-L185
+[M-extrafs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/platformio.ini#L93
+[M-ld]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/nrf52840_s140_v6.ld#L8
+[M-ldx]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/nrf52840_s140_v6_extrafs.ld#L8
+[M-rakq]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/rak4631/variant.h#L171-L183
+[M-rakfs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/rak4631/platformio.ini#L181-L207

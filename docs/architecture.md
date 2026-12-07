@@ -77,7 +77,7 @@ On every reconnect a member checks each pinned depot before showing the channel 
 
 ## Depots
 
-- Store each admitted packet once, by hash, in an append-only log. Write, sync, then announce.
+- Store each admitted packet once, by hash, in an append-only log shared by all channels, evicting oldest first ([depot store](depot-store.md)). Write, sync, then announce.
 - Announce with a store epoch and send counter instead of a clock, the age of the oldest packet held, and a fingerprint of the set. Among depots of one channel in one area, the lowest ID announces.
 - Answer list, get, check, need and push requests, within reply limits and a replay cache that bound abuse.
 - Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
