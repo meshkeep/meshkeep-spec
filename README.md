@@ -15,15 +15,15 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - It is either still in the sender's outbox, or a depot has confirmed it holds it, and the sender keeps a copy in case that depot is lost.
 - Every member checks with the depots when it reconnects, can tell when it has missed a message, and can fetch it.
 - Nothing is dropped as a duplicate unless it is one, and each sender's messages appear in order.
-- Each message is flooded once. Everything else goes along known paths. Every Meshkeep transmitter counts its own airtime and stops at 8%, under the 10% limit. An event can plan on about 50 full messages an hour ([airtime](docs/airtime.md)).
+- Each message is flooded once. Everything else goes along known paths, as a courtesy to the shared network. About 50 full messages an hour keeps an event's busiest repeater under 10% of its hour ([airtime](docs/airtime.md)).
 
 ## How it fits together
 
-- **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it.
+- **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters can help an event without seeing anything, and owners can opt in for the day with one command.
 - **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission tag.
 - **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
 - **Companions.** Stock companion firmware works. A Meshkeep firmware build adds an outbox and sync that run on the radio without a phone, and stays compatible with the main network.
-- **App.** Shows each message's state honestly: queued, sent, waiting for a depot, stored.
+- **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
 
 Start with [the architecture](docs/architecture.md), then the [decision records](docs/adr/), [state machines](docs/state-machines.md), [airtime](docs/airtime.md) and [roadmap](docs/roadmap.md).
 

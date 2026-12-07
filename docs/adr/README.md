@@ -21,6 +21,10 @@
 | 0017 | [What "guaranteed" means, revised](0017-delivery-guarantee-v2.md) | Proposed |
 | 0018 | [Version 1 scope](0018-version-1-scope.md) | Accepted |
 | 0019 | [RaptorQ in version 1](0019-raptorq-v1.md) | Proposed |
-| 0020 | [Built for event organisers; invites by QR](0020-event-organisers.md) | Accepted |
+| 0020 | [Built for event organisers; invites by QR](0020-event-organisers.md) | Accepted; airtime part superseded by 0024 |
+| 0021 | [How public repeaters help an event](0021-public-repeaters.md) | Proposed |
+| 0022 | [The first demo runs on firmware](0022-firmware-first-demo.md) | Accepted |
+| 0023 | [The app is also an ordinary MeshCore client](0023-app-is-a-meshcore-client.md) | Accepted |
+| 0024 | [Courtesy by design, no airtime budget](0024-no-airtime-budget.md) | Accepted |
 
 New records use [the template](0000-template.md).

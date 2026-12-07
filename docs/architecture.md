@@ -12,13 +12,13 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 2. Content confidentiality at least that of a MeshCore private channel: nothing that stores or relays a message can read it without the channel secret. The metadata exposures Meshkeep accepts beyond that are listed under [Privacy](#privacy).
 3. Runs over the existing UK MeshCore network. Stock repeaters carry it unchanged.
 4. Stock companion firmware works. Better firmware is optional.
-5. Uses as little airtime as possible and keeps event traffic on the event's repeaters. Every Meshkeep transmitter keeps its own rolling-hour airtime count and stops at 8%; the event message budget keeps the repeaters it uses under 10%.
+5. Is a good neighbour on a shared network: each message is flooded once, everything after that goes along a path, announcements are batched and fetches suppressed, and event floods stay on the event's repeaters where a region allows. There is no airtime budget; [airtime](airtime.md) is planning information.
 6. Needs no internet or IP link between nodes.
 
 ## Non-goals
 
 - Delivery to a radio that never comes back into range.
-- Anything for participants, public channels or direct messages (version 1).
+- Anything for participants. Guaranteed delivery on ordinary MeshCore channels or direct messages: the app carries those best effort, as any MeshCore app does.
 - Hiding that a channel is active. Like MeshCore today, an observer can see traffic volume and timing per channel hash.
 - Silent listening. A member who missed something asks a depot for it, and that request shows roughly where the member is.
 - Replacing MeshCore routing.
@@ -31,13 +31,13 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
                                    +------ ESP-NOW (close range) ------+
 ```
 
-**Repeaters** run stock firmware with no required changes. Those the organiser controls can carry an event region, which keeps event floods on them and allows a higher message budget, and airtime factor 9 as a backstop.
+**Repeaters** run stock firmware with no required changes. Those the organiser controls can carry an event region, which keeps event floods on them. Public repeaters can help without any change, or carry the event region for the day if their owners opt in (below).
 
 **Companions** run stock firmware or the Meshkeep build. With stock firmware the app holds the outbox and runs sync while connected. The Meshkeep build moves both onto the radio.
 
 **Depots** are LoRa boards that store channel ciphertext they cannot read, keyed by packet hash. They store only packets carrying a valid admission trailer for a channel they were provisioned for. They announce what they hold, answer requests and push to areas on request. A depot can also be a repeater.
 
-**The app** runs on a phone or in a browser served by the radio over local WiFi. It shows each message as Queued, Sent, Waiting for a depot, Stored or Expired.
+**The app** runs on a phone or in a browser served by the radio over local WiFi. It is also an ordinary MeshCore client (below). On Meshkeep channels it shows each message as Queued, Sent, Waiting for a depot, No depot in reach, Stored or Expired.
 
 ## Before the event
 
@@ -76,7 +76,7 @@ A member notices a gap from a sequence jump, an announcement listing something i
 - Store each packet once, by hash, in an append-only log. Write, sync, then announce.
 - Announce with the store epoch, a counter instead of a clock, the age of the oldest packet held, and a fingerprint of the set.
 - Among depots of one channel in one area, the lowest ID announces.
-- Answer list, get, check and push requests from members, within reply limits, a replay cache, and its own 8% rolling-hour airtime count.
+- Answer list, get, check and push requests from members, within reply limits and a replay cache that bound abuse.
 - Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
 - ESP32 depots offer a web interface over WiFi; nRF52 depots have no WiFi.
 
@@ -88,6 +88,22 @@ A member notices a gap from a sequence jump, an announcement listing something i
 4. 2-byte path hashes, so a path names one repeater.
 
 See [ADR 0009](adr/0009-keeping-traffic-local.md).
+
+## Public repeaters
+
+Public repeaters help an event securely and usefully, without trusting them ([ADR 0021](adr/0021-public-repeaters.md)).
+
+**Securely.** They carry only ciphertext they cannot read. They cannot inject into depots, which store only packets with a valid admission trailer, and cannot forge depot traffic. At worst they drop, delay or replay packets: a dropped message is simply not yet Stored and is retried along another path; replays are caught by announcement counters and the depot's replay cache.
+
+**Usefully, with no change.** Stock repeaters forward anything sent along a path through them, so checks, fetches, announcements and resends to a depot can use a public repeater whenever that is a station's best way to the depot: a checkpoint in a dip reaching net control through a hilltop public repeater, say. The station learns the path without flooding: from a depot announcement along an area path the organiser provisioned through that repeater, from the depot's announcement back along a flood that arrived through it, or from any depot traffic it overhears passing through.
+
+**Usefully, for the day.** A repeater owner can opt in with one command, `region put #event-name`, so the event's scoped floods use their site too and go no further. It is not saved to flash unless they run `region save`, so a restart ends it; `region remove #event-name` ends it at once.
+
+Region names are routing scope, not security: anyone who knows the name can send in the region. Confidentiality comes from the channel secret.
+
+## The app and ordinary MeshCore
+
+The Meshkeep app is also a normal MeshCore client ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)). Ordinary channels and direct messages work as in any MeshCore app, best effort. Meshkeep channels sit alongside and get the guarantee. They are kept apart on screen: Meshkeep channels are grouped under the event name and show per-message states and "checked with depot at"; ordinary chats show only MeshCore's own states, never Stored, and their compose field reads "Best effort".
 
 ## Privacy
 
@@ -109,4 +125,4 @@ The Meshkeep firmware is a fork of meshcore-dev that tracks upstream releases an
 
 ## Plan
 
-See [open questions](open-questions.md).
+Protocol core and host tooling for the bench tests first, then companion and depot firmware, then a demo to the marshalling group on that firmware and a first event trial ([ADR 0022](adr/0022-firmware-first-demo.md)). Details in [open questions](open-questions.md).

@@ -97,7 +97,7 @@ Payload length is `3 + 16m + 16`.
 | Along a path | 0x1A | `1A || path_len || path || payload` |
 
 - **Path hash size.** `path_len` 0x40 is zero hops with 2-byte hashes (bits 7-6 are hash size - 1, `Packet.h` L79), and repeaters append hashes of the size the packet carries. The companion's own path hash setting applies only to floods the firmware builds, never to `CMD_SEND_RAW_PACKET`, so the app sets the size here. Paths the app sends along use 2-byte hashes too ([ADR 0009](adr/0009-keeping-traffic-local.md)).
-- **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). Region keys for hashtag regions are SHA-256 of the name.
+- **Transport codes.** codes[0] = HMAC-SHA256(region key, 0x06 || payload), first 2 bytes as uint16 little-endian, with 0x0000 replaced by 0x0001 and 0xFFFF by 0xFFFE; codes[1] = 0 (`TransportKeyStore.cpp` L4-18, `companion_radio/MyMesh.cpp` L478-487). The region key for a hashtag region is SHA-256 of its name including the leading `#`; a repeater given the name without `#` adds it (`RegionMap.cpp` L177-185). Anyone who knows the name has the key: regions scope routing and give no security.
 - **Own echo.** A raw send skips the sender's seen table (`sendFlood` marks it, `CMD_SEND_RAW_PACKET` does not), so the sender's companion decodes its own flood when a repeater passes it on and queues it as received channel data. Identity dedupe hides it; the app uses it to confirm Sent.
 
 ### Data budget
@@ -377,7 +377,7 @@ Why raw replays and not the stored `GRP_DATA` sent along the path: the stored pa
 
 ### Reply limits
 
-A depot sends at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests, and never exceeds its own airtime budget ([airtime](airtime.md)). Over a limit it sends one status with code 2 per path per 10 minutes, then nothing.
+A request is cheap and its replies are not, so a depot bounds what any requester, genuine or replaying, can make it send: at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests. Over a limit it sends one status with code 2 per path per 10 minutes, then nothing. These are abuse bounds, not airtime limits.
 
 ## 6. Area push
 
@@ -463,7 +463,7 @@ The invite is how an organiser puts a station inside an event channel. **Anyone 
 | 1 | depot count d | at most 8 |
 | 4d | depot IDs | pinned |
 | 1 | region length r | 0: floods unscoped |
-| r | region name | hashtag region for scoped floods, ASCII |
+| r | region name | hashtag region for scoped floods, ASCII, with the leading `#`, at most 30 characters |
 | 1 | name length | at most 32 |
 | n | event name | UTF-8 |
 
