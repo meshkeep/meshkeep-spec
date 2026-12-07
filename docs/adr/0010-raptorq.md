@@ -22,7 +22,7 @@ Decoding happens in the app with stock firmware, and in the radio with Meshkeep 
 
 Qualcomm's IETF disclosure for RFC 6330 ([IPR 2554](https://datatracker.ietf.org/ipr/2554/)) says Qualcomm will not assert its necessary patent claims against a device that fully implements the RFC and does not implement a wireless wide-area standard. Devices that do implement one (a mobile phone) fall under Qualcomm's standard licensing for such devices, at no extra royalty. The non-assertion is withdrawn against anyone who asserts patents against Qualcomm.
 
-So: implement RFC 6330 in full, not a cut-down variant. Decoding on a phone sits under the phone maker's Qualcomm licensing; note this in the app's documentation.
+So: implement RFC 6330 in full, not a cut-down variant. Every Meshkeep RaptorQ implementation must handle any Z, N and Al, K' up to 56403, the K' padding and the ESI to ISI mapping, even though the [wire format](../wire-format.md) uses only a subset of parameters and leaves fixed OTI fields off the air. Decoding on a phone sits under the phone maker's Qualcomm licensing; note this in the app's documentation.
 
 ## Consequences
 

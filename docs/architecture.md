@@ -37,7 +37,7 @@ This is the shape of the system. Each choice is argued in a [decision record](ad
 
 A Meshkeep message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal hash, encrypted with the channel key as usual. Inside, a second layer keyed from the same secret adds a proper authentication tag and per-message nonce. See [ADR 0005](adr/0005-message-format.md).
 
-The inner header carries the sender's key prefix, a per-sender sequence number, a timestamp and piggybacked "seen up to" receipts. Roughly 140 bytes per packet are left for text. Longer messages and files are sent as RaptorQ-coded packets ([ADR 0010](adr/0010-raptorq.md)).
+The inner header carries the sender's key prefix, a per-sender sequence number, a timestamp and piggybacked "seen up to" receipts. Up to 118 bytes per packet are left for text. Longer messages and files are sent as RaptorQ-coded packets ([ADR 0010](adr/0010-raptorq.md)).
 
 ## Sending
 
