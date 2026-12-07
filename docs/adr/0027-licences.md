@@ -9,7 +9,7 @@ New repos need a licence before code is written ([#18](https://github.com/meshke
 
 ## Decision
 
-- Every new Meshkeep code repo is MIT: meshkeep-core, meshkeep-firmware and meshkeep-app. The forks keep upstream's MIT.
+- meshkeep-core is MIT. The forks, meshkeep-firmware and meshkeep-app, keep upstream's MIT. Any other new Meshkeep code repo is MIT too.
 - meshkeep-proxy keeps AGPL-3.0-or-later.
 - The spec stays CC BY 4.0.
 - The owner, as sole author of meshkeep-proxy, may copy its code into the MIT repos under MIT. Code from anyone else is copied only under a licence that allows it.

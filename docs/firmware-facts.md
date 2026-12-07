@@ -39,6 +39,7 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Repeaters before 1.10 have no regions and forward scoped floods like any other (reported by operators, not checked in source). | |
 | A scoped flood's transport codes are the region code and 0. The region code is the first 2 bytes of the HMAC, with 0x0000 and 0xFFFF reserved (mapped to 0x0001 and 0xFFFE). | [src/helpers/TransportKeyStore.cpp L4-18][M-tk], [examples/companion_radio/MyMesh.cpp L478-487][M-codes] |
 | The companion applies one scope to all its floods, channel data included. Per-channel scope is a TODO upstream. | [examples/companion_radio/MyMesh.cpp L502][M-scope], [src/helpers/BaseChatMesh.cpp L578-579][M-gdscope] |
+| The companion scopes its own floods with the app's session override (`CMD_SET_FLOOD_SCOPE_KEY`) if set, else its default scope. The app can read the default scope, name and 16-byte key, with `CMD_GET_DEFAULT_FLOOD_SCOPE`; an empty reply means none. | [examples/companion_radio/MyMesh.cpp L495-498, L509][M-scopepick], [L1969-1976][M-scopeset], [L1997-2005][M-scopeget] |
 | The app can force unscoped sends. | [examples/companion_radio/MyMesh.cpp L1978][M-unscoped] |
 
 ## Stock companion
@@ -51,6 +52,9 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Maximum channel datagram data is 165 bytes. | [src/MeshCore.h L21][M-max] |
 | Companion protocol frames are at most 176 bytes. So a received packet reaches the app only if its raw length is at most 173 bytes, and the app can transmit a raw packet of at most 174 bytes. | [src/helpers/BaseSerialInterface.h L5][M-frame], [MyMesh.cpp L293][M-rxlog], [MyMesh.cpp L2036][M-rawpkt] |
 | Channel secrets set or read over the companion protocol are 16 bytes. A 32-byte set returns unsupported. | [examples/companion_radio/MyMesh.cpp L1743-1769][M-chan] |
+| A companion has a fixed number of channel slots, set per build (`MAX_GROUP_CHANNELS`, 40 in most companion builds) and reported to the app in device info. A slot with an empty name is free. `CMD_SET_CHANNEL` writes a name (32 bytes) and a 16-byte secret to a given slot and saves it; an index out of range returns not found. | [examples/companion_radio/MyMesh.cpp L1052][M-maxch], [L1758-1771][M-setch], [src/helpers/BaseChatMesh.cpp L952-964][M-setch2] |
+| The companion decrypts group packets only for channels held in a slot: the channel hash is matched against non-empty slots only. So channel data is queued for an absent app only for a channel in a slot. | [src/Mesh.cpp L237][M-grpsearch], [src/helpers/BaseChatMesh.cpp L405-419][M-chsearch] |
+| Channel data reaches the app as `RESP_CODE_CHANNEL_DATA_RECV` (27) with its 16-bit `data_type`, a different frame from channel text (`RESP_CODE_CHANNEL_MSG_RECV_V3`, 17). | [examples/companion_radio/MyMesh.cpp L588-624][M-cdrframe] |
 | Received channel data is queued for the app while it is away, but the queue holds 16 frames and drops the oldest channel message when full. | [examples/companion_radio/MyMesh.h L62][M-oq], [MyMesh.cpp L225-231][M-oqdrop] |
 | Raw packets reach the app only while it is connected; otherwise they are dropped. A raw payload reaches the app only if it is at most 172 bytes: the frame is payload plus 4, and every serial, BLE and WiFi `writeFrame` drops frames over 176. | [examples/companion_radio/MyMesh.cpp L818-835][M-rawapp] |
 | Companions also default to an airtime factor of 1.0, with the same token bucket. The app can set it (`CMD_SET_TUNING_PARAMS`). | [examples/companion_radio/MyMesh.cpp L904][M-cpaf], [L1461-1470][M-tune] |
@@ -59,6 +63,15 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | The app can transmit any packet it builds (`CMD_SEND_RAW_PACKET`, present in companion 1.18). Unlike the firmware's own sends, it does not mark the packet seen, so the sender's companion processes its own flood when a repeater passes it back. | [examples/companion_radio/MyMesh.cpp L2036][M-rawpkt], [src/Mesh.cpp L651][M-mark] |
 | The companion reports every packet it receives to a connected app, before any filtering, if its raw length is at most 173 bytes (`PUSH_CODE_LOG_RX_DATA`). | [examples/companion_radio/MyMesh.cpp L292][M-rxlog], [src/Dispatcher.cpp L199][M-disp] |
 | WiFi builds join an existing network as a client and serve the companion protocol over TCP. No access point mode, no web page. | [examples/companion_radio/main.cpp L258][M-wifi], [src/helpers/wifi/SerialWifiInterface.cpp L6][M-tcp] |
+
+## MeshCore Open
+
+Checked at zjs81/meshcore-open commit [`0d460af`](https://github.com/zjs81/meshcore-open/tree/0d460af69ec002747618df64e2014fdb5206d758) (main, 2026-12-07).
+
+| Fact | Source |
+|---|---|
+| Channel data frames are acted on only for data type 0xAE1C (images, when enabled) and 0x0100 (its games); any other data type is not shown. | [lib/connector/meshcore_connector.dart L7566-7585][O-cd], [lib/services/image_chunk_transport.dart L1384][O-img], [lib/games/chess/chess_link.dart L76][O-chess], [lib/games/game_packet.dart L8][O-gtype] |
+| The app reads every channel slot of the connected companion to build its channel list. | [lib/connector/meshcore_connector.dart L6957-6990][O-getch] |
 
 ## Room server
 
@@ -154,3 +167,17 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-cdpath]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L604
 [M-raw0]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L292-L299
 [M-rawpush]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L819-L838
+[M-maxch]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1052
+[M-setch]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1758-L1771
+[M-setch2]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseChatMesh.cpp#L952-L964
+[M-grpsearch]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Mesh.cpp#L237
+[M-chsearch]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/BaseChatMesh.cpp#L405-L419
+[M-cdrframe]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L588-L624
+[O-cd]: https://github.com/zjs81/meshcore-open/blob/0d460af69ec002747618df64e2014fdb5206d758/lib/connector/meshcore_connector.dart#L7566-L7585
+[O-img]: https://github.com/zjs81/meshcore-open/blob/0d460af69ec002747618df64e2014fdb5206d758/lib/services/image_chunk_transport.dart#L1384
+[O-chess]: https://github.com/zjs81/meshcore-open/blob/0d460af69ec002747618df64e2014fdb5206d758/lib/games/chess/chess_link.dart#L76
+[O-gtype]: https://github.com/zjs81/meshcore-open/blob/0d460af69ec002747618df64e2014fdb5206d758/lib/games/game_packet.dart#L8
+[O-getch]: https://github.com/zjs81/meshcore-open/blob/0d460af69ec002747618df64e2014fdb5206d758/lib/connector/meshcore_connector.dart#L6957-L6990
+[M-scopepick]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L495-L509
+[M-scopeset]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1969-L1976
+[M-scopeget]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1997-L2005

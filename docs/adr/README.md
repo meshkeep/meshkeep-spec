@@ -27,11 +27,11 @@ Current means the record describes the design as it stands. Proposed records are
 | 0019 | [RaptorQ in version 1](0019-raptorq-v1.md) | Accepted; licensing superseded by 0028; firmware decoding waits on the build spike | Yes, except the licensing section |
 | 0020 | [Built for event organisers; invites by QR](0020-event-organisers.md) | Accepted; airtime rules superseded by 0024 | Yes, except the airtime rules |
 | 0021 | [How public repeaters help an event](0021-public-repeaters.md) | Accepted; bench test 8 to run | Yes |
-| 0022 | [The first demo runs on firmware](0022-firmware-first-demo.md) | Accepted; build order amended by 0029 | Yes, except the build order |
+| 0022 | [The first demo runs on firmware](0022-firmware-first-demo.md) | Accepted; build order superseded by 0029 | Yes, except the build order |
 | 0023 | [The app is also an ordinary MeshCore client](0023-app-is-a-meshcore-client.md) | Accepted | Yes |
 | 0024 | [Courtesy by design, no airtime budget](0024-no-airtime-budget.md) | Accepted | Yes |
 | 0025 | [The app is a fork of MeshCore Open](0025-app-forks-meshcore-open.md) | Accepted | Yes |
 | 0026 | [Accept with open parameters](0026-accept-with-open-parameters.md) | Accepted | Yes |
 | 0027 | [Licences](0027-licences.md) | Accepted | Yes |
-| 0028 | [RaptorQ licensing: full RFC 6330, enforced by tests](0028-raptorq-licensing.md) | Accepted | Yes |
+| 0028 | [RaptorQ licensing: full RFC 6330 only, risk accepted](0028-raptorq-licensing.md) | Accepted | Yes |
 | 0029 | [Early field test on stock companions](0029-early-field-test.md) | Accepted | Yes |
