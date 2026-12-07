@@ -1,0 +1,14 @@
+# Start here
+
+Read in this order, and stop when you have what you need.
+
+1. [Architecture](architecture.md): the whole design on a few pages.
+2. [Decision records](adr/README.md): why each choice was made, and which records are current.
+3. [State machines](state-machines.md): outbox, member sync and depot behaviour, with timers.
+4. [Wire format](wire-format.md): every byte on air, keys, provisioning and the invite.
+5. [Firmware facts](firmware-facts.md): upstream MeshCore behaviour the design relies on, with source links.
+6. [Open questions](open-questions.md): the plan in order, bench tests and unresolved questions. [Bench](bench.md) has the bench setup.
+7. [Airtime](airtime.md): what an event costs on air, for planning.
+8. [Roadmap](roadmap.md): what version 1 leaves out.
+
+[reviews/](reviews/) holds past design reviews as records; the documents above already reflect them.

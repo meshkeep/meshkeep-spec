@@ -4,7 +4,7 @@ What version 1 leaves out ([ADR 0018](adr/0018-version-1-scope.md)), with the de
 
 ## In version 1
 
-- Meshkeep private channels with the delivery guarantee.
+- Meshkeep private channels with the delivery guarantee, depots, area pushes and short RaptorQ-coded messages of up to 359 bytes.
 - The app, a fork of MeshCore Open ([ADR 0025](adr/0025-app-forks-meshcore-open.md)), as an ordinary MeshCore client alongside them: public and private MeshCore channels and direct messages exactly as upstream has them, best effort, kept visually distinct from Meshkeep channels ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)).
 
 Everything below is deferred.
@@ -27,7 +27,7 @@ Blocked on the carrier. A stock companion passes to its app only `TXT_MSG` that 
 
 ## Seen receipts
 
-"Seen up to" entries (4-byte sender prefix and 4-byte sequence, now plus the 2-byte epoch) carried on messages a member was sending anyway, giving Seen by n. Problems found in review: 50 members cannot fit, readers who never send never report, and each entry costs 10 bytes of text. If revived: at most 2 or 3 entries per message chosen round-robin, shown as "seen by at least n of the members who have spoken since", and freeze them across resends so resends stay recognisable.
+"Seen up to" entries (4-byte sender prefix, 2-byte epoch and 4-byte sequence) carried on messages a member was sending anyway, giving Seen by n. Problems: 50 members cannot fit, readers who never send never report, and each entry costs 10 bytes of text. If revived: at most 2 or 3 entries per message chosen round-robin, shown as "seen by at least n of the members who have spoken since", and freeze them across resends so resends stay recognisable.
 
 ## Longer messages and files
 

@@ -1,8 +1,8 @@
 # 0016. Depots admit only keyed channel traffic
 
-- Status: Proposed
+- Status: Accepted; bench test 4 (stock apps accept the trailer) still to run
 - Date: 2026-12-07
-- Supersedes, once accepted: [0004](0004-blind-depots.md)
+- Supersedes: [0004](0004-blind-depots.md), and the request method in [0014](0014-prototype-on-stock-companions.md)
 
 ## Context
 
@@ -27,4 +27,4 @@ Layouts are in the [wire format](../wire-format.md).
 - Any member can forge any depot's announcement, so Stored is trusted only as far as members are. Version 1 accepts this: members are provisioned by the organiser ([ADR 0020](0020-event-organisers.md)).
 - This also replaces the ephemeral-key anonymous request described in [ADR 0014](0014-prototype-on-stock-companions.md); requests now carry no identity at all.
 - Privacy is otherwise as ADR 0004: a depot learns volume and timing per channel, as any repeater does.
-- Stays Proposed until bench test 4 shows stock apps accept the trailer on real hardware.
+- Bench test 4 checks that stock apps accept the trailer on real hardware. If they do not, this record is revisited.

@@ -1,6 +1,6 @@
 # 0003. What "guaranteed" means
 
-- Status: Accepted; to be superseded by [0017](0017-delivery-guarantee-v2.md) (Proposed)
+- Status: Superseded by [0017](0017-delivery-guarantee-v2.md)
 - Date: 2026-12-07
 
 ## Context

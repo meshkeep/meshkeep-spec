@@ -1,8 +1,8 @@
 # 0019. RaptorQ in version 1
 
-- Status: Proposed
+- Status: Accepted; firmware decoding waits on a legal opinion and the build spike
 - Date: 2026-12-07
-- Supersedes, once accepted: [0010](0010-raptorq.md)
+- Supersedes: [0010](0010-raptorq.md)
 
 ## Context
 
@@ -26,5 +26,5 @@ So every Meshkeep implementation handles any Z, N and Al, K' up to 56403, the K'
 
 - Push feedback costs a small request per listener area, against far fewer wasted symbols.
 - Long messages stay rare and short in version 1.
-- Stays Proposed until the legal question above and the build spike are settled.
+- Until the legal question above and the build spike are settled, pushes and long messages are decoded only in apps and host software.
 - The `raptorq` crate needs a heap; whether it fits nRF52 and ESP32-S3 depots is checked in a build spike ([ADR 0015](0015-rust-core.md)).

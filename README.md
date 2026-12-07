@@ -15,17 +15,17 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - It is either still in the sender's outbox, or a depot has confirmed it holds it, and the sender keeps a copy in case that depot is lost.
 - Every member checks with the depots when it reconnects, can tell when it has missed a message, and can fetch it.
 - Nothing is dropped as a duplicate unless it is one, and each sender's messages appear in order.
-- Each message is flooded once. Everything else goes along known paths, as a courtesy to the shared network. About 50 full messages an hour keeps an event's busiest repeater under 10% of its hour ([airtime](docs/airtime.md)).
+- Each message is flooded once. Everything else goes along known paths, as a courtesy to the shared network. At 50 full messages an hour an event uses about 6% of its busiest repeater's hour ([airtime](docs/airtime.md)).
 
 ## How it fits together
 
-- **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters can help an event without seeing anything, and owners can opt in for the day with one command.
-- **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission tag.
+- **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters relay an event's path-routed traffic without seeing anything and without any change by their owners; event floods stay on the organiser's own repeaters.
+- **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer.
 - **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
 - **Companions.** Stock companion firmware works. A Meshkeep firmware build adds an outbox and sync that run on the radio without a phone, and stays compatible with the main network.
 - **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
 
-Start with [the architecture](docs/architecture.md), then the [decision records](docs/adr/), [state machines](docs/state-machines.md), [airtime](docs/airtime.md) and [roadmap](docs/roadmap.md).
+Start at [docs/README.md](docs/README.md).
 
 ## Parts
 
@@ -39,7 +39,7 @@ Start with [the architecture](docs/architecture.md), then the [decision records]
 
 ## Status
 
-Outline, revised after the [2026-12-07 architecture review](docs/reviews/2026-12-07-architecture-review.md). Version 1 covers private channels only ([ADR 0018](docs/adr/0018-version-1-scope.md)). Decisions marked Proposed are open to change after bench tests.
+Design complete for version 1, which covers private channels only ([ADR 0018](docs/adr/0018-version-1-scope.md)). Bench tests and a host simulation still set some values; [open questions](docs/open-questions.md) lists them.
 
 ## Relationship to MeshCore
 
