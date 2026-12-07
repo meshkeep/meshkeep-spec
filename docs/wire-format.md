@@ -292,7 +292,7 @@ The send counter is per depot per epoch, persisted, incremented for every announ
 
 **Depot ID** is 4 random bytes chosen when the depot is provisioned, pinned in the invite (section 9). The per-depot link keys derive from the channel secret and the ID, so pinning an ID pins the keys. Depots have no Ed25519 identity in v1 and send no adverts.
 
-**Store epoch** is 2 random bytes chosen whenever the depot's store for a channel is created or recreated (first boot, wipe, replacement, unrecoverable corruption). Arrival indices and send counters restart with it. A member that confirms a new epoch treats everything it believed held there as not held ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). A wiped depot that happens to draw its old epoch again (1 in 65536) is not detected; the same odds apply to sender epochs.
+**Store epoch** is 2 random bytes chosen whenever the depot's store for a channel is created or recreated (first boot, wipe, replacement, unrecoverable corruption). Arrival indices and send counters restart with it. The first packet stored in an epoch has arrival index 1. A member that confirms a new epoch treats everything it believed held there as not held ([ADR 0017](adr/0017-delivery-guarantee-v2.md)). A wiped depot that happens to draw its old epoch again (1 in 65536) is not detected; the same odds apply to sender epochs.
 
 **Confirming an epoch.** An old announcement stays valid under D's link keys after D moves to a new epoch, so anyone who recorded one could replay it. A member therefore never acts on an epoch it learns from an announcement. On an announcement from an epoch it has not confirmed, it sends a list request with a fresh tag (at most once per depot per 10 minutes), and acts only on the epoch in the MACed reply to that tag. It remembers every epoch it has confirmed for D and never goes back to an earlier one.
 
@@ -304,7 +304,7 @@ Body:
 |---|---|---|
 | 2 | oldest held age | age of the oldest packet held, in 10-minute units of the depot's running time, saturating |
 | 2 | held | packets held for this channel, saturating |
-| 4 | newest index | arrival index of the newest packet held |
+| 4 | newest index | last arrival index assigned in this epoch; 0 before the first packet is stored |
 | 4 | fingerprint | XOR of the first 4 bytes of the hashes of every packet held |
 | 1 | via path_len | MeshCore encoding |
 | P | via path | the path this announcement was sent along; empty when zero-hop |
@@ -378,6 +378,8 @@ Size 28. A check is always answered with a status; a get with replays for what i
 | 4n | prefixes | arrival order |
 
 Size `26 + 4n`, at most 154.
+
+`since` is exclusive and arrival indices start at 1, so `since` 0 lists from the first packet, and rounding `since` down to a multiple of 16 can only repeat entries, never skip one.
 
 ### Replay (link kind 5)
 
