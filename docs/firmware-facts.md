@@ -35,6 +35,8 @@ What the upstream firmware actually does, checked in the source. Line links poin
 | Received channel data is queued for the app while it is away, but the queue holds 16 frames and drops the oldest channel message when full. | [examples/companion_radio/MyMesh.h L62][M-oq], [MyMesh.cpp L225-231][M-oqdrop] |
 | Raw packets reach the app only while it is connected; otherwise they are dropped. | [examples/companion_radio/MyMesh.cpp L819-835][M-rawapp] |
 | Anonymous requests are signed with the node's own key, so the recipient learns who asked. | [src/helpers/BaseChatMesh.cpp L663][M-anon] |
+| The app can transmit any packet it builds (`CMD_SEND_RAW_PACKET`, present in companion 1.18). | [examples/companion_radio/MyMesh.cpp L2036][M-rawpkt] |
+| The companion reports every packet it receives to a connected app, before any filtering (`PUSH_CODE_LOG_RX_DATA`). | [examples/companion_radio/MyMesh.cpp L292][M-rxlog], [src/Dispatcher.cpp L199][M-disp] |
 | WiFi builds join an existing network as a client and serve the companion protocol over TCP. No access point mode, no web page. | [examples/companion_radio/main.cpp L258][M-wifi], [src/helpers/wifi/SerialWifiInterface.cpp L6][M-tcp] |
 
 ## Room server
@@ -81,3 +83,6 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-bridge]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L219
 [M-xor]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/bridges/ESPNowBridge.h#L18
 [M-enr]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/esp32/ESPNOWRadio.cpp
+[M-rawpkt]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L2036
+[M-rxlog]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L292
+[M-disp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp#L199

@@ -15,5 +15,6 @@
 | 0011 | [ESP-NOW for close-range links](0011-esp-now.md) | Proposed |
 | 0012 | [Local WiFi for interfaces only; no IP between nodes](0012-local-wifi-no-ip-links.md) | Accepted |
 | 0013 | [Name and upstream](0013-name-and-upstream.md) | Accepted |
+| 0014 | [Prototype on stock companions with host software](0014-prototype-on-stock-companions.md) | Accepted |
 
 New records use [the template](0000-template.md).
