@@ -238,7 +238,7 @@ Kind header:
 
 Body: one encoding symbol, encrypted with sub = ESI. Fixed OTI: T 90, Z 1, N 1, Al 1, SBN 0. The sender floods ESI 0 to K: K source symbols and one repair symbol, K + 1 pieces. Every piece is D = 125 and has its own tag. Receivers group pieces by (prefix, epoch, sequence, digest), decode once they have enough, and check the digest over the decoded object before showing it. Missing pieces are fetched from a depot like any packet. The message is Stored when every one of its K + 1 pieces is held ([state machines](state-machines.md)).
 
-**Implementations must implement RFC 6330 in full** ([ADR 0019](adr/0019-raptorq-v1.md)): any Z, N and Al, K' up to 56403, the K' padding and ISI = ESI + K' - K. Leaving fixed fields off the air is a transport encoding of the OTI, which RFC 6330 section 3.3 leaves to the application.
+**Implementations must implement RFC 6330 in full** ([ADR 0028](adr/0028-raptorq-licensing.md)): any Z, N and Al, K' up to 56403, the K' padding, and ISI = ESI + K' - K for repair symbols (ISI = ESI for source symbols). Leaving fixed fields off the air is a transport encoding of the OTI, which RFC 6330 section 3.3 leaves to the application.
 
 ## 4. Packet identity
 

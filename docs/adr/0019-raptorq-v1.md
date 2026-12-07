@@ -1,6 +1,6 @@
 # 0019. RaptorQ in version 1
 
-- Status: Accepted; firmware decoding waits on a legal opinion and the build spike
+- Status: Accepted; Licensing section superseded by [0028](0028-raptorq-licensing.md); firmware decoding waits on the build spike
 - Date: 2026-12-07
 - Supersedes: [0010](0010-raptorq.md)
 
