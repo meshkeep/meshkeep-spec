@@ -59,21 +59,23 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
 | `QUEUED` | own flood heard repeated | `SENT` | start `CHECK0` |
 | `QUEUED` | no echo after `CHECK0` | `SENT` | assume sent; the check will tell |
-| `SENT`, `CHECKING` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch, attempt) for the piece; learn the path from the via path |
+| `SENT`, `CHECKING`, `WAITING`, `HELD` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch, attempt) for the piece; learn the path from the via path |
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
-| `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check at once, with jitter |
+| `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check after a jitter of 0 to 25% of `REQ_WAIT`, and no sooner than the backoff allows |
 | `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
 | `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
 | `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch, attempt) |
-| `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend |
+| `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend, at most `CHECK_MAX` |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
-| `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter |
-| `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | restart `NO_DEPOT_WAIT` |
+| `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
+| `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again (pending member sync, meshkeep-spec#53) |
+| `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
-| `HELD` | path to a pinned depot learned | `CHECKING` | as from `WAITING` |
+| `HELD` | path to a pinned depot learned, inside the validity window and before `KEEP_MAX` | `CHECKING` | as from `WAITING` |
 | `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
+| any but `STORED` | user discards the message | (removed) | drop the copy and its record; shown Discarded. Never automatic |
 | `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch, attempt) |
 | `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece not marked evicted is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store); a piece marked evicted is never re-supplied |
 | `STORED` | announcement from a recorded depot D, in its recorded epoch, with an oldest held age less than the message's age | `STORED` | check D for the recorded attempt hash of each piece it holds, at most once per D per `CHECK_MAX`, batched with other messages' hashes |
@@ -82,9 +84,22 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 
 **Release needs a check.** Oldest held age excludes time a depot was powered off, so it can report a held packet as younger than it is. It only prompts a check; a copy is dropped only when each recorded depot has answered a check, in the same confirmed epoch, that it no longer holds the piece. A release check names the attempt hash D was recorded holding, not the newest attempts sent, since D may hold an older attempt than any checked elsewhere. A depot evicts oldest first and never deletes otherwise, so "not held" in the recorded epoch means evicted.
 
-**A message is flooded once.** Every later send goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again.
+**A message is flooded once.** Every later send goes along a path to a pinned depot, or zero-hop. Nothing in this machine floods again, not even after a restart: if power is lost after the message's record is durable but before the flood goes out, the first check finds it not held and resends it along a path.
+
+**Scope.** When the invite names a region, the flood is scoped with its transport codes ([wire format](wire-format.md#raw-packet-as-sent)); otherwise it is unscoped.
+
+**Validity window.** Judged by the wall clock. A radio with no wall clock treats the window as advisory; the app sets the radio's clock from the phone. `KEEP_MAX` counts the larger of the wall-clock age and the running time since the outbox last started.
 
 "Confirmed sent" for a resend along a path means the app heard the first hop pass it on. A resend the radio never transmitted does not count against a depot.
+
+### Restart and persistence
+
+The outbox persists records, never timers ([core interface](core-interface.md#rules)), and keeps its retry bounds across restarts:
+
+- **Sender stream.** The stream, with its next sequence, is made durable before any transmit that uses that sequence, so no sequence is sent twice.
+- **Attempt values.** Each message record carries a high-water mark of attempt values per piece, reserved 8 at a time: the record is written before the first value at or above the mark is used, raising it by 8, at most to 16. After a restart every value below the mark counts as used, so no value is ever sent twice as new.
+- **Confirmed resends.** The count of confirmed resends per piece per depot is in the record, written when it changes (at most twice per depot), so the two-resend rule survives a restart. The "Depot D is not storing" mark is not persisted; it is set again at the next check, and cleared when D confirms a new epoch.
+- **Invite and epochs.** The outbox restarts under the invite now held (pinned depots, window, region) and the epochs member sync has confirmed, which member sync persists. Custody recorded at a depot that is no longer pinned, or in an epoch that is not the depot's newest, is dropped at restart and on every invite change, and the piece is supplied again.
 
 The member sync machine below feeds this one: lists and statuses carry the depot's epoch, so a sender learns of a wiped depot at its next sync even if it never hears an announcement.
 

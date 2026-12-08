@@ -87,7 +87,7 @@ impl<S: Storage> Node<S> {
 - **Transmit order is the core's.** `poll_transmit` returns packets in [transmit order](state-machines.md#transmit-order) and only when they are due (jitter and holds included). The host sends what it gets, in order, with no added delay. `class` is for the host's own queue only.
 - **Received packets are never errors.** Malformed, foreign or duplicate packets give `Ignored` and a status counter. `on_rx` sees every packet the radio decodes and does its own deduplication by packet hash. The outcome is informational: the host handles the packet as it would without Meshkeep ([ADR 0007](adr/0007-firmware-fork-policy.md)).
 - **No time survives a restart.** `Millis` values are never persisted. Records hold counts, running time and wall time only; `start` re-arms timers.
-- **Records change rarely.** A record is written when its state changes in a way the user could see or a restart must keep: for an outbox message, created, Stored and deleted. Never per retry, per timer or per received packet. Flash wear on the radio depends on this.
+- **Records change rarely.** A record is written when its state changes in a way the user could see or a restart must keep: for an outbox message, created, Stored and deleted, plus the few writes that keep its retry bounds across restarts ([state machines](state-machines.md#restart-and-persistence)). Never per retry, per timer or per received packet. Flash wear on the radio depends on this.
 - **Single owner.** A `Node` is called from one thread or task, never re-entered, and makes no calls of its own except to `Storage` and the RNG passed in.
 
 ### Persistence records
