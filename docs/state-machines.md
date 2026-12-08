@@ -130,7 +130,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
 | any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| any | announcement in the confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held |
+| any | announcement in the current confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
@@ -207,11 +207,12 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 |---|---|
 | request, MAC fails | ignore |
 | tag in the replay cache | ignore |
+| wrong epoch, whatever its time stamp | not answered; status code 1, naming the current epoch, from the stale allowance only (1 per path per 10 min, 6 per hour) |
 | time stamp more than 60 s ahead | ignore |
 | time stamp other than 0 and over 24 h old | ignore |
-| own epoch, after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
-| own epoch, after the restart point, from 2 h old to 60 s ahead | cache the tag, then answer as below |
-| wrong epoch, 0, 2 to 24 h old, or at or before the restart point | not answered; status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
+| at or after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
+| at or after the restart point, from 2 h old to 60 s ahead | cache the tag (not for a code 3 answer), then answer as below |
+| 0, 2 to 24 h old, or before the restart point | not answered; status code 1, from the stale allowance only |
 | over a reply limit | status code 2, at most once per path per 10 min |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
