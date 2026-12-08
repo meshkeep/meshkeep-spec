@@ -1,3 +1,5 @@
+<img src="docs/brand/wordmark.svg" alt="Meshkeep" height="40">
+
 # Meshkeep
 
 Website: https://meshkeep.github.io
