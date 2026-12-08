@@ -62,14 +62,14 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 
 | State | Meaning |
 |---|---|
-| Queued | in the outbox, not yet transmitted |
-| Sent | heard repeated, or listed by a depot |
+| Queued | in the outbox, not yet confirmed transmitted |
+| Sent | heard repeated, listed by a depot, or reported transmitted by a Meshkeep radio |
 | Waiting for a depot | no path to a pinned depot yet, for up to 30 minutes |
 | No depot in reach | copy held; sent again when a depot is reachable or the user asks |
 | Stored (n) | every piece held by at least n pinned depots |
 | Expired | every depot that held it has confirmed it evicted |
 
-There is no failed state and no unbounded retry. The full machine is in [state machines](state-machines.md#1-outbox-sender-per-message).
+A timer never moves a message out of Queued: the outbox keeps checking in the background, but the user sees Sent, or Waiting for a depot, only after one of those confirmations. There is no failed state and no unbounded retry. The full machine is in [state machines](state-machines.md#1-outbox-sender-per-message).
 
 ### Catching up
 
