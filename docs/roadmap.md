@@ -35,7 +35,7 @@ Version 1 caps a long message at 4 source symbols. Longer objects, and content t
 
 ## LoRa depot-to-depot reconciliation
 
-Version 1 depots only compare fingerprints. Resolution would use sets keyed by packet hash in coarse arrival buckets, with per-bucket counts and XOR fingerprints, and a one-shot sketch (PinSketch or IBLT style, about 8 bytes per differing packet) exchanged in one packet each way, not a multi-round range protocol: on a half-duplex link a round trip costs seconds. Same-site depots sync over ESP-NOW now.
+Version 1 depots only compare fingerprints. Resolution would use sets keyed by content hash in coarse arrival buckets, with per-bucket counts and XOR fingerprints, and a one-shot sketch (PinSketch or IBLT style, about 8 bytes per differing packet) exchanged in one packet each way, not a multi-round range protocol: on a half-duplex link a round trip costs seconds. Same-site depots sync over ESP-NOW now.
 
 ## Sender authentication
 

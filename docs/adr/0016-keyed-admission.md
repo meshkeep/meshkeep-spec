@@ -1,6 +1,6 @@
 # 0016. Depots admit only keyed channel traffic
 
-- Status: Accepted; bench test 4 (stock apps accept the trailer) still to run
+- Status: Accepted; bench test 4 (stock apps accept the trailer) still to run; amended by [0032](0032-content-hash.md) (what a depot stores and how a packet is named)
 - Date: 2026-12-07
 - Supersedes: [0004](0004-blind-depots.md), and the request method in [0014](0014-prototype-on-stock-companions.md)
 

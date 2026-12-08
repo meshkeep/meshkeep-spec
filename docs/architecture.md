@@ -53,7 +53,7 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 ### Lifecycle
 
 1. The app floods the message once, scoped to the event region if there is one.
-2. Depots that hear it check the trailer, write it, then announce its hash prefix zero-hop and back along the path it arrived by ([ADR 0006](adr/0006-depot-announcements.md)).
+2. Depots that hear it check the trailer, write it, then announce its hash prefix zero-hop and back along the path it arrived by ([ADR 0006](adr/0006-depot-announcements.md)). The hash leaves out the 2-byte MeshCore MAC, which a depot cannot check, so copies that differ only there are one packet ([ADR 0032](adr/0032-content-hash.md)).
 3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
 4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. It never floods again.
 5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days. If a depot's epoch changes or it is retired, the message goes back to step 4.

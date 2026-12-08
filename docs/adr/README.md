@@ -21,7 +21,7 @@ Current means the record describes the design as it stands. Proposed records are
 | 0013 | [Name and upstream](0013-name-and-upstream.md) | Accepted | Yes |
 | 0014 | [Prototype on stock companions with host software](0014-prototype-on-stock-companions.md) | Superseded by 0022 and 0016 | No |
 | 0015 | [One protocol core, in Rust](0015-rust-core.md) | Accepted | Yes |
-| 0016 | [Depots admit only keyed channel traffic](0016-keyed-admission.md) | Accepted; bench test 4 to run | Yes |
+| 0016 | [Depots admit only keyed channel traffic](0016-keyed-admission.md) | Accepted; bench test 4 to run; amended by 0032 | Yes |
 | 0017 | [What "guaranteed" means, revised](0017-delivery-guarantee-v2.md) | Accepted; timers from the host simulation | Yes |
 | 0018 | [Version 1 scope](0018-version-1-scope.md) | Accepted | Yes |
 | 0019 | [RaptorQ in version 1](0019-raptorq-v1.md) | Accepted; licensing superseded by 0028; firmware decoding waits on the build spike | Yes, except the licensing section |
@@ -37,3 +37,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0029 | [Early field test on stock companions](0029-early-field-test.md) | Accepted | Yes |
 | 0030 | [The core boundary: one facade, a C ABI and two bridges](0030-core-boundary.md) | Proposed | Yes |
 | 0031 | [The app talks to Meshkeep firmware through one companion sub-protocol](0031-companion-sub-protocol.md) | Proposed | Yes |
+| 0032 | [Packets are named by content, without the outer MAC](0032-content-hash.md) | Proposed | Yes |

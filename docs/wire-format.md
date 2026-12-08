@@ -86,7 +86,7 @@ Payload length is `3 + 16m + 16`.
 
 **Stock receivers accept it** (checked in source): the ciphertext they see is `C || T`, 16(m+1) bytes, block aligned (`Utils.cpp` L151); the MAC covers exactly those bytes (L164-171); they decrypt m+1 blocks; `onGroupDataRecv` checks only `data_len <= len - 3` (`BaseChatMesh.cpp` L444-457), which holds because the decrypted length is 16(m+1); the companion passes exactly `data_len` bytes to the app (`MyMesh.cpp` L588-614). T decrypts to one block of noise after the padding and is never read. Repeaters forward `GRP_DATA` without the key (`Mesh.cpp` L225-248).
 
-**What T gives.** A depot checks T and stores only packets that pass, so only someone holding K or K_depot can get anything stored. To an observer T is indistinguishable from ciphertext. The outer layer is still deterministic, so a sender, and any member holding the record, can rebuild the exact packet and its hash.
+**What T gives.** A depot checks T and stores only packets that pass, so only someone holding K or K_depot can get anything stored. T cannot cover the MAC, because the MAC covers T, and a depot has no K to check the MAC with. So the MAC bytes play no part in what a depot stores or in how Meshkeep names a packet ([packet identity](#4-packet-identity)): a copy with other MAC bytes is the same packet. To an observer T is indistinguishable from ciphertext. The outer layer is still deterministic, so a sender, and any member holding the record, can rebuild the exact packet and its hash.
 
 ### Raw packet as sent
 
@@ -192,7 +192,7 @@ How identity handles the awkward cases:
 
 ### Retries
 
-A resend is byte-identical to the flood except the attempt byte. The outer packet differs only in its first cipher block and the trailer, so its hash is new and repeaters that carried the flood do not drop it. Any member holding a message can build attempts 1 to 15 and their hashes, and ignores those prefixes in announcements.
+A resend is byte-identical to the flood except the attempt byte. The outer packet differs only in its first cipher block and the trailer, so its MeshCore packet hash is new and repeaters that carried the flood do not drop it, and its content hash is new, so a depot stores it as another packet. Any member holding a message can build attempts 1 to 15 and their hashes, and ignores those prefixes in announcements.
 
 A sender uses at most 16 attempt values (0 to 15) per piece. New values are spent only on resends to a depot that does not hold the piece. Re-supplying a depot after it changes epoch, or sending zero-hop again, reuses attempt values already sent: they are new to the new store, and repeaters' 160-entry tables have long forgotten them. A sender persists each new attempt value before transmitting it, so after a restart it carries on from the last value sent and never sends one twice as new. A check names at most 8 hashes: the newest 8 attempt values sent and persisted for the piece, never a value that was not sent, except a release check, which names the attempt each depot was recorded holding ([state machines](state-machines.md#transitions)).
 
@@ -242,12 +242,23 @@ Body: one encoding symbol, encrypted with sub = ESI. Fixed OTI: T 90, Z 1, N 1, 
 
 ## 4. Packet identity
 
-MeshCore's packet hash is `SHA-256(payload type || payload)[0..8]` (`src/Packet.cpp` L41-48). Path, route bits and transport codes are excluded.
+MeshCore's packet hash is `SHA-256(payload type || payload)[0..8]` (`src/Packet.cpp` L41-48). Path, route bits and transport codes are excluded. It covers the 2-byte outer MAC, which no depot can check and the trailer cannot cover ([envelope](#envelope)), so anyone can turn one overheard packet into 65,535 others that differ only there. Meshkeep therefore never names a packet by it. Repeaters still do: it is the key in their 160-entry seen table.
 
-- **Packet hash**: `SHA-256(0x06 || payload)[0..8]`. The depot's storage key and the key in repeaters' 160-entry seen table.
-- **Prefix**: `packet hash[0..4]`, used in announcements and gets. Custody checks use the full 8 bytes.
+- **Canonical form**: the `GRP_DATA` payload with its MAC field (bytes 1-2) set to zero: `channel_hash (1) || 00 00 || C || T`.
+- **Content hash**: `SHA-256(0x06 || canonical form)[0..8]`, MeshCore's packet hash of the canonical form. The depot's storage key, and the hash in checks.
+- **Prefix**: `content hash[0..4]`, used in announcements, lists, gets and batches. Custody checks use the full 8 bytes.
 
-A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; junk cannot be admitted ([ADR 0016](adr/0016-keyed-admission.md)), so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
+"Hash" and "prefix" of a packet mean these everywhere in Meshkeep: outbox records, announcements, requests, replies, fingerprints and the depot store.
+
+Stock nodes see no difference: the flooded packet is unchanged. Between Meshkeep builds it is a change of protocol with no version to tell the two apart: prefixes, check hashes, fingerprints, replay bodies and push source symbols all differ from those of a build that names packets by the MeshCore hash, so members and depots must all use content hashes. This is fixed before the wire format is frozen; no build using the MeshCore hash is deployed.
+
+Every copy of a packet that differs only in its MAC bytes is one packet with one content hash, whichever copy is heard first. A depot stores and serves the canonical form only. A member never needs the MAC bytes of a copy it takes from a depot or from the air; where it needs the MeshCore packet, which version 1 does only for its own sends, it computes them: `HMAC-SHA256(K || 0^16, C || T)[0..2]`. Nothing is lost by this: the MAC is a function of K, C and T, and the 16-byte trailer under K_depot, which every member holds, authenticates C far better than 2 bytes can.
+
+- **A forged copy cannot displace a message.** If a copy with wrong MAC bytes reaches a depot first, the depot stores the same canonical form the genuine packet would have given and announces the same prefix. The sender's Stored mark is true: any member can fetch the content and rebuild the genuine packet. The genuine copy arriving later is a duplicate.
+- **A forged copy cannot add anything.** A depot holds one record per content, and new content needs a trailer, so an outsider can add nothing to a store and cause no announcement that a member's own packet would not have caused.
+- **What an outsider still can do** is be first with a member's packet and so choose its arrival path, once per packet. The depot then announces along that path instead of towards the sender, and the sender learns of custody from the zero-hop announcement, its check after `CHECK0` if it knows a path, or the next idle announcement along an area path ([state machines](state-machines.md#transitions)). This is not new with content hashes: the path is covered by nothing, so re-sending the genuine bytes first with another path always did the same.
+
+A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; junk cannot be admitted ([ADR 0016](adr/0016-keyed-admission.md), [ADR 0032](adr/0032-content-hash.md)), so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
 
 ## 5. Link packets: depot traffic on RAW_CUSTOM
 
@@ -274,7 +285,7 @@ Everything between members and depots is `RAW_CUSTOM` (payload type 0x0F) along 
 
 Counter block for the body: `depot ID (4) || store epoch (2) || N (4) || link kind byte (1) || index (1) || block counter (4, big-endian)`. Index is the reply number for replays, otherwise 0.
 
-A depot serving several channels tries each channel's link keys; the MAC tells which. Replays and push symbols carry no MAC: their content is checked by the packet hash it must match, and then by the outer MAC and inner tag.
+A depot serving several channels tries each channel's link keys; the MAC tells which. Replays and push symbols carry no MAC: their content is checked by the content hash it must match, and then by the trailer and inner tag.
 
 | Link kind | Name | Direction | N |
 |---|---|---|---|
@@ -306,7 +317,7 @@ Body:
 | 2 | oldest held age | age of the oldest packet held, in 10-minute units of the depot's running time, saturating |
 | 2 | held | packets held for this channel, saturating |
 | 4 | newest index | last arrival index assigned in this epoch; 0 before the first packet is stored |
-| 4 | fingerprint | XOR of the first 4 bytes of the hashes of every packet held |
+| 4 | fingerprint | XOR of the prefixes of every packet held |
 | 1 | via path_len | MeshCore encoding |
 | P | via path | the path this announcement was sent along; empty when zero-hop |
 | 1 | n | prefixes |
@@ -337,7 +348,7 @@ N is a fresh random 4-byte tag. Body:
 |---|---|---|---|
 | 1 | list | since (4, arrival index, exclusive, rounded down to a multiple of 16), max (1, at most 32) | 31 + R |
 | 2 | get | n (1, at most 16), prefixes (4n) | 27 + R + 4n |
-| 3 | check | n (1, at most 8), packet hashes (8n) | 27 + R + 8n |
+| 3 | check | n (1, at most 8), content hashes (8n) | 27 + R + 8n |
 | 4 | need | batch ID (2), count (1), missing source bitmap (4) | 33 + R |
 | 5 | push | since (4, rounded as for list), count lacking (1) | 31 + R |
 
@@ -402,9 +413,9 @@ Size `26 + 4n`, at most 154.
 
 ### Replay (link kind 5)
 
-Body is a stored payload, exactly as heard, running to the end of the packet; no MAC. Size `12 + payload`, at most 159. The member decrypts, checks that `SHA-256(0x06 || payload)` starts with a prefix it asked for, then checks outer MAC and inner tag. Any member at the end of the reply path that misses the same packet may use it the same way.
+Body is a stored payload, in [canonical form](#4-packet-identity), running to the end of the packet; no link MAC. Size `12 + payload`, at most 159. The member decrypts, checks that `SHA-256(0x06 || payload)` starts with a prefix it asked for, then checks the trailer under K_depot and the inner tag, and puts the outer MAC back from K. A body whose MAC field is not zero fails the hash check like any other wrong body. Any member at the end of the reply path that misses the same packet may use it the same way.
 
-Why raw replays and not the stored `GRP_DATA` sent along the path: the stored packet's hash is the original's, and repeaters that carried the original drop it while it is in their seen table, which is exactly when it is wanted. The tag in N makes every replay a new packet.
+Why raw replays and not the original `GRP_DATA` sent along the path: a depot holds only the canonical form, which stock receivers would drop on its MAC, and even the original bytes would carry the original's MeshCore packet hash, so repeaters that carried it drop it while it is in their seen table, which is exactly when it is wanted. The tag in N makes every replay a new packet.
 
 ### Reply limits
 
@@ -418,7 +429,7 @@ A depot pushes a batch of stored packets along a path ending at the repeater ser
 
 ### Batch object
 
-K stored packets of one channel, K at most 32, grouped by size. T = 1 + the largest stored payload in the batch. Source symbol i is `length (1) || stored payload i || zero padding to T`. A listener that holds packet i knows source symbol i without receiving it.
+K stored packets of one channel, K at most 32, grouped by size. T = 1 + the largest stored payload in the batch. Source symbol i is `length (1) || stored payload i || zero padding to T`. Stored payloads are in [canonical form](#4-packet-identity), so a listener that holds packet i builds source symbol i from its own copy with the MAC field zeroed, without receiving it.
 
 | OTI field | Value | Carried |
 |---|---|---|
@@ -577,7 +588,8 @@ All Proposed.
 TODO. Generate from the reference implementation and check against stock firmware where it applies:
 
 - HKDF outputs for a 16-byte secret and a depot ID.
-- A text record, its counter block, tag, `GRP_DATA` payload with trailer, packet hash and prefix; received by a stock companion as channel data with the right `data_len`.
+- A text record, its counter block, tag, `GRP_DATA` payload with trailer, canonical form, content hash and prefix; received by a stock companion as channel data with the right `data_len`.
+- The same payload with other MAC bytes: another MeshCore packet hash, the same canonical form and content hash.
 - Attempt 1 of the same message: same tag and body, new hash.
 - A two-symbol long message.
 - Each link kind, with fixed request tags.
