@@ -36,3 +36,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0028 | [RaptorQ licensing: full RFC 6330 only, risk accepted](0028-raptorq-licensing.md) | Accepted | Yes |
 | 0029 | [Early field test on stock companions](0029-early-field-test.md) | Accepted | Yes |
 | 0030 | [The core boundary: one facade, a C ABI and two bridges](0030-core-boundary.md) | Proposed | Yes |
+| 0031 | [The app talks to Meshkeep firmware through one companion sub-protocol](0031-companion-sub-protocol.md) | Proposed | Yes |
