@@ -23,8 +23,9 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 | `AREA_TTL` | 6 h | depot: how long a reply or arrival path counts as an area with members |
 | `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped |
 | `REPLAY_CACHE` | 2 h, 512 tags | depot: tags of answered requests, each kept until its time stamp is 2 h old |
-| `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered, and dropped beyond the horizon |
-| `START_SKIP` | 15 min | depot: added to the persisted running time at each start |
+| `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; dropped beyond 60 s ahead or 24 h old |
+| `TIME_RESERVE` | 30 min | depot: step of a time ceiling raise |
+| `START_SKIP` | 2 min | depot: added to the highest time ceiling at each start |
 | `KEEP_MAX` | 30 days | outbox: longest a Stored message's copy is kept |
 
 ## 1. Outbox (sender, per message)
@@ -108,7 +109,7 @@ The member sync machine below feeds this one: lists and statuses carry the depot
 
 ## 2. Member sync (per member, per pinned depot)
 
-Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, a depot time estimate ([wire format](wire-format.md#request-freshness)), list cursor, known paths with their age, "last checked at", and a faulty flag.
+Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, known paths with their age, "last checked at", and a faulty flag.
 
 ### States
 
@@ -129,7 +130,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
 | any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| any | accepted announcement, or a status answering this member's tag | same | take the depot time it carries as the estimate |
+| any | announcement in the confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
@@ -146,7 +147,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need at least as large is heard |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
-| any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped from the refreshed estimate |
+| any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped with the status's depot time |
 | any request state | status code 2 (over limit) | `BACKOFF` | |
 | `BACKOFF` | 2 min doubling to 30 min, with jitter | previous | |
 
@@ -183,8 +184,8 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
 | `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix**; record the arrival path as an area |
 | any | trailer fails, or hash held | same | ignore |
-| any | every 10 minutes | same | persist running time |
-| any | start | same | running time resumes at the persisted value plus `START_SKIP`; no request is answered before the resume checkpoint ([depot store](depot-store.md#starting)) |
+| any | running time reaches the time ceiling | same | raise it by `TIME_RESERVE`, durably, before using any later time; hold the clock until then |
+| any | start | same | running time resumes at the highest time ceiling plus `START_SKIP`: the restart point ([wire format](wire-format.md#request-freshness)) |
 
 Write, sync, then announce: a prefix is never announced before the packet is durable.
 
@@ -206,10 +207,11 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 |---|---|
 | request, MAC fails | ignore |
 | tag in the replay cache | ignore |
-| time stamp 24 h old or more | ignore |
-| own epoch, time stamp at or after this start, under 2 h old or at most 60 s ahead, replay cache full | ignore |
-| own epoch, time stamp at or after this start, under 2 h old or at most 60 s ahead | cache the tag, then answer as below |
-| wrong epoch, time stamp 2 to 24 h old, more than 60 s ahead, or before this start | status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
+| time stamp more than 60 s ahead | ignore |
+| time stamp other than 0 and over 24 h old | ignore |
+| own epoch, after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
+| own epoch, after the restart point, from 2 h old to 60 s ahead | cache the tag, then answer as below |
+| wrong epoch, 0, 2 to 24 h old, or at or before the restart point | not answered; status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
 | over a reply limit | status code 2, at most once per path per 10 min |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |

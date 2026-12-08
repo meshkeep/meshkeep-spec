@@ -315,8 +315,8 @@ Body:
 Size `38 + P + 4n`. A host depot can send `38 + P + 4n <= 172 - P`: 33 prefixes zero-hop, 29 along 8 bytes. Version 1 caps n at 16.
 
 - **Ordering.** Members accept an announcement only if its epoch is the one confirmed for D and its send counter is above the last accepted. Anything else is ignored, except that an unconfirmed epoch triggers a confirming list. There is no wall time, so a depot with a wrong clock still works.
-- **Depot time** is what members stamp their requests with ([freshness](#request-freshness)). A member takes it only from an announcement it accepts.
-- **Oldest held age** is running time, which the depot persists every 10 minutes and carries across reboots; time powered off is not counted and each start adds 15 minutes ([freshness](#request-freshness)), so the age is approximate. It is a hint: a sender uses it to decide when to check whether a message is still held, never to drop a copy or to mark a gap expired.
+- **Depot time** is what members stamp their requests with ([freshness](#request-freshness)). It is never beyond the depot's saved time ceiling.
+- **Oldest held age** is running time, which the depot carries across reboots as a ceiling ([freshness](#request-freshness)); time powered off is not counted and each start adds up to `TIME_RESERVE` plus `START_SKIP` (32 minutes), so the age is approximate. It is a hint: a sender uses it to decide when to check whether a message is still held, never to drop a copy or to mark a gap expired.
 - **Newest index** lets a member whose cursor equals it know there is nothing new without a list.
 - **Fingerprint** lets two depots, or a member that listed everything, tell "same set" from "different" ([roadmap](roadmap.md) has the resolution step).
 - **Via path** reversed is the path to the depot for anyone who hears the final hop. A member that hears the announcement at an intermediate hop takes the part of the via path already travelled (the via path minus the path still in the raw packet) and reverses that.
@@ -327,7 +327,7 @@ N is a fresh random 4-byte tag. Body:
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 4 | depot time | the member's estimate of D's running time in seconds ([freshness](#request-freshness)) |
+| 4 | depot time | the largest depot time the member has learned from D, in seconds; 0 if none ([freshness](#request-freshness)) |
 | 1 | reply path_len | MeshCore encoding |
 | R | reply path | the path this request is sent along, member to depot |
 | 1 | op | |
@@ -345,29 +345,31 @@ The depot answers along the reverse of the reply path. R is at most 32 bytes; a 
 
 ### Request freshness
 
-Each request carries a nonce (the random tag N) and a time stamp in the depot's own time base: its running time in seconds, which always advances, whether or not the depot transmits. Running time is per depot, shared by its channels, and never goes backwards: it is persisted at least every 10 minutes ([depot store](depot-store.md#what-persists-and-where)), and at each start the depot resumes 15 minutes past the newest persisted value. The send counter plays no part.
+Each request carries a nonce (the random tag N) and a time stamp in the depot's own time base: its running time in seconds, which advances whether or not the depot transmits. Running time is per depot, shared by its channels. The send counter plays no part.
 
-**How members learn depot time.** Announcements and statuses carry the depot's running time. A member takes it from an announcement it accepts (confirmed epoch, send counter above the last accepted) and from a status answering a request it sent, and keeps it with the local monotonic time it arrived. Its estimate is that value plus the local time elapsed since, in whole seconds; one estimate per depot, whatever the epoch. An estimate does not survive a member restart. A member with no estimate stamps 0xFFFFFFFF, which draws a code 1 status carrying the depot's time.
+**Time ceiling.** Running time is kept like the send counters: the depot holds a durable time ceiling ahead of use and never reports (in an announcement or status), compares against or runs its clock past that ceiling. A raise moves it up by `TIME_RESERVE` (**Proposed** 30 minutes) and is written twice, and on microSD also to the keyed records, before any time above the old ceiling is used ([depot store](depot-store.md#writing)). A depot that cannot raise (`STUCK`) holds its clock at the ceiling. At each start the depot resumes at the highest ceiling it finds plus `START_SKIP` (2 minutes); that value is its **restart point** R. So within an epoch running time never goes backwards, and every time any earlier start reported is below R.
 
-**What the depot keeps.**
+**How members learn depot time.** Announcements and statuses carry the depot's running time. A member keeps, per depot, the largest depot time it has taken from any announcement in D's confirmed epoch whose MAC verifies, replayed or not, and from any status answering a request it sent, and stamps requests with exactly that value: it does not extrapolate. Since no depot reports a time beyond its saved ceiling, and a restart resumes above it, an honest member's stamp is never ahead of the depot's clock in the same epoch. On an announcement from an epoch it has not confirmed, the member stamps the confirming list with that announcement's depot time, and on confirmation replaces its value with the reply's, since a new log may restart lower. A member with no value stamps 0.
 
-- A replay cache: the tag and time stamp of each answered request, until the time stamp is 2 hours old; at most 512 entries (4 KB). Only an answered request enters it, so stale, old-epoch and unauthenticated requests, which an outsider can replay freely, never touch it.
-- Its start time B: its running time when this start resumed.
+**What the depot keeps.** A replay cache: the tag and time stamp of each answered request, until the time stamp is 2 hours old; at most 512 entries (4 KB). Only a request that is answered enters it (an over-limit code 2 status counts as an answer), so stale, old-epoch, dropped and unauthenticated requests never touch it. A request that would be answered when the cache is full is dropped and not cached; no entry is evicted. And its restart point R.
 
-**Rules**, in order, for a request whose MAC verifies. Age is the depot's running time minus the time stamp; a time stamp above the running time is ahead.
+**Rules**, in order, for a request whose MAC verifies, with `now` the depot's running time when it arrives:
 
 | Request | Depot action |
 |---|---|
 | tag in the replay cache | dropped |
-| age 24 hours or more | dropped |
-| epoch its own, time stamp at or after B, age under 2 hours or ahead by at most 60 s | answered, and the tag cached; if the cache already holds 512 entries, dropped, and no entry is evicted |
-| anything else: another epoch, age 2 to 24 hours, ahead by more than 60 s, or stamped before B | one status with code 1, from a separate allowance: 1 per reply path per 10 minutes, 6 per hour in total, not counted against the reply limits |
+| time stamp after `now + 60 s` | dropped |
+| time stamp other than 0 and before `now - 24 h` | dropped |
+| epoch its own, time stamp after R, and from `now - 2 h` to `now + 60 s` inclusive | answered and the tag cached; dropped if the cache is full |
+| anything else: another epoch, 0, 2 to 24 hours old, or at or before R | not answered; one status with code 1, from a separate allowance: 1 per reply path per 10 minutes, 6 per hour in total, not counted against the reply limits |
 
-A cached tag stays until its time stamp leaves the 2-hour window, so a replay of an answered request is dropped while it is fresh and is stale after. An outsider replaying recorded requests therefore costs the depot nothing while they are cached, at most 6 short statuses an hour after that, and nothing once they are 24 hours old. Only members can fill the cache, and a full cache refuses new requests rather than forget a live tag.
+The answered range is fixed at the moment of receipt. A dropped or stale request is never cached, so a recorded copy is judged afresh each time it is replayed, against a later `now`. It can only have become answerable if it was once ahead of the depot's clock, and no request with a valid MAC is: honest stamps are times the depot reported, which never exceed its clock in that epoch. The 60 s allowance is margin only.
 
-**Restart.** The replay cache is RAM only. At a start the depot resumes its running time at the newest persisted value plus 15 minutes, which covers the 10-minute persistence interval, the 60 s allowed ahead and a late write. Every request a previous start answered is therefore stamped before B, and gets only a code 1 status. To keep this true, a depot answers a request with anything but a code 1 or code 3 status only while its newest durable running time is less than 10 minutes behind, so at a start only after its resume checkpoint ([depot store](depot-store.md#starting)). A member whose estimate predates the restart is ahead or before B, gets a code 1 status, and resends.
+A cached tag stays until its time stamp is 2 hours old, so a replay of an answered request is dropped while it is fresh and is stale after. An outsider replaying recorded requests therefore costs the depot nothing while they are cached, at most 6 short statuses an hour after that, and nothing once they are 24 hours old (a request stamped 0 keeps drawing from the allowance). Only members can fill the cache, and a full cache refuses new requests rather than forget a live tag.
 
-**Epoch change.** Depot time and the replay cache are per depot and carry on across a channel's epoch change. A request names the epoch it was made for, so one recorded before the change gets a code 1 status at most.
+**Restart.** The replay cache is RAM only. Every time an earlier start reported, and so every stamp an earlier start answered, is below its ceiling and so below R, and nothing stamped at or before R is answered. A member's first request after a restart is therefore not answered: it gets a code 1 status carrying the new time, or the member takes the time from the next announcement, and resends.
+
+**Epoch change.** The replay cache carries on across a channel's epoch change. A request names the epoch it was made for, so one recorded before the change is never answered after it. Only on the unrecoverable path ([depot store](depot-store.md#recovery)), where every epoch changes, can running time go backwards.
 
 **Cost.** The tag and time stamp add 8 bytes to every request, about 0.06 s; the epoch, send counter and depot time add 10 bytes to every announcement, about 0.1 s.
 
@@ -375,8 +377,8 @@ A cached tag stays until its time stamp leaves the 2-hour window, so a replay of
 
 | Bytes | Field | Notes |
 |---|---|---|
-| 4 | depot time | the depot's running time in seconds, so the member can refresh its estimate |
-| 1 | code | 0 done, 1 stale or wrong epoch (refresh the estimate and resend), 2 over limit (try later), 3 not storing (see below) |
+| 4 | depot time | the depot's running time in seconds, so the member can refresh its value |
+| 1 | code | 0 done, 1 stale or wrong epoch (take the depot time and resend), 2 over limit (try later), 3 not storing (see below) |
 | 1 | n | entries the bitmap covers |
 | 2 | bitmap | bit i set: entry i of the request is held |
 
@@ -551,7 +553,8 @@ All Proposed.
 | Prefixes per get, entries per list | 16, 32 |
 | Hashes per check | 8 |
 | Max request path | 32 bytes |
-| Request time stamp | depot running time in seconds; answered under 2 hours old or up to 60 s ahead; 24-hour horizon; 15 minutes added at each start |
+| Request time stamp | depot running time in seconds; answered from now - 2 h to now + 60 s and after the restart point; later than now + 60 s or older than 24 h dropped |
+| Time ceiling | raised by 30 minutes, written twice; a start resumes 2 minutes past it |
 | Replay cache | answered requests only, until 2 hours past their time stamp, 512 tags; full refuses |
 | Stale-request allowance | 1 status per path per 10 minutes, 6 per hour, 24-hour horizon |
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
