@@ -39,19 +39,21 @@ A text message is one piece. A long message is K + 1 pieces (K source symbols an
 
 | State | Shown as | Meaning |
 |---|---|---|
-| `QUEUED` | Queued | in the outbox, not yet transmitted |
-| `SENT` | Sent | transmitted once as a flood |
+| `QUEUED` | Queued | in the outbox, not confirmed transmitted |
+| `SENT` | Sent | flooded; `CHECK0` running before the first check |
 | `WAITING` | Waiting for a depot | not confirmed, no path to a pinned depot yet, waiting at most `NO_DEPOT_WAIT` |
 | `CHECKING` | Sent | a path is known; asking a depot along it |
 | `HELD` | No depot in reach, message held | gave up waiting; copy kept; nothing sent until something changes |
 | `STORED` | Stored (n) | every piece held by at least one pinned depot; n is the fewest depots holding any piece |
 | `RETIRED` | Stored, or Expired | copy dropped; nothing left to do |
 
+No visible progress state comes from a timer. `SENT`, `WAITING` and `CHECKING` are shown as Queued until the message is confirmed transmitted (below); the machine moves on by its timers whatever is shown. Two timer-driven changes are shown, as warnings, not progress: `HELD` (on `NO_DEPOT_WAIT`, the validity window or `KEEP_MAX`), an honest report that nothing confirmed storage in time, which the user needs in order to act; and, once confirmed transmitted, `WAITING` (on `CHECK0` with no path, or `PATH_STALE`), an honest step back from Sent.
+
 There is no failed state and no unbounded retry. A message that cannot be stored ends in `HELD`: visible, copy kept, sent again only when a depot becomes reachable or the user asks. That keeps loss from being silent without spending airtime on a hopeless case.
 
 ### Sent means transmitted
 
-On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. The app moves to `SENT` when it hears its own flood repeated (same content hash in the receive log, path length at least 1; a copy with other MAC bytes counts, since it can only follow the sender's own transmission) or when any depot lists it. With Meshkeep firmware the radio reports transmission directly.
+On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. A piece is confirmed transmitted when the app hears its own flood repeated (same content hash in the receive log, path length at least 1; a copy with other MAC bytes counts, since it can only follow the sender's own transmission), when a depot lists it (an announcement prefix or a check answer saying it is held), or, with Meshkeep firmware, when the radio reports transmitting it. A message is confirmed transmitted when every piece is. Nothing else confirms it: in particular, not `CHECK0` expiring.
 
 ### Transitions
 
@@ -59,8 +61,9 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 |---|---|---|---|
 | (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 of each piece |
 | `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
-| `QUEUED` | own flood heard repeated | `SENT` | start `CHECK0` |
-| `QUEUED` | no echo after `CHECK0` | `SENT` | assume sent; the check will tell |
+| `QUEUED` | confirmed transmitted | `SENT` | start `CHECK0` |
+| `QUEUED` | no confirmation after `CHECK0` | `SENT` | move on to checking; still shown Queued until confirmed transmitted |
+| `SENT`, `CHECKING`, `WAITING`, `HELD` | a piece confirmed transmitted, and now every piece is | same | persist the confirmation; show the state's own label from now on |
 | `SENT`, `CHECKING`, `WAITING`, `HELD` | announcement from pinned D, confirmed epoch, lists a piece's prefix | same, or `STORED` when every piece is held | record (D, epoch, attempt) for the piece; learn the path from the via path |
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
@@ -100,6 +103,7 @@ The outbox persists records, never timers ([core interface](core-interface.md#ru
 
 - **Sender stream.** The stream, with its next sequence, is made durable before any transmit that uses that sequence, so no sequence is sent twice.
 - **Attempt values.** Each message record carries the attempt values sent per piece, and each new value is written to it before it is transmitted: one durable write per retry, which is rare and only along a path. Checks name only values sent and persisted. After a restart the next new value is the last persisted plus one, so no value is ever sent twice as new.
+- **Confirmed transmitted.** Written to the record once, when the message is first confirmed transmitted. A restored message without it, flooded or not, is shown Queued until a confirmation arrives.
 - **Confirmed resends.** The count of confirmed resends per piece per depot is in the record, written when it changes (at most twice per depot), so the two-resend rule survives a restart. The "Depot D is not storing" mark is not persisted; it is set again at the next check, and cleared when D confirms a new epoch.
 - **Invite and epochs.** The outbox restarts under the invite now held (pinned depots, window, region) and the epochs member sync has confirmed, which member sync persists. Custody recorded at a depot that is no longer pinned is dropped at restart and on every invite change. Custody in an epoch that is not the depot's newest is dropped at restart and when the new epoch is confirmed. Either way the piece is supplied again.
 - **Discard.** If power is lost before the deleted record is durable, the message returns after the restart; the app discards it again.
