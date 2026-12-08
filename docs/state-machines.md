@@ -73,7 +73,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again (pending member sync, meshkeep-spec#53) |
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
-| `HELD` | path to a pinned depot learned, inside the validity window and before `KEEP_MAX` | `CHECKING` | as from `WAITING` |
+| `HELD` | path to a pinned depot learned, inside the validity window and before `KEEP_MAX` | `CHECKING` | as from `WAITING`; a message held with no attempt value left, or no resend that fits the path, keeps its backoff when an answer returns it to `HELD`, so it checks at most once per `CHECK_MAX` |
 | `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
 | any but `STORED` | user discards the message | (removed) | drop the copy and its record; shown Discarded. Never automatic |
 | `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch, attempt) |
@@ -97,9 +97,10 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 The outbox persists records, never timers ([core interface](core-interface.md#rules)), and keeps its retry bounds across restarts:
 
 - **Sender stream.** The stream, with its next sequence, is made durable before any transmit that uses that sequence, so no sequence is sent twice.
-- **Attempt values.** Each message record carries a high-water mark of attempt values per piece, reserved 8 at a time: the record is written before the first value at or above the mark is used, raising it by 8, at most to 16. After a restart every value below the mark counts as used, so no value is ever sent twice as new.
+- **Attempt values.** Each message record carries the attempt values sent per piece, and each new value is written to it before it is transmitted: one durable write per retry, which is rare and only along a path. Checks name only values sent and persisted. After a restart the next new value is the last persisted plus one, so no value is ever sent twice as new.
 - **Confirmed resends.** The count of confirmed resends per piece per depot is in the record, written when it changes (at most twice per depot), so the two-resend rule survives a restart. The "Depot D is not storing" mark is not persisted; it is set again at the next check, and cleared when D confirms a new epoch.
-- **Invite and epochs.** The outbox restarts under the invite now held (pinned depots, window, region) and the epochs member sync has confirmed, which member sync persists. Custody recorded at a depot that is no longer pinned, or in an epoch that is not the depot's newest, is dropped at restart and on every invite change, and the piece is supplied again.
+- **Invite and epochs.** The outbox restarts under the invite now held (pinned depots, window, region) and the epochs member sync has confirmed, which member sync persists. Custody recorded at a depot that is no longer pinned is dropped at restart and on every invite change. Custody in an epoch that is not the depot's newest is dropped at restart and when the new epoch is confirmed. Either way the piece is supplied again.
+- **Discard.** If power is lost before the deleted record is durable, the message returns after the restart; the app discards it again.
 
 The member sync machine below feeds this one: lists and statuses carry the depot's epoch, so a sender learns of a wiped depot at its next sync even if it never hears an announcement.
 
