@@ -76,6 +76,7 @@ What the [companion protocol](companion-protocol.md) extends.
 | There is no binary extension mechanism. `CMD_RUN_CLI_COMMAND` passes a text line to the companion's CLI; `CMD_APP_START` bytes 1 to 7 are "reserved future". | [examples/companion_radio/MyMesh.cpp L1107-1113][M-cli], [L1064-1067][M-appstart] |
 | `CMD_DEVICE_QUERY` is answered with `FIRMWARE_VER_CODE` (14 at this commit), the channel slot count, the build date, manufacturer and a 20-byte version string. | [examples/companion_radio/MyMesh.cpp L1044-1063][M-devinfo], [examples/companion_radio/MyMesh.h L7][M-verc] |
 | The command buffer is 177 bytes. Over USB serial a longer incoming frame is truncated to 176 bytes; over WiFi it is skipped; over nRF52 BLE an overflow is drained. | [examples/companion_radio/MyMesh.h L243][M-cmdbuf], [src/helpers/ArduinoSerialInterface.cpp L58-66][M-serrx], [src/helpers/wifi/SerialWifiInterface.cpp L130-133][M-wifirx], [src/helpers/nrf52/SerialBLEInterface.cpp L387-388][M-blerx] |
+| ESP32 BLE builds set the local MTU to `MAX_FRAME_SIZE` (176), so the negotiated ATT MTU is at most 176 and one write or notification carries at most 173 bytes of frame. nRF52 builds request maximum bandwidth (`BANDWIDTH_MAX`), which allows a larger MTU. | [src/helpers/esp32/SerialBLEInterface.cpp L29][M-blemtu], [src/helpers/nrf52/SerialBLEInterface.cpp L138][M-blebw] |
 | USB serial cannot tell whether an app is attached: `isConnected` always returns true. WiFi reports its TCP client. | [src/helpers/ArduinoSerialInterface.cpp L16-18][M-sercon], [src/helpers/wifi/SerialWifiInterface.cpp L170-172][M-wificon] |
 | `CMD_SET_DEVICE_TIME` refuses a time earlier than the RTC's current time with `ERR_CODE_ILLEGAL_ARG`. | [examples/companion_radio/MyMesh.cpp L1278-1287][M-settime] |
 
@@ -256,3 +257,5 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-sercon]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/ArduinoSerialInterface.cpp#L16-L18
 [M-wificon]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/wifi/SerialWifiInterface.cpp#L170-L172
 [M-settime]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1278-L1287
+[M-blemtu]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/esp32/SerialBLEInterface.cpp#L29
+[M-blebw]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/nrf52/SerialBLEInterface.cpp#L138

@@ -8,7 +8,7 @@ An early field test on stock companions comes before firmware ([ADR 0029](adr/00
 
 1. **Protocol core and host tooling.** The Rust core ([ADR 0015](adr/0015-rust-core.md)) and host tools on stock companions, enough to run the bench tests below. Bench tests 2 to 4 first: everything rests on them.
 2. **Host simulation** of the [state machines](state-machines.md) with lossy links, to set the timers and check the guarantee.
-3. **Talk to upstream and UK operators**: `data_type` registration, reserving the [companion protocol](companion-protocol.md#codes) codes 0xD0 (command and push) and 0x50 (response), and letting local operators know that event traffic will cross their repeaters along paths ([ADR 0021](adr/0021-public-repeaters.md)). No change is asked of them.
+3. **Talk to upstream and UK operators**: `data_type` registration, and letting local operators know that event traffic will cross their repeaters along paths ([ADR 0021](adr/0021-public-repeaters.md)). No change is asked of them.
 4. **Build spike**: the core and the `raptorq` crate linked into the fork for nRF52 and ESP32-S3, flash and RAM measured.
 5. **Freeze the wire format** and generate test vectors from the core.
 6. **Early field test** with members of the marshalling group on their stock companions: a test build of the app with a minimal Meshkeep channel, on a new channel, and a host depot. Needs bench test 4. Firmware work need not wait for it.
