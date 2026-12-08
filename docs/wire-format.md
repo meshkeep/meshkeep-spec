@@ -250,11 +250,13 @@ MeshCore's packet hash is `SHA-256(payload type || payload)[0..8]` (`src/Packet.
 
 "Hash" and "prefix" of a packet mean these everywhere in Meshkeep: outbox records, announcements, requests, replies, fingerprints and the depot store.
 
-Every copy of a packet that differs only in its MAC bytes is one packet with one content hash, whichever copy is heard first. A depot stores and serves the canonical form only. A member that takes a packet from a depot, or from the air, puts the MAC back itself: `HMAC-SHA256(K || 0^16, C || T)[0..2]`. Nothing is lost by this: the MAC is a function of K, C and T, and the 16-byte trailer under K_depot, which every member holds, authenticates C far better than 2 bytes can.
+Stock nodes see no difference: the flooded packet is unchanged. Between Meshkeep builds it is a change of protocol with no version to tell the two apart: prefixes, check hashes, fingerprints, replay bodies and push source symbols all differ from those of a build that names packets by the MeshCore hash, so members and depots must all use content hashes. This is fixed before the wire format is frozen; no build using the MeshCore hash is deployed.
+
+Every copy of a packet that differs only in its MAC bytes is one packet with one content hash, whichever copy is heard first. A depot stores and serves the canonical form only. A member never needs the MAC bytes of a copy it takes from a depot or from the air; where it needs the MeshCore packet, which version 1 does only for its own sends, it computes them: `HMAC-SHA256(K || 0^16, C || T)[0..2]`. Nothing is lost by this: the MAC is a function of K, C and T, and the 16-byte trailer under K_depot, which every member holds, authenticates C far better than 2 bytes can.
 
 - **A forged copy cannot displace a message.** If a copy with wrong MAC bytes reaches a depot first, the depot stores the same canonical form the genuine packet would have given and announces the same prefix. The sender's Stored mark is true: any member can fetch the content and rebuild the genuine packet. The genuine copy arriving later is a duplicate.
 - **A forged copy cannot add anything.** A depot holds one record per content, and new content needs a trailer, so an outsider can add nothing to a store and cause no announcement that a member's own packet would not have caused.
-- **What an outsider still can do** is be first with a member's packet and so choose its arrival path, once per packet. The depot then announces along that path instead of towards the sender, and the sender learns of custody from the zero-hop announcement or its check after `CHECK0` ([state machines](state-machines.md#transitions)).
+- **What an outsider still can do** is be first with a member's packet and so choose its arrival path, once per packet. The depot then announces along that path instead of towards the sender, and the sender learns of custody from the zero-hop announcement, its check after `CHECK0` if it knows a path, or the next idle announcement along an area path ([state machines](state-machines.md#transitions)). This is not new with content hashes: the path is covered by nothing, so re-sending the genuine bytes first with another path always did the same.
 
 A prefix match from a depot's announcement is wrong only if another admitted packet shares the 4-byte prefix; junk cannot be admitted ([ADR 0016](adr/0016-keyed-admission.md), [ADR 0032](adr/0032-content-hash.md)), so for a depot listing n recent prefixes the chance is about n / 2^32 per message. [ADR 0017](adr/0017-delivery-guarantee-v2.md) states this residual.
 
@@ -413,7 +415,7 @@ Size `26 + 4n`, at most 154.
 
 Body is a stored payload, in [canonical form](#4-packet-identity), running to the end of the packet; no link MAC. Size `12 + payload`, at most 159. The member decrypts, checks that `SHA-256(0x06 || payload)` starts with a prefix it asked for, then checks the trailer under K_depot and the inner tag, and puts the outer MAC back from K. A body whose MAC field is not zero fails the hash check like any other wrong body. Any member at the end of the reply path that misses the same packet may use it the same way.
 
-Why raw replays and not the stored `GRP_DATA` sent along the path: the stored packet's hash is the original's, and repeaters that carried the original drop it while it is in their seen table, which is exactly when it is wanted. The tag in N makes every replay a new packet.
+Why raw replays and not the original `GRP_DATA` sent along the path: a depot holds only the canonical form, which stock receivers would drop on its MAC, and even the original bytes would carry the original's MeshCore packet hash, so repeaters that carried it drop it while it is in their seen table, which is exactly when it is wanted. The tag in N makes every replay a new packet.
 
 ### Reply limits
 

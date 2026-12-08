@@ -51,7 +51,7 @@ There is no failed state and no unbounded retry. A message that cannot be stored
 
 ### Sent means transmitted
 
-On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. The app moves to `SENT` when it hears its own flood repeated (same hash in the receive log, path length at least 1) or when any depot lists it. With Meshkeep firmware the radio reports transmission directly.
+On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the packet; the dispatcher may still delay it. The app moves to `SENT` when it hears its own flood repeated (same content hash in the receive log, path length at least 1; a copy with other MAC bytes counts, since it can only follow the sender's own transmission) or when any depot lists it. With Meshkeep firmware the radio reports transmission directly.
 
 ### Transitions
 
