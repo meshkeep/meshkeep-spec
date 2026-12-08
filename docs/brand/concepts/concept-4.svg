@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Meshkeep M network</title>
+  <path fill="#E3EDDB" d="M0 0h1024v1024H0z"/>
+  <path fill="#204640" d="M188 241h156v90h92v-90h152v90h92v-90h156v488a54 54 0 0 1-54 54H242a54 54 0 0 1-54-54z"/>
+  <path fill="none" stroke="#A9D8A8" stroke-width="55" stroke-linejoin="round" d="M326 651V454l186 130 186-130v197"/>
+  <g fill="#A9D8A8">
+    <circle cx="326" cy="454" r="49"/>
+    <circle cx="326" cy="651" r="49"/>
+    <circle cx="512" cy="584" r="49"/>
+    <circle cx="698" cy="454" r="49"/>
+    <circle cx="698" cy="651" r="49"/>
+  </g>
+</svg>
