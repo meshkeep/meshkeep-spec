@@ -72,7 +72,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend, at most `CHECK_MAX` |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
 | `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
-| `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again (pending member sync, meshkeep-spec#53) |
+| `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again; report it to member sync, which keeps the one record of confirmed epochs |
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
 | `HELD` | path to a pinned depot learned, inside the validity window and before `KEEP_MAX` | `CHECKING` | as from `WAITING`; a message held with no attempt value left, or no resend that fits the path, keeps its backoff when an answer returns it to `HELD`, so it checks at most once per `CHECK_MAX` |
@@ -139,6 +139,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `IDLE` | sequence gap within 32 in a stream | `LISTING` | |
 | `IDLE` | 30 min connected with no announcement from D | `LISTING` | |
 | `LISTING` | cursor is 0 (late joiner, or storage cleared) | `LISTING` | list from `newest index - CATCHUP_LORA`, saturating at 0, rounded down to 16; older history only when the user asks, or over ESP-NOW at a depot |
+| `LISTING` | cursor is 0 and the newest index is unknown (epoch confirmed from a code 1 status) | `LISTING` | a late joiner: list from the epoch's start, and fetch only prefixes not held among the newest `CATCHUP_LORA` listed |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
