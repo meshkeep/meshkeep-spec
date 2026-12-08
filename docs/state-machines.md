@@ -47,7 +47,7 @@ A text message is one piece. A long message is K + 1 pieces (K source symbols an
 | `STORED` | Stored (n) | every piece held by at least one pinned depot; n is the fewest depots holding any piece |
 | `RETIRED` | Stored, or Expired | copy dropped; nothing left to do |
 
-`SENT`, `WAITING` and `CHECKING` are shown as Queued until the message is confirmed transmitted (below). The machine moves on by its timers whatever is shown; no timer alone ever changes what the user sees from Queued to a state that claims the message went out. `HELD` is shown as such, since it claims nothing about transmission and the user needs it to act.
+No visible progress state comes from a timer. `SENT`, `WAITING` and `CHECKING` are shown as Queued until the message is confirmed transmitted (below); the machine moves on by its timers whatever is shown. Two timer-driven changes are shown, as warnings, not progress: `HELD` (on `NO_DEPOT_WAIT`, the validity window or `KEEP_MAX`), an honest report that nothing confirmed storage in time, which the user needs in order to act; and, once confirmed transmitted, `WAITING` (on `CHECK0` with no path, or `PATH_STALE`), an honest step back from Sent.
 
 There is no failed state and no unbounded retry. A message that cannot be stored ends in `HELD`: visible, copy kept, sent again only when a depot becomes reachable or the user asks. That keeps loss from being silent without spending airtime on a hopeless case.
 
