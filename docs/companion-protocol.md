@@ -27,20 +27,22 @@ The values sit well clear of upstream's sequential growth and work without upstr
 
 Integers are little-endian, as in the stock protocol.
 
-**Frame budget.** A frame is at most 173 bytes in either direction, not the 176 of `MAX_FRAME_SIZE`. ESP32 builds set the BLE MTU to 176, so an ATT write or notification carries at most 173 bytes; nRF52 builds negotiate more ([firmware facts](firmware-facts.md#companion-protocol-codes)). 173 bytes fit every transport.
+**Frame budget F.** A Meshkeep frame is at most F bytes in either direction. Over USB serial, WiFi and Ethernet, F is 173. Over BLE, F is the negotiated ATT MTU minus 3, capped at 173: ESP32 builds set their MTU to 176 and nRF52 builds allow more, but the radio never asks for a larger MTU itself, so the phone's negotiation decides ([firmware facts](firmware-facts.md#companion-protocol-codes)). The app requests an MTU of 176 when it connects (Android `requestMtu`; iOS negotiates on its own), reads the MTU it got, and computes F before `HELLO`. If F is below 64 the app uses no Meshkeep op on that connection and takes the stock-companion path. The app sends F in `HELLO`, and the radio keeps every Meshkeep frame it sends to that client within it.
+
+Fragments follow from F: command data at most F - 5 bytes, event push data at most F - 8. At F = 173 that is 168 and 165, so 1024 bytes take 7 parts; at the smallest F, 64, it is 59 and 56, so 1024 bytes take 19 parts. Every response frame is at most 44 bytes (`HELLO`'s), so fits any F of 64 or more. A `HELLO` with F outside 64 to 173 is answered `BAD_FRAME`.
 
 **Command.** `CMD_MESHKEEP (1) || op (1) || tag (1) || body`. `tag` is chosen by the app and echoed in the response; the app uses a new tag for each request.
 
-**Chunked command.** Ops that carry a core encoding (up to 1024 bytes, `MK_RECORD_MAX`) split it: `CMD_MESHKEEP (1) || op (1) || tag (1) || part (1) || parts (1) || data`. Data is at most 168 bytes per frame, so 1024 bytes take 7 parts. All parts of one transfer share the tag, op and `parts`, and go in order from part 0. The radio answers each part but the last with `CONTINUE`, whose body is the part number (1), and the last with the result.
+**Chunked command.** Ops that carry a core encoding (up to 1024 bytes, `MK_RECORD_MAX`) split it: `CMD_MESHKEEP (1) || op (1) || tag (1) || part (1) || parts (1) || data`. Data is at most F - 5 bytes per frame. All parts of one transfer share the tag, op and `parts`, and go in order from part 0. The radio answers each part but the last with `CONTINUE`, whose body is the part number (1), and the last with the result.
 
-- `parts` of 0 or above 7, or a part with no data: `BAD_FRAME`.
+- `parts` of 0 or above 32, a frame longer than F, or a part with no data: `BAD_FRAME`.
 - A part out of order, or a change of tag, op or `parts` before the last part: the partial transfer is discarded and the frame answered `BAD_SEQUENCE`. The app starts the transfer again.
 - Any other frame from the same client before the last part, Meshkeep or stock, discards the partial transfer and is handled as usual. The app sends nothing between parts.
 - One transfer per client at a time. The end of the session discards it.
 
-**Response.** `RESP_CODE_MESHKEEP (1) || op (1) || tag (1) || status (1) || body`. Body at most 169 bytes.
+**Response.** `RESP_CODE_MESHKEEP (1) || op (1) || tag (1) || status (1) || body`. Body at most F - 4 bytes.
 
-**Push.** `PUSH_CODE_MESHKEEP (1) || kind (1) || body`. Body at most 171 bytes.
+**Push.** `PUSH_CODE_MESHKEEP (1) || kind (1) || body`. Body at most F - 2 bytes.
 
 ### Status
 
@@ -85,6 +87,7 @@ Request body:
 | 2 | magic | `MK` (0x4D 0x4B) |
 | 1 | protocol version | highest this app speaks; 1 |
 | 1 | event version | highest core event encoding the app reads |
+| 1 | frame budget F | 64 to 173 |
 
 Response body, status `OK`:
 
@@ -206,7 +209,7 @@ The firmware handles the core's outputs strictly in order: an `Event` is appende
 
 ### EVENT push (kind 0x01)
 
-`PUSH_CODE_MESHKEEP (1) || 0x01 || sequence (4) || part (1) || parts (1) || data`. Data is at most 165 bytes, so an event of 1024 bytes takes 7 parts. The parts of one event are pushed consecutively, in order, with nothing else of kind 0x01 between them. The firmware pushes only when the transport is not busy, one frame per loop pass.
+`PUSH_CODE_MESHKEEP (1) || 0x01 || sequence (4) || part (1) || parts (1) || data`. Data is at most F - 8 bytes ([frame budget](#frames)). The parts of one event are pushed consecutively, in order, with nothing else of kind 0x01 between them. The firmware pushes only when the transport is not busy, one frame per loop pass.
 
 ### In the app
 
@@ -313,5 +316,5 @@ Per [ADR 0026](adr/0026-accept-with-open-parameters.md):
 
 ## Bench checks
 
-- Full 173-byte frames in both directions over BLE on an ESP32-S3 and an nRF52840 companion, with Android and iOS phones.
+- The MTU each phone negotiates with an ESP32-S3 and an nRF52840 companion, Android and iOS, and full frames of that F in both directions.
 - Journal recovery after power cuts during appends and rotation, on both platforms.
