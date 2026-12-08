@@ -59,10 +59,10 @@ Binding the CRC to the store ID and sequence means data left from an earlier use
 | 4 | 2 | store epoch | the channel's epoch when stored |
 | 6 | 4 | arrival index | per channel and epoch, from 1 ([wire format](wire-format.md#depot-identity-and-the-store-epoch)) |
 | 10 | 4 | running time at arrival | seconds |
-| 14 | 8 | packet hash | `SHA-256(0x06 \|\| payload)[0..8]` |
+| 14 | 8 | content hash | `SHA-256(0x06 \|\| payload)[0..8]` over the payload as stored ([wire format](wire-format.md#4-packet-identity)) |
 | 22 | 1 | arrival path_len | MeshCore encoding; 0x00 for zero-hop or a packet from depot sync |
 | 23 | P | arrival path | |
-| 23 + P | L - 27 - P | payload | the `GRP_DATA` payload exactly as heard |
+| 23 + P | L - 27 - P | payload | the `GRP_DATA` payload in canonical form: as heard, with the MAC field (bytes 1-2) set to zero |
 
 Size `27 + P + payload`: 180 bytes for the largest v1 payload (147 bytes) with a 3-hop path of 2-byte hashes.
 

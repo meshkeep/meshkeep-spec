@@ -150,6 +150,8 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any request state | status code 2 (over limit) | `BACKOFF` | |
 | `BACKOFF` | 2 min doubling to 30 min, with jitter | previous | |
 
+**Verify** means: the content hash is one the member lacks (for a replay, one it asked for), the trailer verifies under K_depot, and the inner tag verifies. The outer MAC is not a test: the member computes it from K when it needs the MeshCore packet. An overheard copy with wrong MAC bytes is therefore as good as the genuine one, and names the same packet.
+
 The app shows, per channel, "checked with depot at hh:mm" from the newest `IDLE` entry, and "not checked since ..." when no depot has answered since the companion connected.
 
 ### Display rules
@@ -181,12 +183,14 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 | `RUNNING` | storage over 95%: the first eviction ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
-| `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix** with its arrival path |
-| any | trailer fails, or hash held | same | ignore |
+| `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, [content hash](wire-format.md#4-packet-identity) not held | same | **append the canonical form, flush to storage, then queue the prefix** with its arrival path |
+| any | trailer fails, or content hash held, whatever the MAC bytes or the path | same | ignore: nothing stored, nothing queued, no path added |
 | any | running time reaches the time ceiling | same | raise it by `TIME_RESERVE`, durably, before using any later time; hold the clock until then |
 | any | start | same | running time resumes at the highest time ceiling plus `START_SKIP`: the restart point ([wire format](wire-format.md#request-freshness)) |
 
 Write, sync, then announce: a prefix is never announced before the packet is durable.
+
+**One record per content.** A depot cannot check the outer MAC, so it never looks at it: it zeroes the MAC field before it hashes, stores, replays or encodes a packet. Copies of one packet with different MAC bytes are one packet, and only the first to arrive does anything. So an outsider altering MAC bytes can neither add to the store nor keep a genuine packet out of it, and a prefix a depot announces always stands for content a member can fetch and use.
 
 ### Announcer
 
