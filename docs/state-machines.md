@@ -139,7 +139,8 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `IDLE` | sequence gap within 32 in a stream | `LISTING` | |
 | `IDLE` | 30 min connected with no announcement from D | `LISTING` | |
 | `LISTING` | cursor is 0 (late joiner, storage cleared, or a new epoch) | `LISTING` | list only the newest `CATCHUP_LORA`: from `max(first index, newest index - 63)`, with `since` rounded down to 16 as the wire requires, fetching only entries in that window not already held; a lost page is asked for again from where the catch-up left off, never widening the window; older history only when the user asks, or over ESP-NOW at a depot |
-| `LISTING` | cursor is 0 and the newest index is unknown (epoch confirmed from a code 1 status) | `IDLE` | never list from 0: wait for an announcement in the epoch, then catch up as a late joiner; not shown as checked |
+| `LISTING` | cursor is 0 and the newest index is unknown (epoch confirmed from a code 1 status) | `IDLE` | wait at most 30 minutes for an announcement in the epoch, then catch up as a late joiner; not shown as checked |
+| `IDLE` | 30 minutes waiting for that announcement with none heard | `LISTING` | scan by lists from the epoch's first index (statuses carry no newest index); fetch only the newest `CATCHUP_LORA` of what it lacks, by the highest index listed, with normal backoff and caps; a lost page resumes from the cursor |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
