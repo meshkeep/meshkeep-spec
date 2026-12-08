@@ -26,8 +26,8 @@ T(L) = Tpre + Npay Tsym
 | Text, 101 characters (full), unscoped flood leaving the sender | 149 | 1.43 |
 | Full text, scoped, at the first repeater (2-byte path hash) | 155 | 1.49 |
 | Plain MeshCore channel text of 30 characters, for comparison | 53 | 0.64 |
-| Announcement, zero-hop, 1 prefix | 40 | 0.54 |
-| Announcement along 4 path bytes, 2 prefixes | 52 | 0.64 |
+| Announcement, zero-hop, 1 prefix | 44 | 0.57 |
+| Announcement along 4 path bytes, 2 prefixes | 56 | 0.67 |
 | Get for 1 prefix, 4-byte path | 41 | 0.54 |
 | List request, 4-byte path | 41 | 0.54 |
 | List reply, 4 entries, 4-byte path | 48 | 0.61 |
@@ -49,7 +49,7 @@ A_msg = T_flood + T_ann x (2 / k) x a + r x s x (T_get + T_replay)
 | Term | Meaning | Event value |
 |---|---|---|
 | T_flood | the message itself, once per repeater | 1.49 s |
-| T_ann | one announcement | 0.64 s |
+| T_ann | one announcement | 0.67 s |
 | 2 / k | each prefix is in 2 announcements; k prefixes per announcement | k = 2 at 50 messages an hour with a 20 s hold-off |
 | a | announcement copies this repeater sends per announcement | 1 |
 | r | areas needing a repair per message, after suppression | `A (1 - (1 - q)^m)`: A areas, m stations each, q chance a station misses the flood |
@@ -84,9 +84,9 @@ Meshkeep's share of R1's hour, `O + n x A_msg`, by station miss rate q and messa
 
 | q | A_msg at R1 | 20 an hour | 50 an hour | 100 an hour |
 |---|---|---|---|---|
-| 5% | 2.91 s | 2.9% | 5.3% | 9.4% |
-| **10%** | **3.58 s** | **3.3%** | **6.3%** | **11.3%** |
-| 20% | 4.61 s | 3.9% | 7.7% | 14.1% |
+| 5% | 2.94 s | 2.9% | 5.4% | 9.5% |
+| **10%** | **3.61 s** | **3.3%** | **6.3%** | **11.3%** |
+| 20% | 4.64 s | 3.9% | 7.8% | 14.2% |
 
 R1 also carries participants' public traffic. A busy channel raises the miss rate through collisions, which raises repairs in turn. On a crowded site, batch more numbers per report, have late joiners sync at net control over ESP-NOW, and put a second depot at the far end of the route, which halves the repairs crossing R1.
 

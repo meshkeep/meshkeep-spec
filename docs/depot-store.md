@@ -74,9 +74,9 @@ Size `27 + P + payload`: 180 bytes for the largest v1 payload (147 bytes) with a
 | 4 | 4 | running time | seconds |
 | 8 | 4 | tail sequence | oldest segment in the live log when written |
 | 12 | 4 | gap from | first checkpoint of a segment: offset just past the last valid record of the previous segment, 0 in a log's first segment. Resume checkpoint: offset just past the last valid record before it in this segment. Otherwise 0 |
-| 16 | 107n | channels | per channel: slot (1), epoch (2), newest arrival index (4), send counter ceiling (4), send counter at each of the last 24 hour boundaries of running time (96, newest first) |
+| 16 | 11n | channels | per channel: slot (1), epoch (2), newest arrival index (4), send counter ceiling (4) |
 
-Size `20 + 107n`; it must fit in `MAX_APPEND`, so 1024 bytes allows 9 channels per depot, and provisioning a 10th is refused. A checkpoint is appended as the first record of every segment, as the first record after each start ([resume](#starting)), whenever 10 minutes of running time have passed since the last, whenever the send counter reaches its ceiling, and whenever a channel is provisioned or removed.
+Size `20 + 11n`. A depot serves at most 9 channels (**Proposed**), so a checkpoint is at most 119 bytes; provisioning a 10th is refused. A checkpoint is appended as the first record of every segment, as the first record after each start ([resume](#starting)), whenever 10 minutes of running time have passed since the last once the start's resume checkpoint is written, whenever the send counter reaches its ceiling, and whenever a channel is provisioned or removed.
 
 ## Writing
 
@@ -119,7 +119,7 @@ At every start, and on each `STUCK` retry, before the store accepts anything:
    - Any other valid record: a record that was durable has been damaged. The log is unrecoverable.
 
    In each segment but the head, the end found must equal the gap from in the next segment's first checkpoint, and the walk stops there. In the head, the bytes from E on are a **torn tail**: the append that was in flight when power failed. It was never synced, so never announced, and is discarded in the same epoch.
-4. **State.** Rebuild the index, held counts, oldest held ages and fingerprints from the packet records whose (slot, epoch) matches a provisioned channel. Running time is the larger of the newest checkpoint's and the newest packet's arrival time. Newest arrival index is the larger of the checkpoint's and the newest record's. Hour-boundary counters come from the newest checkpoint. The send counter resumes from H, the highest ceiling in any valid checkpoint of the channel's epoch (and, on microSD, in its keyed record): the next value sent is H + 1, after the start's raise to H + `SEND_RESERVE` is durable. Every value sent was at most a durable ceiling, and each ceiling is held twice, so H is at least every value already sent. Learned areas come from the arrival paths of packets that arrived within `AREA_TTL` of running time.
+4. **State.** Rebuild the index, held counts, oldest held ages and fingerprints from the packet records whose (slot, epoch) matches a provisioned channel. Running time is the larger of the newest checkpoint's and the newest packet's arrival time; at a start it resumes 15 minutes past that ([request freshness](wire-format.md#request-freshness)), and on a `STUCK` retry it carries on unchanged. Newest arrival index is the larger of the checkpoint's and the newest record's. The send counter resumes from H, the highest ceiling in any valid checkpoint of the channel's epoch (and, on microSD, in its keyed record): the next value sent is H + 1, after the start's raise to H + `SEND_RESERVE` is durable. Every value sent was at most a durable ceiling, and each ceiling is held twice, so H is at least every value already sent. Learned areas come from the arrival paths of packets that arrived within `AREA_TTL` of running time.
 
 **Unrecoverable.** A missing sequence between T and the head, a segment whose end does not match the recorded gap from, or a damaged durable record as in step 3 means records were lost by something other than eviction. The depot then creates a new log (new store ID, sequence above any found) and gives every channel a new epoch ([state machines](state-machines.md#store)). An empty device, or one written with another geometry, is a new log in the same way.
 
@@ -129,12 +129,12 @@ At every start, and on each `STUCK` retry, before the store accepts anything:
 
 ## Starting
 
-After recovery, the depot writes nothing until it first needs to append a packet or transmit with a send counter value. Then it writes a **resume checkpoint**, which is the first checkpoint of the start's raise, and syncs; the second follows it:
+After recovery, the depot writes nothing until it first needs to append a packet, transmit with a send counter value, or answer a request with anything but a code 1 status ([request freshness](wire-format.md#request-freshness)). Then it writes a **resume checkpoint**, which is the first checkpoint of the start's raise, and syncs; the second follows it:
 
 - In the head at E, the end of the head's valid records, if `blank` reports the `MAX_APPEND` bytes from E free (always so on a file, which may overwrite a torn tail). Otherwise at the first program-unit offset at or after `E + MAX_APPEND`, past anything a torn append can have touched. Its gap from is E.
 - In a new segment, only if the head cannot hold the resume checkpoint and one more append.
 
-So a start uses two checkpoints of log space (256 bytes on flash with one channel, two program units on microSD or the host), plus at most `MAX_APPEND` after a torn append on NOR, and nothing at all if it stores and sends nothing. A restart loop on a Heltec at one start a minute, each start sending an announcement, uses about 370 KB a day, the space of about 2,000 packets; one that crashes before transmitting uses none. `blank` cannot see weakly programmed NOR cells left by a torn write; a resume checkpoint written over them may fail its CRC later, which costs a new epoch but loses nothing.
+So a start uses two checkpoints of log space (64 bytes on flash with one channel, two program units on microSD or the host), plus at most `MAX_APPEND` after a torn append on NOR, and nothing at all if it stores and sends nothing. A restart loop on a Heltec at one start a minute, each start sending an announcement, uses about 90 KB a day, the space of about 500 packets; one that crashes before transmitting uses none. `blank` cannot see weakly programmed NOR cells left by a torn write; a resume checkpoint written over them may fail its CRC later, which costs a new epoch but loses nothing.
 
 Each transmitting start leaves up to `SEND_RESERVE` counter values unused, so in a restart loop the 16-bit batch ID ([wire format](wire-format.md#batch-link-kind-6)) comes round after about 256 starts rather than 65,536 sends. Batches live in RAM and a depot ignores needs for batches it does not hold, so a repeat costs at most a stale need answered with nothing. The bound is tested by the restart-loop test ([bench tests](#bench-tests)).
 
@@ -150,8 +150,7 @@ Each transmitting start leaves up to `SEND_RESERVE` counter values unused, so in
 | Arrival index | packet records; newest also in checkpoints | per packet |
 | Send counter | two checkpoints per raise, as a ceiling ahead of use; on microSD also the depot-channel keyed record | every `SEND_RESERVE` values and at each transmitting start |
 | Batch counter | none: the batch ID is the low 16 bits of the send counter, and batches live in RAM ([wire format](wire-format.md#batch-link-kind-6)) | |
-| 24 hour-boundary counters | checkpoint | every checkpoint |
-| Running time | checkpoint, and each packet's arrival time | every 10 minutes of running time |
+| Running time | checkpoint, and each packet's arrival time | every 10 minutes of running time, from the resume checkpoint on; a start resumes 15 minutes past it |
 | Learned areas | arrival paths in packet records; reply paths are RAM only | per packet |
 | Replay cache, reply-limit counts, announcer queue, push batches | RAM only | |
 
@@ -215,14 +214,14 @@ A depot keeps every packet until eviction needs its segment; there is no age lim
 
 | Board | Store | Blocks | `RESERVE` | Packets per block | Packets held when full | Index RAM |
 |---|---|---|---|---|---|---|
-| Heltec V3/V4 | 3 MB flash partition | 768 x 4 KB | 39 | 21 | about 15,000 | about 32 KB |
-| RAK4631 with RAK15001 | 2 MB NOR | 512 x 4 KB | 26 | 21 | about 10,000 | about 22 KB |
+| Heltec V3/V4 | 3 MB flash partition | 768 x 4 KB | 39 | 22 | about 16,000 | about 32 KB |
+| RAK4631 with RAK15001 | 2 MB NOR | 512 x 4 KB | 26 | 22 | about 10,500 | about 22 KB |
 | T3-S3, T-Beam Supreme | 16 MB file on microSD | 256 x 64 KB | 13 | 126 | about 30,000 | about 62 KB, in PSRAM |
 | Host | 256 MB file | 4096 x 64 KB | 205 | 14 | about 54,000 | under 1 MB |
 
 The microSD size is bounded by start-up time, since a start reads the whole store; both boards have PSRAM to spare for the index. A larger card store needs an index kept on the card, which version 1 does not have. The host's 4096-byte program unit holds one record per unit, so its file is larger than the packet count suggests; disk space is cheap there and the file can grow freely.
 
-**Wear.** Each block is erased once per pass through the log. On the Heltec a pass is about 15,000 packets, so NOR flash rated for 100,000 erase cycles lasts about 1.5 billion packets. Checkpoints add about 18 KB a day on flash; negligible.
+**Wear.** Each block is erased once per pass through the log. On the Heltec a pass is about 16,000 packets, so NOR flash rated for 100,000 erase cycles lasts about 1.6 billion packets. Checkpoints add about 5 KB a day on flash; negligible.
 
 ## Bench tests
 
