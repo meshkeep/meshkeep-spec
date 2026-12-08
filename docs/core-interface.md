@@ -101,11 +101,11 @@ The depot's packet log is the one exception: it is large and read at random for 
 
 ### Commands and events
 
-`command` takes, and `Output::Event` carries, `postcard` encodings of `Command` and `Event` enums defined in meshkeep-core (send a message, mark read; message state changed, message received, depot checked at, storage fault, and so on). Bytes rather than structs keep both the C ABI and the companion link stable: Meshkeep firmware passes them between its core and the app unchanged, and the app decodes them with the same crate. How they travel over the companion protocol is a firmware issue.
+`command` takes, and `Output::Event` carries, `postcard` encodings of `Command` and `Event` enums defined in meshkeep-core (send a message, mark read; message state changed, message received, depot checked at, storage fault, and so on). Bytes rather than structs keep both the C ABI and the companion link stable: Meshkeep firmware passes them between its core and the app unchanged, and the app decodes them with the same crate. How they travel over the companion protocol is in [companion protocol](companion-protocol.md).
 
 ### Mixed versions of app and radio
 
-A radio running the core advertises a capability bit set and the highest command encoding it reads, in its status and in the companion handshake. Each capability is a piece of work the radio does instead of the app (the outbox, member sync, depot catch-up, RaptorQ decoding, and so on).
+A radio running the core advertises a capability bit set and the highest command encoding it reads, in its status and in the companion handshake ([companion protocol, HELLO](companion-protocol.md#hello-0x01)). Each capability is a piece of work the radio does instead of the app (the outbox, member sync, depot catch-up, RaptorQ decoding, and so on).
 
 - **App newer than the radio.** For anything the radio does not advertise, the app takes the stock-companion path: it runs that part of the core itself on raw packets, exactly as with stock firmware. It encodes commands at the highest version the radio reads.
 - **App older than the radio.** It ignores capability bits it does not know. Whatever it does not hand to the radio it does itself, as with stock firmware.
@@ -213,7 +213,7 @@ int32_t  mk_status_read(const mk_core *c, mk_status *out);
 
 - **Receive.** MeshCore calls `logRxRaw` with every raw frame before parsing; the companion and repeater already override it. The fork adds a call to `mk_rx` at the top of those overrides, with SNR times four and RSSI, and does nothing else there: outputs are drained and flash written later in the main loop, outside the receive path ([firmware facts](firmware-facts.md#firmware-hooks)).
 - **Transmit.** In its loop, when MeshCore's outbound queue has nothing due, the fork takes one packet from `mk_poll_tx`, builds a MeshCore packet from the raw bytes and queues it with `sendPacket` and no delay. Waiting for an idle queue keeps the core's order and never fills MeshCore's packet pool. The MeshCore priority for each `tx_class` is set in the firmware issue.
-- **Time.** MeshCore's millisecond clock is 32 bits and wraps after 49.7 days; the fork extends it to 64 bits for `mono_ms`. `unix_s` is the radio's RTC if it has been set, else 0.
+- **Time.** MeshCore's millisecond clock is 32 bits and wraps after 49.7 days; the fork extends it to 64 bits for `mono_ms`. `unix_s` is the Meshkeep clock the app sets, else the radio's RTC if it has been set since boot, else 0 ([companion protocol, SET_CLOCK](companion-protocol.md#set_clock-0x03)).
 - **Randomness.** `random` reads the hardware TRNG directly: on nRF52 the RNG peripheral (through the SoftDevice) or the CC310; on ESP32-S3 `esp_fill_random`, which is true random only while RF or the bootloader entropy source is on, so the fork enables the latter before `mk_init`. Every key, nonce and ID the core makes comes from this hook. MeshCore's own mesh RNG is a seeded PRNG and is never used for them ([firmware facts](firmware-facts.md#firmware-hooks)).
 - **Records.** On the larger filesystem (on nRF52 the external flash or ExtraFS, never InternalFS, which is too small for the wear); `mk_restore` for each at boot before `mk_start`. One file per key unless the firmware issue finds that each file costs a whole flash block, in which case records go into one append-only file.
 - **Panic loop guard.** The fork counts boots that end in a panic before the core has run 10 minutes. After three in a row it moves the records aside, starts without them and shows a storage fault.
