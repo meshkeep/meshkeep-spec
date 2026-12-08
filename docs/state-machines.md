@@ -20,7 +20,6 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 | `RECONNECT_WAIT` | 2 min | member: wait after reconnect for an announcement before listing |
 | `CATCHUP_LORA` | 64 packets | member: most a late joiner pulls over LoRa without being asked |
 | `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
-| `AREA_TTL` | 6 h | depot: how long a reply or arrival path counts as an area with members |
 | `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped |
 | `REPLAY_CACHE` | 2 h, 512 tags | depot: tags of answered requests, each kept until its time stamp is 2 h old |
 | `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; dropped beyond 60 s ahead or 24 h old |
@@ -182,7 +181,7 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 | `RUNNING` | storage over 95%: the first eviction ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
-| `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix**; record the arrival path as an area |
+| `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix** with its arrival path |
 | any | trailer fails, or hash held | same | ignore |
 | any | running time reaches the time ceiling | same | raise it by `TIME_RESERVE`, durably, before using any later time; hold the clock until then |
 | any | start | same | running time resumes at the highest time ceiling plus `START_SKIP`: the restart point ([wire format](wire-format.md#request-freshness)) |
@@ -194,12 +193,12 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | State | Event | Action |
 |---|---|---|
 | `QUIET` | prefix queued | start `HOLD` -> `HOLDING` |
-| `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along each area path whose arrival brought a queued prefix, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
+| `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along the reverse of each queued prefix's arrival path, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
 | `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order, unless suppressed |
 
 **One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID (the 4 bytes compared as an unsigned little-endian uint32) skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new.
 
-**Areas with members.** Each arrival path and each reply path is remembered for `AREA_TTL`, on top of the provisioned area paths, which never expire. Area announcements go only to these.
+**Where announcements go.** Zero-hop, along provisioned area paths, and along the reversed arrival paths of the prefixes being announced; nothing else, and never flooded. Paths are not remembered beyond the queue: reply paths are not used for announcements. A member who missed a flood that arrived along another path learns of it from an idle announcement, an overheard one, or its own list after 30 minutes without an announcement.
 
 ### Requests
 

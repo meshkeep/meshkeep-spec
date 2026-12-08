@@ -98,7 +98,7 @@ Small state (outbox messages, member sync per depot, depot provisioning and epoc
 
 A record write that fails is answered `persist_done(now, false)`. The core offers the same record again after 1 s, 10 s and 60 s. If the fourth attempt fails it enters a storage fault: it emits a `StorageFault` event, sets the fault bit in its status and logs an error, and keeps retrying every 10 minutes; a success clears the fault. Until a record is durable nothing that depends on it is transmitted: a new message is not sent, a depot does not use a new store epoch before it is saved. Transmits that depend on no unsaved record carry on. The retry intervals are open parameters. Failed writes to the depot log follow the depot's [store](state-machines.md#store) machine (`STUCK`).
 
-The depot's packet log is the one exception: it is large and read at random for replays, so the core reaches it through the synchronous `Storage` trait instead. Only firmware and the host prototype run depots, and both have synchronous storage. It is a block device; the [depot store](depot-store.md) fixes its semantics, the record format, and the depot state kept in the log (counters, running time, learned areas) rather than in records.
+The depot's packet log is the one exception: it is large and read at random for replays, so the core reaches it through the synchronous `Storage` trait instead. Only firmware and the host prototype run depots, and both have synchronous storage. It is a block device; the [depot store](depot-store.md) fixes its semantics, the record format, and the depot state kept in the log (counters, running time) rather than in records.
 
 ### Commands and events
 
