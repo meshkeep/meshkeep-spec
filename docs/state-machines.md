@@ -22,7 +22,10 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 | `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
 | `AREA_TTL` | 6 h | depot: how long a reply or arrival path counts as an area with members |
 | `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped |
-| `REPLAY_CACHE` | 2 h, 512 tags | depot: request tags remembered |
+| `REPLAY_CACHE` | 2 h, 512 tags | depot: tags of answered requests, each kept until its time stamp is 2 h old |
+| `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; dropped beyond 60 s ahead or 24 h old |
+| `TIME_RESERVE` | 30 min | depot: step of a time ceiling raise |
+| `START_SKIP` | 2 min | depot: added to the highest time ceiling at each start |
 | `KEEP_MAX` | 30 days | outbox: longest a Stored message's copy is kept |
 
 ## 1. Outbox (sender, per message)
@@ -106,7 +109,7 @@ The member sync machine below feeds this one: lists and statuses carry the depot
 
 ## 2. Member sync (per member, per pinned depot)
 
-Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, list cursor, known paths with their age, "last checked at", and a faulty flag.
+Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, known paths with their age, "last checked at", and a faulty flag.
 
 ### States
 
@@ -127,6 +130,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
 | any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
+| any | announcement in the current confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
@@ -143,7 +147,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need at least as large is heard |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
-| any request state | status code 1 (stale) | same | refresh counter, resend once |
+| any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped with the status's depot time |
 | any request state | status code 2 (over limit) | `BACKOFF` | |
 | `BACKOFF` | 2 min doubling to 30 min, with jitter | previous | |
 
@@ -174,13 +178,14 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 | From | Event | To | Action |
 |---|---|---|---|
 | `UNPROVISIONED` | provisioned | `RUNNING(E)` | new random epoch E; counters and running time 0 |
-| any | store lost or unreadable at boot | `RUNNING(E')` | new random epoch; never reuse E |
+| any | store lost or unreadable at boot, including a lost head segment ([depot store](depot-store.md#losing-the-head)) | `RUNNING(E')` | new random epoch; never reuse E; counters restart |
 | `RUNNING` | storage over 95%: the first eviction ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
 | `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, hash not held | same | **append, flush to storage, then queue the prefix**; record the arrival path as an area |
 | any | trailer fails, or hash held | same | ignore |
-| any | every 10 minutes | same | persist running time |
+| any | running time reaches the time ceiling | same | raise it by `TIME_RESERVE`, durably, before using any later time; hold the clock until then |
+| any | start | same | running time resumes at the highest time ceiling plus `START_SKIP`: the restart point ([wire format](wire-format.md#request-freshness)) |
 
 Write, sync, then announce: a prefix is never announced before the packet is durable.
 
@@ -202,8 +207,12 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 |---|---|
 | request, MAC fails | ignore |
 | tag in the replay cache | ignore |
-| seen counter older than 24 h | ignore |
-| wrong epoch, or seen counter 2 to 24 h old | status code 1, from the stale allowance only (1 per path per 10 min, 6 per hour) |
+| wrong epoch, whatever its time stamp | not answered; status code 1, naming the current epoch, from the stale allowance only (1 per path per 10 min, 6 per hour) |
+| time stamp more than 60 s ahead | ignore |
+| time stamp other than 0 and over 24 h old | ignore |
+| at or after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
+| at or after the restart point, from 2 h old to 60 s ahead | cache the tag (not for a code 3 answer), then answer as below |
+| 0, 2 to 24 h old, or before the restart point | not answered; status code 1, from the stale allowance only |
 | over a reply limit | status code 2, at most once per path per 10 min |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |

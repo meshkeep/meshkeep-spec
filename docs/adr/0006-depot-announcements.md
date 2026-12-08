@@ -9,7 +9,7 @@ A blind depot cannot send a channel message, so it cannot reply inside the chann
 
 ## Decision
 
-Depots announce what they hold. An announcement carries the depot's store epoch and send counter, the 4-byte prefixes of recently stored packet hashes, how many packets it holds, the age of the oldest, its newest arrival index, a fingerprint of its set, and the path it was sent along so hearers can reach the depot. It is encrypted and carries an 8-byte MAC under the depot's link key ([ADR 0016](0016-keyed-admission.md)).
+Depots announce what they hold. An announcement carries the depot's store epoch, send counter and running time, the 4-byte prefixes of recently stored packet hashes, how many packets it holds, the age of the oldest, its newest arrival index, a fingerprint of its set, and the path it was sent along so hearers can reach the depot. It is encrypted and carries an 8-byte MAC under the depot's link key ([ADR 0016](0016-keyed-admission.md)).
 
 Members trust only depots pinned in the invite. An announcement from a pinned depot, in an epoch the member has confirmed and with a counter above the last it accepted, marks a message Stored, recorded against that depot and epoch. An announcement from an unfamiliar epoch is never acted on directly: it could be a recorded old one. The member confirms the epoch with a request under a fresh tag.
 
