@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
-  <title id="title">Meshkeep node tower</title>
-  <path fill="#143D40" d="M0 0h1024v1024H0z"/>
-  <path fill="#F5EBDD" d="M221 336h142v60h78v-60h142v60h78v-60h142v130l-49 69v246H591V652a79 79 0 0 0-158 0v129H270V535l-49-69z"/>
-  <path fill="#F0B971" d="M221 243h142v93H221zM441 243h142v93H441zM661 243h142v93H661z"/>
-</svg>
