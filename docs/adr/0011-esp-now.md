@@ -11,27 +11,30 @@ LoRa on the UK preset moves roughly one packet every two seconds. ESP-NOW moves 
 
 Use ESP-NOW for:
 
-1. **A depot beside a repeater**, sharing one LoRa radio through the existing bridge. Bridged mesh packets are heard packets, admitted as from LoRa.
-2. **Checkpoint sync.** A sweep vehicle's or marshal's ESP32 companion passing a checkpoint depot swaps everything outstanding in seconds.
-3. **Depot to depot** at the same site or event HQ.
-4. **Older history** for a member at a depot.
+1. **Checkpoint sync.** A sweep vehicle's or marshal's ESP32 companion passing a checkpoint depot swaps everything outstanding in seconds.
+2. **Depot to depot** at the same site or event HQ.
+3. **Older history** for a member at a depot.
 
-Uses 2 to 4 share one sync protocol ([wire format](../wire-format.md#10-esp-now-sync)):
+All three share one sync protocol ([wire format](../wire-format.md#10-esp-now-sync)):
 
+- **When it listens.** ESP-NOW needs the WiFi radio in station mode, not the access point. Depots listen whenever they are on, under a depot setting `espnow` (default on); that costs an estimated 100 mA, about 8 Wh a day, so a solar depot that must sync is sized for it, or has `espnow` turned off and syncs over LoRa only. Companions listen only when the member turns ESP-NOW on.
+- **Channel.** A depot-wide setting, default 1, set with the depot settings; the invite may carry it so companions learn it.
 - **Discovery.** Depots broadcast a beacon each second listing, per channel, the channel hash, depot ID and a keyed tag of the fingerprint. There is no pairing: a member already holds its pinned depots' keys, and depots of a channel share K_depot.
 - **Sessions.** A hello and reply exchange fresh nonces from both sides under a key derived from the per-depot link keys (member and depot) or from K_depot (two depots). Session keys come from both nonces, so no recorded session can be replayed; frames carry a direction and sequence. ESP-NOW's own encryption is not used. A depot never holds the channel secret.
 - **Reconciliation.** List by arrival index, exchange by full content hash, one stored packet per frame. Depots pull from each other with a cursor per peer, triggered when fingerprint tags differ. No RaptorQ.
-- **Members.** A companion checks and puts its outbox first, then pulls what is new since its cursor, then older history. It may pull anything the depot holds for the channel. A session's summary confirms the depot's epoch and its statuses count as check answers.
-- **Announcements.** A packet a depot obtains from another depot is never announced. A packet a member puts is a new arrival and is announced zero-hop.
+- **Retries.** A failed attempt is retried after 10 s, doubling, at most once a sync gap; a completed one waits the full gap.
+- **Members.** A companion checks and puts its outbox first, then pulls what is new since its cursor, then older history. It may pull anything the depot holds for the channel. A session's summary confirms the depot's epoch and its statuses count as check answers. A put is the resend: it reuses the newest attempt value and does not count towards the LoRa resend limit.
+- **Announcements.** A packet a depot obtains from another depot is never announced, and keeps its age from the peer. A packet a member puts is a new arrival and is announced zero-hop.
 
-Out of version 1: ESP-NOW long-range mode, frames over 250 bytes (ESP-NOW v2 needs a newer ESP-IDF), channel scanning, member-to-member sync, and anything on nRF52 boards or phones.
+Out of version 1: upstream's stock ESP-NOW bridge (a depot beside a bridging repeater uses another channel, and Meshkeep never uses the bridge secret), ESP-NOW long-range mode, frames over 250 bytes (ESP-NOW v2 needs a newer ESP-IDF), channel scanning, member-to-member sync, and anything on nRF52 boards or phones.
 
-The bridge's XOR separation is not security. Meshkeep packets are already encrypted end to end, and sync frames are authenticated and encrypted with Meshkeep keys.
+Sync frames are authenticated and encrypted with Meshkeep keys; packets are already encrypted end to end.
 
 ## Consequences
 
 - nRF52 companions (RAK, Seeed trackers) and stock companions cannot take part; they sync over LoRa.
-- ESP-NOW and WiFi share the radio's channel. A radio that joins a WiFi network moves to that network's channel, so at an HQ where depots join one, companions must be set to match. The default is channel 1, the stock bridge's default.
+- ESP-NOW and WiFi share the radio's channel. A depot that joins a WiFi network moves to that network's channel, so its channel setting, and the invite, must match it.
+- Listening all the time costs a depot power; solar depots are sized for it or run without ESP-NOW.
 - Fingerprints of depots that evict at different times never match, so same-site depots sync every minute; cursors keep that to a few frames.
-- Beacons show, to anyone in range, which depot IDs and channel hashes are present and when a set changes. Both are already visible on LoRa.
-- Throughput, range beside a LoRa radio, and coexistence with a busy WiFi channel are bench test 9.
+- Beacons show, to anyone in range, which depot IDs and channel hashes are present, as LoRa already does, and when a depot's set changes, which on LoRa shows only as arrivals.
+- Throughput, range beside a LoRa radio, coexistence with busy WiFi and BLE, and current draw are bench test 9.

@@ -74,6 +74,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch, attempt) |
 | `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend, at most `CHECK_MAX` |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
+| `SENT`, `CHECKING`, `WAITING`, `HELD` | ESP-NOW session with pinned D ([wire format](wire-format.md#member-to-depot)) | same, or `STORED` when every piece is held | check, then put each piece D lacks, using the newest attempt value already sent; a held bit records (D, epoch, attempt). The put is the resend: no new attempt value, not counted towards the two resends, and a not-held answer sends nothing on LoRa. Code 3 marks D faulty as below |
 | `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
 | `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again; report it to member sync, which keeps the one record of confirmed epochs |
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
@@ -112,7 +113,7 @@ The member sync machine below feeds this one: lists and statuses carry the depot
 
 ## 2. Member sync (per member, per pinned depot)
 
-Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, known paths with their age, "last checked at", and a faulty flag.
+Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, history floor (the lowest arrival index listed in the confirmed epoch, for older history over [ESP-NOW](wire-format.md#member-to-depot); reset with the cursor), known paths with their age, "last checked at", and a faulty flag.
 
 ### States
 
@@ -131,9 +132,9 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | From | Event | To | Action |
 |---|---|---|---|
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
-| any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
+| any | MACed list or status, answering this member's tag, or an ESP-NOW summary, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| any | announcement in the current confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
+| any | announcement in the current confirmed epoch whose MAC verifies, a status answering this member's tag, or an ESP-NOW summary | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |

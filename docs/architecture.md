@@ -36,7 +36,7 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 - **Companions** run stock firmware, with the outbox and sync in the app while it is connected, or the Meshkeep build, which runs both on the radio.
 - **Depots** are ESP32-S3 or nRF52 LoRa boards that store channel ciphertext they cannot read and hand it back ([ADR 0008](adr/0008-depot-hardware.md)). A depot can also be a repeater.
 - **The app** is a fork of MeshCore Open (below).
-- **ESP-NOW** links an ESP32 companion or depot to a depot within tens of metres, for bulk sync: depots beacon, a session authenticated with the channel's depot keys lists by arrival index and exchanges by content hash, and a companion stores its outbox first ([ADR 0011](adr/0011-esp-now.md), [wire format](wire-format.md#10-esp-now-sync)).
+- **ESP-NOW** links an ESP32 companion or depot to a depot within tens of metres, for bulk sync: depots beacon, a session authenticated with the channel's depot keys lists by arrival index and exchanges by content hash, and a companion stores its outbox first. Depots listen whenever on, unless the organiser turns it off; companions only when the member turns it on ([ADR 0011](adr/0011-esp-now.md), [wire format](wire-format.md#10-esp-now-sync)).
 
 ## Trust and provisioning
 

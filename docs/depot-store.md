@@ -58,7 +58,7 @@ Binding the CRC to the store ID and sequence means data left from an earlier use
 | 3 | 1 | channel slot | assigned at provisioning ([below](#what-persists-and-where)) |
 | 4 | 2 | store epoch | the channel's epoch when stored |
 | 6 | 4 | arrival index | per channel and epoch, from 1 ([wire format](wire-format.md#depot-identity-and-the-store-epoch)) |
-| 10 | 4 | running time at arrival | seconds |
+| 10 | 4 | running time at arrival | seconds; for a packet from depot sync, now minus the peer's age for it, at least 0 ([ESP-NOW sync](wire-format.md#depot-to-depot)) |
 | 14 | 8 | content hash | `SHA-256(0x06 \|\| payload)[0..8]` over the payload as stored ([wire format](wire-format.md#4-packet-identity)) |
 | 22 | 1 | arrival path_len | MeshCore encoding; 0x00 for zero-hop or a packet from ESP-NOW (depot sync or a member's put) |
 | 23 | P | arrival path | |
