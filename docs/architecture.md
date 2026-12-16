@@ -81,7 +81,7 @@ On every reconnect a member checks each pinned depot before showing the channel 
 - Announce with a store epoch, send counter and running time instead of a clock, the age of the oldest packet held, and a fingerprint of the set. Among depots of one channel in one area, the lowest ID announces.
 - Answer list, get, check, need and push requests, within reply limits and a replay cache that bound abuse; requests are stamped with the depot's running time, so a recorded one goes stale whatever the depot sends.
 - Sync with other depots over ESP-NOW when close; packets taken from another depot are not announced. LoRa reconciliation is deferred.
-- ESP32 depots serve a status and provisioning page over local WiFi, switched on for a while after boot, a button press or a CLI command ([web interface](web-interface.md)); nRF52 depots have no WiFi.
+- ESP32 depots serve a status and provisioning page on their own WiFi access point, switched on for a while after boot, a button press or a CLI command ([web interface](web-interface.md)); nRF52 depots have no WiFi.
 
 ## Keeping traffic local
 
