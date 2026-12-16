@@ -115,7 +115,7 @@ A radio running the core advertises a capability bit set and the highest command
 
 ## Firmware: the C ABI
 
-`meshkeep-ffi` builds a `staticlib` for `thumbv7em-none-eabihf` (nRF52840, stable Rust) and `xtensa-esp32s3-none-elf` (ESP32-S3, Espressif toolchain, `-Zbuild-std=core,alloc`), release profile `opt-level = "s"`, fat LTO, `codegen-units = 1`, `panic = "abort"`. cbindgen generates `include/meshkeep.h`; the header is committed and CI fails if regenerating it changes it. The firmware fork pins a meshkeep-core tag and a PlatformIO pre-build script runs cargo for the environment's target and links the archive. Exactly one Rust static library goes into a firmware image.
+`meshkeep-ffi` builds a `staticlib` for `thumbv7em-none-eabihf` (nRF52840, stable Rust) and `xtensa-esp32s3-none-elf` (ESP32-S3, Espressif toolchain, `-Zbuild-std=core,alloc`), the `firmware` cargo profile (inherits `release`; `opt-level = "s"`, fat LTO, `codegen-units = 1`, `panic = "abort"`, so the host crates keep their own release settings). cbindgen generates `include/meshkeep.h`; the header is committed and CI fails if regenerating it changes it. The firmware fork pins a meshkeep-core tag and a PlatformIO pre-build script runs cargo for the environment's target and links the archive. Exactly one Rust static library goes into a firmware image.
 
 ### Header sketch
 
@@ -223,6 +223,22 @@ int32_t  mk_depot_channel_read(const mk_core *c, uint8_t index, mk_depot_channel
 ```
 
 `mk_rx` returns `MK_RX_IGNORED` or `MK_RX_TAKEN`. `mk_poll_output` with `MK_OUT_EVENT` leaves `key` untouched.
+
+### As built
+
+The first `meshkeep-ffi` (ABI 0.1, meshkeep-core#40) differs from the sketch in these accepted ways. The generated `include/meshkeep.h` is the authority for names and types.
+
+- **Node in the ffi crate.** meshkeep-core has a member facade and one depot per channel but no `Node`, so `meshkeep-ffi` composes them. Rules it applies across roles: one persist in flight for the whole node; outputs before transmits; records restored before the invite or depot channel they belong to wait for it, and may also arrive after `mk_configure` and before `mk_start`. **Transmit order** across roles: every depot packet (by class, status first) goes before any member packet. This is a gap in [transmit order](state-machines.md#transmit-order), which does not place a member's own packets; a depot that is also a companion makes the user's messages wait behind replays. Follow-up: the facade moves into core.
+- **`mk_platform`** gains `own_prefix[4]` at the end: the first four bytes of the radio's public key, which name the member's messages. `random`, `alloc`, `free` and `panic` are required; `panic` must reset or abort. `log` and `panic` take `const char *`. Only the first `size` bytes of the struct are read.
+- **Added.** `mk_last_tx_handle` returns the handle of the outbox packet `mk_poll_tx` last returned, which the firmware reports on air with the transmitted command; transmit class `MK_TX_MEMBER` (4) for the member's own packets; capability bits `MK_CAP_OUTBOX`, `MK_CAP_MEMBER_SYNC` and `MK_CAP_DEPOT`.
+- **Records.** Classes 1 to 3 are the member's (stream, outbox message, member sync). Class 4 is a depot channel's epoch record, with the channel hash as the first id byte.
+- **Commands and events.** meshkeep-core has no `postcard` `Command` and `Event` yet, so the ABI carries a hand-written encoding whose first byte is `0x81` (`MK_FORMAT`). The core's postcard encodings use format versions 1 to 0x7f, so the two cannot be confused; any other first byte is refused with `MK_ERR_VERSION`. Layouts are in the header. Both move to postcard under a new format version when the core defines them.
+- **Depot log in RAM.** There is no flash `Store` yet ([#70](https://github.com/meshkeep/meshkeep-spec/issues/70)); the depot uses an in-memory log sized from the `mk_storage_ops` geometry and clamped to a quarter of `heap_budget`, so a depot loses its packets at each reboot and draws a new epoch. The storage callbacks are not called.
+- **Memory.** The core allocates in `on_rx`, `tick` and the other hot calls, so the node is allocated through the platform `alloc` within `heap_budget`, not held in `.bss`, and the allocation-free test of the [memory model](#memory-model) does not exist yet. An allocation past the budget panics and calls the platform `panic`. Follow-up issues cover bounded capacities for the nRF52840.
+- **Errors.** `Full` and `Storage` are not yet in the core's `Error`; the ffi crate returns `MK_ERR_FULL` and `MK_ERR_STORAGE` itself and maps any other core error to `MK_ERR_INPUT`. On `MK_ERR_BUFFER`, `*len` is the size needed. A call made from inside a platform callback returns `MK_ERR_STATE`.
+- **`mk_start` and newer records.** The core's member refuses to start when a restored record is newer, and `mk_start` then fails for the whole node, depot included: firmware must handle `MK_ERR_VERSION` from `mk_start`.
+- **Not implemented in ABI 0.1:** `mk_depot_channel` and `mk_depot_channel_read` from the sketch.
+- **No RaptorQ** in the first build, as the table below says for the radio until ADR 0019's conditions are met.
 
 ### How the fork uses it
 
