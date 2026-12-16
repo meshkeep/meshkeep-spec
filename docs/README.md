@@ -9,7 +9,7 @@ Read in this order, and stop when you have what you need.
 3. [State machines](state-machines.md): outbox, member sync and depot behaviour, with timers.
 4. [Wire format](wire-format.md): every byte on air, keys, provisioning and the invite.
 5. [Firmware facts](firmware-facts.md): upstream MeshCore behaviour the design relies on, with source links.
-6. [Core interface](core-interface.md): how firmware, app and browser call the Rust core. [Depot store](depot-store.md): the depot's log format, recovery and eviction. [Companion protocol](companion-protocol.md): how the app drives a radio running Meshkeep firmware. [Web interface](web-interface.md): the page ESP32 radios serve over local WiFi.
+6. [Core interface](core-interface.md): how firmware, app and browser call the Rust core. [Depot store](depot-store.md): the depot's log format, recovery and eviction. [Companion protocol](companion-protocol.md): how the app drives a radio running Meshkeep firmware. [Web interface](web-interface.md): the page ESP32 radios serve over local WiFi. [Web console](web-console.md): the organiser's events, plans and health dashboard in the app and its web build.
 7. [Open questions](open-questions.md): bench tests and open questions. [Bench](bench.md) has the bench setup.
 8. [Airtime](airtime.md): what an event costs on air, for planning.
 9. [Roadmap](roadmap.md): what version 1 leaves out.

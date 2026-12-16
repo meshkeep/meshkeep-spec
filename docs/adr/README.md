@@ -40,3 +40,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0032 | [Packets are named by content, without the outer MAC](0032-content-hash.md) | Proposed | Yes |
 | 0033 | [Depots are provisioned through the companion sub-protocol, behind a password](0033-depot-provisioning.md) | Proposed | Yes |
 | 0034 | [The radio's web page is a small page on the WASM core, over one WebSocket](0034-web-interface.md) | Proposed | Yes |
+| 0035 | [The organiser console is a section of the app, and its web build is hosted as a static site](0035-organiser-console.md) | Proposed | Yes |
