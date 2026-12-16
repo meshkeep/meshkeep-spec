@@ -2,13 +2,13 @@
 
 # Meshkeep
 
-Website: https://meshkeep.github.io
+Meshkeep adds guaranteed delivery to MeshCore private channels for event organisers. Guides for organisers and members: https://meshkeep.github.io/guides/. Design: https://github.com/meshkeep/meshkeep-spec.
 
-Messages that arrive. Meshkeep adds guaranteed delivery to MeshCore private channels, running over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
+This repo holds the design; code is in the repos below. Website: https://meshkeep.github.io.
+
+Messages that arrive. Meshkeep runs over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
 
 It is for event organisers: a RAYNET group or similar marshalling a walk or run, with net control, checkpoint marshals and sweep vehicles, typically 5 to 20 stations on kit and channels the organiser provisions. Walkers and runners are not members.
-
-This repository holds the architecture and the decisions behind it. There is no code here yet.
 
 ## What it promises
 
@@ -17,7 +17,7 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - It is either still in the sender's outbox, or a depot has confirmed it holds it, and the sender keeps a copy in case that depot is lost.
 - Every member checks with the depots when it reconnects, can tell when it has missed a message, and can fetch it.
 - Nothing is dropped as a duplicate unless it is one, and each sender's messages appear in order.
-- Each message is flooded once. Everything else goes along known paths, as a courtesy to the shared network. At 50 full messages an hour an event uses about 6% of its busiest repeater's hour ([airtime](docs/airtime.md)).
+- Each message is flooded once. Everything else goes along known paths, as a courtesy to the shared network.
 
 ## How it fits together
 
@@ -34,10 +34,11 @@ Start at [docs/README.md](docs/README.md).
 | Repository | Role | State |
 |---|---|---|
 | meshkeep-spec | Architecture, decisions, wire format | This repo |
+| [meshkeep-core](https://github.com/meshkeep/meshkeep-core) | Protocol library and host depot (`mkhost`) | In progress |
+| [meshkeep-app](https://github.com/meshkeep/meshkeep-app) | Phone and desktop app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | In progress, test builds coming |
+| [meshkeep-firmware](https://github.com/meshkeep/meshkeep-firmware) | Companion and depot firmware: a fork of MeshCore | In progress, no build released |
 | [meshkeep-proxy](https://github.com/meshkeep/meshkeep-proxy) | Always-on storing proxy and web client for a companion | Released |
-| meshkeep-depot | Depot firmware | Planned |
-| meshkeep-firmware | Companion and repeater firmware, tracking upstream | Planned |
-| meshkeep-app | Phone, desktop and web app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | Planned |
+| [meshkeep.github.io](https://github.com/meshkeep/meshkeep.github.io) | Website and guides | Live |
 
 ## Status
 
