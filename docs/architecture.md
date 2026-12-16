@@ -36,7 +36,7 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 - **Companions** run stock firmware, with the outbox and sync in the app while it is connected, or the Meshkeep build, which runs both on the radio.
 - **Depots** are ESP32-S3 or nRF52 LoRa boards that store channel ciphertext they cannot read and hand it back ([ADR 0008](adr/0008-depot-hardware.md)). A depot can also be a repeater.
 - **The app** is a fork of MeshCore Open (below).
-- **ESP-NOW** links an ESP32 companion or depot to a depot within tens of metres, for bulk sync ([ADR 0011](adr/0011-esp-now.md)).
+- **ESP-NOW** links an ESP32 companion or depot to a depot within tens of metres, for bulk sync: depots beacon, a session authenticated with the channel's depot keys lists by arrival index and exchanges by content hash, and a companion stores its outbox first. Depots listen whenever on, unless the organiser turns it off; companions only when the member turns it on ([ADR 0011](adr/0011-esp-now.md), [wire format](wire-format.md#10-esp-now-sync)).
 
 ## Trust and provisioning
 
@@ -80,7 +80,7 @@ On every reconnect a member checks each pinned depot before showing the channel 
 - Store each admitted packet once, by hash, in an append-only log shared by all channels, evicting oldest first ([depot store](depot-store.md)). Write, sync, then announce.
 - Announce with a store epoch, send counter and running time instead of a clock, the age of the oldest packet held, and a fingerprint of the set. Among depots of one channel in one area, the lowest ID announces.
 - Answer list, get, check, need and push requests, within reply limits and a replay cache that bound abuse; requests are stamped with the depot's running time, so a recorded one goes stale whatever the depot sends.
-- Sync with other depots over ESP-NOW when close. LoRa reconciliation is deferred.
+- Sync with other depots over ESP-NOW when close; packets taken from another depot are not announced. LoRa reconciliation is deferred.
 - ESP32 depots serve a web interface over local WiFi; nRF52 depots have no WiFi.
 
 ## Keeping traffic local

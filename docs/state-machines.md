@@ -74,6 +74,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch, attempt) |
 | `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend, at most `CHECK_MAX` |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
+| `SENT`, `CHECKING`, `WAITING`, `HELD` | ESP-NOW session with pinned D ([wire format](wire-format.md#member-to-depot)) | same, or `STORED` when every piece is held | check, then put each piece D lacks, using the newest attempt value already sent; a held bit records (D, epoch, attempt). The put is the resend: no new attempt value, not counted towards the two resends, and a not-held answer sends nothing on LoRa. Code 3 marks D faulty as below |
 | `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
 | `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again; report it to member sync, which keeps the one record of confirmed epochs |
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
@@ -112,7 +113,7 @@ The member sync machine below feeds this one: lists and statuses carry the depot
 
 ## 2. Member sync (per member, per pinned depot)
 
-Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, known paths with their age, "last checked at", and a faulty flag.
+Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (current and all earlier), last accepted send counter, the largest depot time learned ([wire format](wire-format.md#request-freshness)), list cursor, history floor (the lowest arrival index listed in the confirmed epoch, for older history over [ESP-NOW](wire-format.md#member-to-depot); reset with the cursor), known paths with their age, "last checked at", and a faulty flag.
 
 ### States
 
@@ -131,9 +132,9 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | From | Event | To | Action |
 |---|---|---|---|
 | any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
-| any | MACed list or status, answering this member's tag, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
+| any | MACed list or status, answering this member's tag, or an ESP-NOW summary, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| any | announcement in the current confirmed epoch whose MAC verifies, or a status answering this member's tag | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
+| any | announcement in the current confirmed epoch whose MAC verifies, a status answering this member's tag, or an ESP-NOW summary | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
@@ -142,7 +143,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `IDLE` | announcement lists a prefix the member lacks and cannot explain as an attempt of a piece it holds | `FETCHING` | after `FETCH_BACKOFF` |
 | `IDLE` | sequence gap within 32 in a stream | `LISTING` | |
 | `IDLE` | 30 min connected with no announcement from D | `LISTING` | |
-| `LISTING` | cursor is 0 (late joiner, storage cleared, or a new epoch) | `LISTING` | list only the newest `CATCHUP_LORA`: from `max(first index, newest index - 63)`, with `since` rounded down to 16 as the wire requires, fetching only entries in that window not already held; a lost page is asked for again from where the catch-up left off, never widening the window; older history only when the user asks, or over ESP-NOW at a depot |
+| `LISTING` | cursor is 0 (late joiner, storage cleared, or a new epoch) | `LISTING` | list only the newest `CATCHUP_LORA`: from `max(first index, newest index - 63)`, with `since` rounded down to 16 as the wire requires, fetching only entries in that window not already held; a lost page is asked for again from where the catch-up left off, never widening the window; older history only when the user asks, or over [ESP-NOW](wire-format.md#member-to-depot) at a depot |
 | `LISTING` | cursor is 0 and the newest index is unknown (epoch confirmed from a code 1 status) | `IDLE` | wait at most 30 minutes for an announcement in the epoch, then catch up as a late joiner; not shown as checked |
 | `IDLE` | 30 minutes waiting for that announcement with none heard | `LISTING` | scan by lists from the epoch's first index (statuses carry no newest index); fetch only the newest `CATCHUP_LORA` of what it lacks, by the highest index listed, with normal backoff and caps; a lost page resumes from the cursor |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
@@ -206,7 +207,7 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along the reverse of each queued prefix's arrival path, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
 | `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order (no peer suppression in v1, ADR 0032) |
 
-**One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID (the 4 bytes compared as an unsigned little-endian uint32) skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new.
+**One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID (the 4 bytes compared as an unsigned little-endian uint32) skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new; one a member puts over ESP-NOW is, with an empty arrival path, so it is announced zero-hop ([ESP-NOW sync](wire-format.md#10-esp-now-sync)).
 
 **Where announcements go.** Zero-hop, along provisioned area paths, and along the reversed arrival paths of the prefixes being announced; nothing else, and never flooded. Paths are not remembered beyond the queue: reply paths are not used for announcements. A member who missed a flood that arrived along another path learns of it from an idle announcement, an overheard one, or its own list after 30 minutes without an announcement.
 

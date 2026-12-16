@@ -1,6 +1,6 @@
 # Wire format
 
-Byte-level layout of everything Meshkeep version 1 puts on air, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
+Byte-level layout of everything Meshkeep version 1 puts on air and on ESP-NOW, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
 
 Every value chosen here is **Proposed** until the wire format is frozen with test vectors. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
 
@@ -262,7 +262,7 @@ A prefix match from a depot's announcement is wrong only if another admitted pac
 
 ## 5. Link packets: depot traffic on RAW_CUSTOM
 
-Everything between members and depots is `RAW_CUSTOM` (payload type 0x0F) along a path or zero-hop. Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path. Every radio that hears any hop logs it (`PUSH_CODE_LOG_RX_DATA`, before filtering), so a connected app also hears link packets passing through its area.
+Everything between members and depots on LoRa is `RAW_CUSTOM` (payload type 0x0F) along a path or zero-hop. Repeaters forward these hop by hop and never flood them; the final hop transmits with an empty path. Every radio that hears any hop logs it (`PUSH_CODE_LOG_RX_DATA`, before filtering), so a connected app also hears link packets passing through its area.
 
 | Route | Header | `path_len` | Raw packet |
 |---|---|---|---|
@@ -472,7 +472,7 @@ Source symbols go as push symbols, not replays, because only a push symbol carri
 - One `data_type` for all versions.
 - Bytes 0-15 of the inner record keep their layout in every version, and the sequence counts records of every version, so a member running an older version sees a placeholder, never a silent gap.
 - Inner key labels carry the version; a new inner version derives new inner keys. Depot and link key labels carry none, so depots need no re-provisioning for a new inner version.
-- A receiver ignores link kinds, ops and versions it does not know; a depot stores every inner version, because it checks only the trailer and never looks inside.
+- A receiver ignores link kinds, ESP-NOW frame kinds, ops and versions it does not know; a depot stores every inner version, because it checks only the trailer and never looks inside.
 - Sizes (D 125, T 90, at most 4 source symbols, at most 32 per batch) belong to version 1.
 
 ## 8. Depot provisioning
@@ -608,7 +608,7 @@ Depot-wide settings, persisted by the firmware beside the password and kept acro
 | ESP-NOW | 0 off, 1 on | 1 on |
 | ESP-NOW channel | 1 to 13 | 1 |
 
-What they do is in [ESP-NOW sync](https://github.com/meshkeep/meshkeep-spec/issues/21). A depot without ESP-NOW (nRF52) reports both as 0.
+What they do is in [ESP-NOW sync](#10-esp-now-sync). A depot without ESP-NOW (nRF52) reports both as 0.
 
 **DEPOT_SETTINGS (0x0D).** Request body: ESP-NOW (1), ESP-NOW channel (1). Settings are only appended; a shorter body leaves later settings unchanged, and a body with none is `BAD_FRAME`. Response `OK` once persisted, and the settings take effect at once; `BAD_FRAME` for a value out of range, or for any body on a depot without ESP-NOW. They are read back in `DEPOT_INFO`.
 
@@ -670,8 +670,9 @@ The invite is how an organiser puts a station inside an event channel. **Anyone 
 | r | region name | hashtag region for scoped floods; rules below |
 | 1 | name length | at most 32 |
 | n | event name | UTF-8 |
+| 0 or 1 | ESP-NOW channel | optional, 1 to 13; absent means 1 |
 
-Two depots, a 12-character region and a 24-character name make 74 bytes.
+Two depots, a 12-character region and a 24-character name make 74 bytes. The ESP-NOW channel is the last byte, present only when the event's depots use a channel other than 1; readers take its presence from the length. A reissued invite, including the one the depot web page shows after provisioning, keeps it. An invite update never carries it, so changing the channel means a new invite version scanned again.
 
 **Region names.** `#` followed by 1 to 29 characters from `a-z`, `0-9` and `-`, so at most 30 in all. Repeaters refuse most punctuation, cut longer names silently (which changes the key), and the key is case-sensitive ([firmware facts](firmware-facts.md#regions-flood-scopes)). The app generates the name when it creates an invite, from the event name in lower case with other characters dropped and a short random suffix, for example `#reading-half-k3f9`, and refuses any name outside these rules.
 
@@ -698,6 +699,164 @@ Carries a new invite version on air, without the secret.
 | 4d | depot IDs |
 
 Members apply it if the version is higher than theirs and show who sent it. Any member can send one; version 1 trusts members, as the organiser chose them.
+
+## 10. ESP-NOW sync
+
+Bulk sync between radios a few tens of metres apart, over ESP-NOW instead of LoRa ([ADR 0011](adr/0011-esp-now.md)). It serves three cases: depot to depot at one site or event HQ, a member's ESP32 companion passing a depot (checkpoint sync), and older history for a member at a depot. Only ESP32 radios with Meshkeep firmware take part: depots and Meshkeep companions. nRF52 boards, stock companions and phones do not; they sync over LoRa.
+
+Upstream's stock ESP-NOW bridge is out of scope for version 1. Meshkeep never uses the bridge secret and does not parse bridge frames, which start `C0 3E` ([firmware facts](firmware-facts.md#esp-now)); Meshkeep frames start 0x6B, and a radio drops any frame it cannot parse and authenticate. A depot beside a bridging repeater uses a different channel from the bridge.
+
+### Radio
+
+| Fact | Value |
+|---|---|
+| ESP-IDF in the meshcore-dev ESP32 build | v4.4.7 |
+| Data per ESP-NOW frame | at most 250 bytes |
+| Peer table | 20 peers |
+| Default rate | 1 Mbps |
+| Unicast | MAC-layer acknowledgement and retry; the application still acknowledges, since delivery to the application is not guaranteed |
+| Channel | ESP-NOW uses the channel the radio's WiFi is on; peers on another channel are not heard |
+
+Sources in [firmware facts](firmware-facts.md#esp-now).
+
+- **Frames.** Every Meshkeep frame fits 250 bytes. ESP-NOW's own encryption is not used: frames are authenticated and encrypted here, as link packets are, and no peer is added with a key.
+- **Channel.** ESP-NOW runs on the radio's current WiFi channel. A depot's channel is a depot-wide setting, `ESPNOW_CHANNEL` (**Proposed** default 1), set with `DEPOT_SETTINGS` ([depot settings](#depot-settings)). Companions learn it from the invite ([section 9](#bytes)), else use 1. A radio whose WiFi is a station on an access point is on that access point's channel, so a depot that joins a WiFi network needs its channel set to that network's; its own access point, when on, uses the same channel.
+- **Peers.** Broadcast for beacons; unicast for sessions, with a peer entry added at the hello and removed when the session ends. A depot holds at most `ESPNOW_SESSIONS` (**Proposed** 4) sessions at once, which keeps it well inside the peer table.
+- **When it listens.** ESP-NOW needs the WiFi radio in station mode, not an access point or an association. On ESP32 depots it runs whenever the depot is on, under the ESP-NOW [depot setting](#depot-settings) (`espnow`, on or off, default on), whatever the access point is doing. On companions it is off unless the member turns it on.
+- **Power.** Listening keeps the WiFi receiver on all the time, an estimated 100 mA more than a LoRa-only depot, about 8 Wh a day at 3.3 V. A solar depot that must sync needs panel and battery sized for that; otherwise the organiser turns `espnow` off for it and it syncs over LoRa only. Bench test 9 measures the current. A companion with ESP-NOW on pays the same while it is on.
+
+### Keys
+
+```
+B_link(D) = HMAC-SHA256(K_lmac(D), "meshkeep espnow link")   ; member and depot D
+B_depot   = HMAC-SHA256(K_depot,   "meshkeep espnow depot")  ; members and every depot of the channel
+S         = HKDF-Expand(B, "meshkeep espnow session" || Ni || Nr, 48)
+K_se      = S[0..16]                                         ; session body, AES-128-CTR
+K_sm      = S[16..48]                                        ; session MAC
+```
+
+A depot derives both from what provisioning gives it ([section 8](#8-depot-provisioning)); nothing new is provisioned. A member derives them from K. A session between a member and depot D uses B_link(D), so only D (or a member) can answer as D, exactly as on LoRa. A session between two depots uses B_depot, the only key two depots of a channel share. The labels keep these keys apart from other uses of K_lmac(D) and K_depot: link MAC inputs start with 0x6B, and trailer inputs are `1 + 16m` bytes long, which neither label is.
+
+### Frames
+
+| Offset | Bytes | Field |
+|---|---|---|
+| 0 | 1 | magic 0x6B |
+| 1 | 1 | version (bits 7-4, 1) and frame kind (bits 3-0) |
+| 2 | | by kind |
+
+| Kind | Name | Sent by |
+|---|---|---|
+| 1 | beacon | depot, broadcast |
+| 2 | hello | member or depot opening a session |
+| 3 | hello reply | depot |
+| 4 | session frame | both; the body names an op |
+
+ESP-NOW frame kinds are their own namespace: link packets never go on ESP-NOW and these frames never go on LoRa.
+
+**Beacon (kind 1).** Sent every `BEACON_INTERVAL` (**Proposed** 1 s) while ESP-NOW is on. Not authenticated: it only invites a hello.
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 1 | c | channels served |
+| 9c | entries | per channel: channel hash (1), depot ID (4), set tag (4) |
+
+Size `3 + 9c`. The set tag is `HMAC-SHA256(B_depot, fingerprint)[0..4]`, with the fingerprint as in announcements, so two depots holding the same set show the same tag and an outsider learns only when a set changes. Channel hashes and depot IDs are already in clear on LoRa.
+
+**Hello (kind 2).**
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 4 | depot ID | the responder |
+| 1 | role | 0 member, 1 depot |
+| 4 | initiator ID | the initiating depot's ID; zero from a member |
+| 8 | Ni | random |
+| 8 | MAC | HMAC-SHA256(B, bytes[0..19])[0..8] |
+
+Size 27. B is B_link(responder) for a member, B_depot for a depot. A depot serving several channels tries each channel's key; the MAC tells which.
+
+**Hello reply (kind 3).**
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 4 | session ID | random, unique among the responder's open sessions |
+| 8 | Nr | random |
+| 8 | MAC | HMAC-SHA256(B, Ni \|\| bytes[0..14])[0..8] |
+
+Size 22. The initiator accepts it only if the MAC verifies with its own Ni. Both sides then derive K_se and K_sm. With no reply after `ESPNOW_WAIT` the initiator sends a new hello with a new Ni, at most 3 hellos per attempt. A depot with `ESPNOW_SESSIONS` in use ignores hellos.
+
+**Session frame (kind 4).**
+
+| Offset | Bytes | Field | Notes |
+|---|---|---|---|
+| 2 | 4 | session ID | |
+| 6 | 1 | direction | 0 initiator to responder, 1 back |
+| 7 | 4 | seq | per direction, from 1 |
+| 11 | b | body | AES-128-CTR under K_se |
+| 11+b | 8 | MAC | HMAC-SHA256(K_sm, bytes before it)[0..8] |
+
+Overhead 19 bytes, so a body is at most 231. Counter block: `session ID (4) || direction (1) || seq (4) || 0 (3) || block counter (4, big-endian, from 0)`. Every frame sent, a retry included, takes the next seq: a seq is never reused under one session key, since that would repeat keystream. Sessions are looked up by sender MAC address and session ID, since only the responder picks the ID. A receiver drops a frame whose MAC fails, whose direction is its own, or whose seq is not above the last it accepted in that direction; gaps are allowed, since requests are retried. Body: op (1), then arguments.
+
+### Replay protection
+
+Both sides contribute a fresh random nonce, so session keys are new every session and a recorded session cannot be replayed into a new one. Within a session, direction and seq stop reflection and replays. No depot time stamp or replay cache is needed. A recorded hello still draws a reply, so a depot keeps the Ni of the last 64 hellos it answered and ignores repeats, and drops a session that sends no valid session frame within 1 s of its reply. Anyone in ESP-NOW range could jam 2.4 GHz anyway; these rules only bound what a replayer of recorded hellos can hold open.
+
+### Ops
+
+| Op | Name | From | Arguments | Answer |
+|---|---|---|---|---|
+| 1 | summary | depot | below | none |
+| 2 | list | puller | since (4, arrival index, exclusive), max (1, at most 22) | list reply |
+| 3 | list reply | depot | flags (1, bit 0 more), through (4), n (1), entries (10n) | |
+| 4 | get | puller | n (1, at most 28), content hashes (8n) | a packet per held hash; a status if any is not held |
+| 5 | packet | depot | stored payload in [canonical form](#4-packet-identity), to the end of the body | |
+| 6 | check | member | n (1, at most 28), content hashes (8n) | status |
+| 7 | status | depot | code (1, as for [link kind 3](#status-link-kind-3), 1 and 2 unused), n (1), bitmap (4, bit i: entry i held) | |
+| 8 | put | member | a payload in canonical form, to the end of the body | status, n = 1 |
+| 9 | bye | either | none | |
+
+A list entry is the packet's full content hash (8) and its age at the depot (2, in 10-minute units of running time, saturating). Full hashes, not prefixes, because a prefix match would hide a missing packet and ESP-NOW has room. `since` is not rounded. List, get and check are answered from the store as on LoRa; there are no reply limits over ESP-NOW. A puller has at most one request outstanding. The depot sends each answer frame after the previous one's send callback; the puller waits `ESPNOW_WAIT` (**Proposed** 300 ms) after the last frame of an answer, asks again for what is missing, and ends the session after 3 unanswered requests in a row. Either side ends a session after 5 s with no valid frame, or with bye.
+
+**Summary.** The depot's first session frame, before anything else.
+
+| Bytes | Field |
+|---|---|
+| 2 | store epoch |
+| 4 | depot time |
+| 1 | flags: bit 0 `FULL`, bit 1 `STUCK` |
+| 4 | first held index |
+| 4 | newest index |
+| 4 | held |
+| 2 | oldest held age |
+| 4 | fingerprint |
+
+Fields as in [announcements](#announce-link-kind-1), with first held index 0 when nothing is held. In a session between depots both send one; in a member session only the depot does. The summary is MACed under keys bound to the initiator's fresh nonce, so for a member it confirms D's epoch and its depot time exactly as a MACed reply to its own request does ([epoch](#depot-identity-and-the-store-epoch), [freshness](#request-freshness)); its statuses are check answers, with the differences in custody below, and its list replies are list replies to the [outbox](state-machines.md#1-outbox-sender-per-message) and [member sync](state-machines.md#2-member-sync-per-member-per-pinned-depot). If the depot's epoch changes during a session, it ends the session.
+
+**Receiving packets.** A packet answering a get is verified as a replay is: its content hash is one asked for and the trailer verifies under K_depot; a member also checks the inner tag. A depot appends it with an empty arrival path and running time at arrival set to now minus the peer's age for it (at least 0), so its age carries over from depot to depot, and never queues it for announcement ([announcer](state-machines.md#announcer)). A depot appends a put by the normal admission rule (trailer, content hash not held), with an empty arrival path, and queues it as a new arrival, so its prefix goes out zero-hop like a flood heard there. It answers once the record is durable, or at once if the packet was already held; the bit is clear if the trailer fails, and the code is 3 when `STUCK`.
+
+### Depot to depot
+
+- A depot that hears a beacon entry for a channel it serves, from another depot ID, with a set tag unlike its own, opens a session if it has the lower depot ID (unsigned little-endian uint32, as for announcements) and the retry gate allows: `DEPOT_SYNC_GAP` (**Proposed** 1 minute) since its last attempt with that depot if that session completed, else `ESPNOW_RETRY` (**Proposed** 10 s) doubling per failed attempt in a row, at most `DEPOT_SYNC_GAP`. An attempt is a hello sent; it completes when both sides have pulled and said bye.
+- Each side then pulls from the other: list from its cursor for that peer, get what it lacks. The cursor is the `through` of the last list reply, per peer depot ID and peer epoch, RAM only; a new peer epoch or a restart starts from the peer's first held index.
+- A `FULL` depot does not pull an entry whose age at the peer is greater than its own oldest held age, so it does not take back what it has just evicted. Since a synced packet keeps its age, this holds after a restart too. Ages are running time at each depot and leave out time powered off, so this is approximate; a packet re-taken at the margin is held once and evicted again in turn.
+- A `STUCK` depot pulls nothing; it still serves.
+- Depots do not check each other against an invite they never see. A retired depot that still holds K_depot can sync until the channel secret changes, as it can still store on LoRa; everything it gives must pass the trailer.
+
+Fingerprints drift between depots that evict at different times ([open points](#open-points) 5), so two `FULL` depots at one site sync every `DEPOT_SYNC_GAP`. With cursors that is a summary each way and one short list.
+
+### Member to depot
+
+- A Meshkeep companion that hears a beacon entry naming a depot pinned for one of its channels opens a session when its outbox holds a message not yet Stored by that depot in its confirmed epoch and the depot is not marked not storing, when it has not completed a session with it in the last `MEMBER_SYNC_GAP` (**Proposed** 2 minutes), or when the user asks for older history. The same retry gate as between depots applies, with `MEMBER_SYNC_GAP` in place of `DEPOT_SYNC_GAP`: after a completed session the outbox alone does not open another for `MEMBER_SYNC_GAP`.
+- Order within a session, most important first, so a short pass at a checkpoint does the work that matters:
+  1. **Custody.** Check the content hashes of the attempts of every outbox piece the depot has not stored in its confirmed epoch, then put the newest attempt already sent of each piece it lacks. A held bit, from a check or a put, is a custody record for that depot, epoch and attempt, as a check answer on LoRa is. The put is the resend: it draws no new attempt value, does not count towards the two-resend rule, and a not-held answer sends nothing on LoRa. Code 3 marks the depot not storing, as on LoRa ([outbox](state-machines.md#transitions)).
+  2. **New since the cursor.** List from the member's cursor and get what it lacks, as LoRa catch-up does but without the `CATCHUP_LORA` window.
+  3. **Older history**, last: list from the depot's first held index up to the member's history floor for the depot (the lowest arrival index it has listed in the confirmed epoch, [member sync](state-machines.md#2-member-sync-per-member-per-pinned-depot)), and get what it lacks; the floor drops as it goes. A member may pull anything the depot holds for the channel; it is a member and could fetch the same over LoRa.
+- A session cut short resumes where it stopped at the next one.
+- Older history pulled this way is a whole-store list in the confirmed epoch, which is what the [display rules](state-machines.md#display-rules) need to show a gap as expired.
+
+### Cost
+
+Nothing here uses LoRa, except the zero-hop announcement of what members put. At ESP-NOW's default 1 Mbps a session is estimated to move a hundred or more packets a second; bench test 9 measures it.
 
 ## Constants
 
@@ -739,6 +898,18 @@ All Proposed.
 | Provisioning password | 8 to 63 bytes; PBKDF2-HMAC-SHA256, 16-byte salt, 4096 iterations; one persisted failure count, 5 failures then 60 s between tries; unlock idles out after 10 minutes |
 | Web endpoint | WebSocket `/mk`, one frame per binary message; trusted only through the radio's own access point |
 | Repeater serial frame timeout | 1 s from the `<` |
+| ESP-NOW frame kinds | 1 beacon, 2 hello, 3 hello reply, 4 session frame |
+| ESP-NOW ops | 1 summary, 2 list, 3 list reply, 4 get, 5 packet, 6 check, 7 status, 8 put, 9 bye |
+| ESP-NOW key labels | `"meshkeep espnow link"`, `"meshkeep espnow depot"`, `"meshkeep espnow session"` |
+| ESP-NOW frame | at most 250 bytes; session body at most 231 |
+| ESP-NOW list entries, hashes per get or check | 22, 28 |
+| `ESPNOW_CHANNEL` | WiFi channel 1 by default; the access point's channel when the radio is a station on one |
+| `BEACON_INTERVAL` | 1 s |
+| `ESPNOW_SESSIONS` | 4 per depot |
+| `ESPNOW_WAIT` | 300 ms; 3 unanswered requests end a session; 5 s idle ends a session |
+| Hello replay guard | last 64 Ni answered; 1 s for the first session frame |
+| `DEPOT_SYNC_GAP`, `MEMBER_SYNC_GAP` | 1 minute, 2 minutes |
+| `ESPNOW_RETRY` | 10 s, doubling per failed attempt, at most the sync gap |
 
 ## Open points
 
@@ -746,10 +917,12 @@ All Proposed.
 2. **Path hash size.** The app writes 2-byte path hashes on every packet it builds (section 2). Which UK repeaters forward them needs checking on air (bench test 7).
 3. **Data budget.** 125 bytes is set by host depots on stock companions. Firmware depots would allow 141 (117 of text); that would be version 2.
 4. **Request paths are not verified.** A request arrives with its path consumed, so a depot cannot check the reply path it names. The MAC limits this to members; the reply limits bound it.
-5. **Fingerprint drift.** Two depots evicting at slightly different times never match exactly. Good enough to trigger an ESP-NOW sync; not a basis for LoRa reconciliation.
+5. **Fingerprint drift.** Two depots evicting at slightly different times never match exactly. Good enough to trigger an [ESP-NOW sync](#10-esp-now-sync); not a basis for LoRa reconciliation.
 
 ## Test vectors
 
 The version 1 vectors are generated from the reference code in [meshkeep-core](https://github.com/meshkeep/meshkeep-core) and published at the tag `vectors-v1` as [`vectors/v1.md`](https://github.com/meshkeep/meshkeep-core/blob/vectors-v1/vectors/v1.md) (readable) and [`vectors/v1.json`](https://github.com/meshkeep/meshkeep-core/blob/vectors-v1/vectors/v1.json) (inputs and outputs per vector, hex). They cover: HKDF keys; a text record with its counter block, tag, `GRP_DATA` payload, canonical form, content hash, prefix and companion channel data; the same payload with other MAC bytes; attempt 1; a two-symbol long message; raw packet routes; each link kind with fixed request tags; a K = 3 push batch decoded with one stored packet missing and with the batch packet missing; an invite, its base32 string and an invite update; and a region key and transport code for a generated region name. Every vector opens with the matching `open` function, and the core's tests fail if regenerating changes them. Like the rest of this document they are **Proposed** until the format is frozen.
 
 Not covered, because they need stock firmware: a stock companion receiving the text packet as channel data, and a stock repeater's key and code for the region name. They are bench tests 4 and 1 ([open questions](open-questions.md#bench-tests)).
+
+Not yet covered: [ESP-NOW sync](#10-esp-now-sync), which needs B_link(D) and B_depot, a hello and hello reply with fixed nonces, the session keys, and one session frame of each op.
