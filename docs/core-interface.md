@@ -237,6 +237,7 @@ The first `meshkeep-ffi` (ABI 0.1, meshkeep-core#40) differs from the sketch in 
 - **Memory.** The core allocates in `on_rx`, `tick` and the other hot calls, so the node is allocated through the platform `alloc` within `heap_budget`, not held in `.bss`, and the allocation-free test of the [memory model](#memory-model) does not exist yet. An allocation past the budget panics and calls the platform `panic`. Follow-up issues cover bounded capacities for the nRF52840.
 - **Errors.** `Full` and `Storage` are not yet in the core's `Error`; the ffi crate returns `MK_ERR_FULL` and `MK_ERR_STORAGE` itself and maps any other core error to `MK_ERR_INPUT`. On `MK_ERR_BUFFER`, `*len` is the size needed. A call made from inside a platform callback returns `MK_ERR_STATE`.
 - **`mk_start` and newer records.** The core's member refuses to start when a restored record is newer, and `mk_start` then fails for the whole node, depot included: firmware must handle `MK_ERR_VERSION` from `mk_start`.
+- **Not implemented in ABI 0.1:** `mk_depot_channel` and `mk_depot_channel_read` from the sketch.
 - **No RaptorQ** in the first build, as the table below says for the radio until ADR 0019's conditions are met.
 
 ### How the fork uses it
