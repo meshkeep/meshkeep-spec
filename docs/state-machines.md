@@ -222,7 +222,7 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | at or after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
 | at or after the restart point, from 2 h old to 60 s ahead | cache the tag (not for a code 3 answer), then answer as below |
 | 0, 2 to 24 h old, or before the restart point | not answered; status code 1, from the stale allowance only |
-| over a reply limit | status code 2, at most once per path per 10 min |
+| over a reply limit | status code 2, at most once per path per 10 min and 20 per hour in total |
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
 | check | status with the bitmap; code 3 when `STUCK` |
