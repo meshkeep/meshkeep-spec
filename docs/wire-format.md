@@ -530,7 +530,7 @@ A depot holds one **provisioning password**, set by the first organiser to claim
 - BLE with upstream's passkey pairing, which encrypts the link and protects it against a man in the middle ([firmware facts](firmware-facts.md#companion-protocol-codes));
 - the `/mk` WebSocket reached through the radio's own WPA2 access point, whose password is random per radio ([web interface](web-interface.md)).
 
-Over anything else they are answered `NOT_ALLOWED`. Depots join no WiFi network ([web interface](web-interface.md#wifi)); the case arises only on a radio that is both companion and depot and has joined one, whose WebSocket reached from that station network is not trusted. The password and the keys therefore never cross an open or shared network in clear.
+Over anything else they are answered `NOT_ALLOWED`. Depots join no WiFi network ([web interface](web-interface.md#wifi)), so no station network reaches a depot's WebSocket. The password and the keys therefore never cross an open or shared network in clear.
 
 | Op | Allowed |
 |---|---|
@@ -590,7 +590,7 @@ Adding and removing use `CONFIGURE` ([companion protocol](companion-protocol.md#
 |---|---|---|
 | 1 | password set | 0 or 1 |
 | 1 | unlocked | 0 or 1, this session |
-| 1 | transport | 0 USB or hardware serial, 1 BLE, 2 web endpoint through the radio's access point, 3 web endpoint from a station network |
+| 1 | transport | 0 USB or hardware serial, 1 BLE, 2 web endpoint through the radio's access point |
 | 1 | channels | depot channels held |
 | 1 | max channels | 9 |
 | 1 | store state | as `mk_status.store_state` |
@@ -929,7 +929,7 @@ All Proposed.
 | ESP-NOW key labels | `"meshkeep espnow link"`, `"meshkeep espnow depot"`, `"meshkeep espnow session"` |
 | ESP-NOW frame | at most 250 bytes; session body at most 231 |
 | ESP-NOW list entries, hashes per get or check | 22, 28 |
-| `ESPNOW_CHANNEL` | WiFi channel 1 by default; the access point's channel when the radio is a station on one |
+| `ESPNOW_CHANNEL` | WiFi channel 1 by default; set by the depot settings |
 | `BEACON_INTERVAL` | 1 s |
 | `ESPNOW_SESSIONS` | 4 per depot |
 | `ESPNOW_WAIT` | 300 ms; 3 unanswered requests end a session; 5 s idle ends a session |
