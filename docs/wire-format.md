@@ -477,7 +477,7 @@ Source symbols go as push symbols, not replays, because only a push symbol carri
 
 ## 8. Depot provisioning
 
-Done off air, by the organiser's app over USB or the depot's local web page. Per channel the depot receives:
+Done off air, by the organiser's app over USB or BLE, by `mkhost` over USB, or from the depot's local web page. Per channel the depot receives one **depot channel record**, these fields in this order:
 
 | Bytes | Field |
 |---|---|
@@ -487,11 +487,169 @@ Done off air, by the organiser's app over USB or the depot's local web page. Per
 | 16 | K_lenc(D) |
 | 32 | K_lmac(D) |
 | 1 | area path count a, at most 8 |
-| a x (1 + P) | area paths: path_len and path to each repeater along the event route |
+| a x (1 + P) | area paths: path_len and path to each repeater along the event route; P from path_len, at most 32 bytes |
 
-Area paths come from the event plan. The depot announces along them at its idle rate even when no traffic has arrived from that area, so a station that has never had a flood stored still learns a path to the depot ([state machines](state-machines.md)).
+At most 350 bytes. Area paths come from the event plan. The depot announces along them at its idle rate even when no traffic has arrived from that area, so a station that has never had a flood stored still learns a path to the depot ([state machines](state-machines.md)).
 
 A depot serves only channels it has been provisioned for. It needs no clock and does not enforce the invite's validity window; the organiser removes a channel from it after the event.
+
+`mkhost` is the host tool in meshkeep-core (`crates/meshkeep-host`). A host depot takes its depot channel records from a file that `mkhost provision` writes, and does not use the rest of this section. Against a firmware depot, `mkhost` speaks the protocol below over USB serial.
+
+### Transport
+
+Provisioning is part of the Meshkeep sub-protocol of the [companion protocol](companion-protocol.md): the same frames, `HELLO`, sessions and statuses, plus the [depot ops](#depot-ops) below. One protocol over every link, so the app, `mkhost` and the depot's web page share one implementation.
+
+- **Depots built on the companion** (a depot that is also a companion) speak companion framing over USB serial and BLE. Depot builds enable the USB interface alongside BLE, which upstream does only in its USB companion builds ([firmware facts](firmware-facts.md#companion-protocol-codes)). Depots do not run upstream's TCP companion server, over WiFi or Ethernet.
+- **Depots built on the repeater** keep the repeater's serial CLI, and the fork's serial loop also reads companion frames: a `<` received as the first byte of a line starts a frame, read as the companion reads one (2-byte little-endian length, then the frame), without echo. No upstream CLI command starts with `<`, so no command line is taken for a frame. A frame not complete within 1 s of its `<` is discarded and the loop goes back to the CLI, so a stray `<` typed at the console does not wedge it. Frames other than `CMD_MESHKEEP` are answered `RESP_CODE_ERR` with `ERR_CODE_UNSUPPORTED_CMD`. Replies are `>` frames as from a companion. A CLI line ends the Meshkeep session on that port. These builds serve no BLE companion interface.
+- **Web endpoint** (ESP32): the WebSocket `/mk` of the [web interface](https://github.com/meshkeep/meshkeep-spec/issues/24). Each binary message carries exactly one frame, without the serial `<` or `>` header or length; text messages are ignored. F is 173. Each connection is one client, and its session ends when it closes. The page's login is `UNLOCK` over this WebSocket; there is no other web password scheme.
+
+**Telling the builds apart.** On a serial port the app first runs the stock handshake. A companion build answers it as a stock companion does, and the app parses every `>` frame as usual. A repeater build answers `RESP_CODE_ERR`. The app then skips bytes outside frames (CLI echo, `  -> ` replies and log lines) and accepts a `>` frame only if its length is 2 to 176 and its first byte is `RESP_CODE_MESHKEEP`, `PUSH_CODE_MESHKEEP` or `RESP_CODE_ERR`. A garbled frame costs one reply, which the app's 2 s timeout and resend cover.
+
+**Sessions on USB.** USB serial cannot tell when an app goes ([firmware facts](firmware-facts.md#companion-protocol-codes)). Where the board's USB stack reports the host's DTR line (native USB on ESP32-S3 and nRF52840), a drop of DTR ends the session on that port. The app ends every provisioning visit with `HELLO`, which drops the unlock, before it reports the work done.
+
+### Who may provision
+
+A depot holds one **provisioning password**, set by the first organiser to claim it. Key material goes in and never comes out: no op returns a key, and a depot channel is named by its depot ID.
+
+**Trusted transports.** `UNLOCK`, `SET_PASSWORD` and every op that carries a depot channel record are accepted only over:
+
+- USB or hardware serial;
+- BLE with upstream's passkey pairing, which encrypts the link and protects it against a man in the middle ([firmware facts](firmware-facts.md#companion-protocol-codes));
+- the `/mk` WebSocket reached through the radio's own WPA2 access point, whose password is random per radio ([web interface](https://github.com/meshkeep/meshkeep-spec/issues/24)).
+
+Over anything else (the WebSocket reached from a station network the radio has joined, say) they are answered `NOT_ALLOWED`. The password and the keys therefore never cross an open or shared network in clear.
+
+| Op | Allowed |
+|---|---|
+| `HELLO`, `DEPOT_INFO` | any session |
+| `UNLOCK` | any session on a trusted transport |
+| `SET_PASSWORD` | a trusted transport: any session while no password is set, afterwards an unlocked session |
+| `DEPOT_CHANNEL`, `DEPOT_SETTINGS`, `CONFIGURE` kinds 1 and 4 | an unlocked session (so a trusted transport); otherwise `LOCKED` |
+| `DEPOT_RESET` | USB or hardware serial only, no password |
+
+**Status order.** A depot op is checked in this order, and the first that applies is the answer: `NO_SESSION`, `UNKNOWN_OP` (no depot role), `NOT_ALLOWED`, `LOCKED`, `BAD_FRAME`. A chunked op is checked at part 0, so a locked client sends no further parts.
+
+- **Password.** 8 to 63 bytes, UTF-8. The depot keeps a random 16-byte salt from its hardware generator and PBKDF2-HMAC-SHA256 of the password (**Proposed** 4096 iterations, 32 bytes), persisted before it answers, and compares in constant time. A depot always has a password before its first channel.
+- **Unlock.** A correct `UNLOCK` or a `SET_PASSWORD` unlocks the session. The unlock ends with the session, at any `HELLO`, and after 10 minutes in which the session sent no depot op.
+- **Guessing.** One failure count per depot, for every transport. After 5 wrong passwords in a row, `UNLOCK` is answered `DENIED` without checking until 60 s of monotonic time have passed since the last failure. The count is persisted with the password on every failure and cleared on success; a depot that boots with a count of 5 or more starts held off for 60 s, so rebooting it buys no guesses. A password outside 8 to 63 bytes is a wrong password. Anyone in reach can keep the count up and hold the organiser off; USB is the recovery, by `DEPOT_RESET` if need be.
+- **Forgotten password.** Cleared only by `DEPOT_RESET` over USB, which also removes every channel. No command replaces the password while keeping channels, so a cable alone never takes over a provisioned depot.
+
+What this stops: someone at a repeater site with the app and a cable cannot add a channel (whose traffic would evict the event's packets from the shared log), change area paths, remove a channel or read channel details. They can wipe the depot over USB, which members see as they see a depot switched off or replaced: silence, then a new epoch if it is provisioned again. Anyone who can open the box can read its flash. That yields only one-way keys ([ADR 0016](adr/0016-keyed-admission.md)), and the remedy is unchanged: retire the depot or change the channel secret ([invite](#validity-and-revocation)).
+
+### Depot ID
+
+The app chooses the depot ID: 4 bytes from the operating system's CSPRNG, drawn again if equal to a depot ID already pinned for the channel. It derives K_lenc(D) and K_lmac(D) from the channel secret, sends the record, and pins D in the invite. The depot returns nothing the app does not already hold; `DEPOT_CHANNEL` confirms what it stored.
+
+Within one depot, D names a depot channel:
+
+- A record whose D is new adds a channel in a new slot with a new random epoch ([depot store](depot-store.md#what-persists-and-where)), unless a held channel has the same channel hash and K_depot under another D: then it is refused `MK_ERR_INPUT`. One channel is never held twice.
+- A record whose D is held, with the same channel hash and keys, replaces the area paths and keeps epoch and store. So setting area paths is sending the record again, and a resend after a lost reply changes nothing.
+- A record whose D is held with another channel hash or other keys is refused `MK_ERR_INPUT`. The organiser removes the old one first.
+
+**Before adding,** the app reads every `DEPOT_CHANNEL`. For each held entry with the channel's hash whose D the invite does not pin (left by an earlier attempt that never reached the invite), it sends the record built for that D. `OK` means it is this channel: the app keeps that D and pins it. `MK_ERR_INPUT` means another channel that shares the hash, and the app draws a new D.
+
+**From the depot web page.** The organiser pastes the invite. The page draws D with `crypto.getRandomValues` by the rule above, derives the record in the browser with `meshkeep-wasm` and sends it, so the channel secret never crosses the link. It then shows the updated invite, one version higher with D added, as a `MESHKEEP:` string and QR code for the organiser to take into the app and give to members. A depot whose firmware is not trusted is provisioned from the app.
+
+### Depot ops
+
+Ops appended to the [companion protocol](companion-protocol.md#ops), on a radio with the depot role. A radio without it answers them `UNKNOWN_OP`. 0x0C is the web interface's `DEPOT_ANNOUNCEMENTS` ([#24](https://github.com/meshkeep/meshkeep-spec/issues/24)).
+
+| Op | Name | Chunked | Purpose |
+|---|---|---|---|
+| 0x07 | `DEPOT_INFO` | no | depot-wide status, open to any session |
+| 0x08 | `UNLOCK` | yes | unlock the session with the password |
+| 0x09 | `SET_PASSWORD` | yes | claim the depot, or change the password |
+| 0x0A | `DEPOT_CHANNEL` | no | one depot channel's status, by index |
+| 0x0B | `DEPOT_RESET` | no | wipe every depot channel, the password and the store |
+| 0x0D | `DEPOT_SETTINGS` | no | set depot-wide settings |
+
+Adding and removing use `CONFIGURE` ([companion protocol](companion-protocol.md#configure-0x04)):
+
+| Kind | Bytes | Result |
+|---|---|---|
+| 1 `MK_CFG_DEPOT_CHANNEL` | the depot channel record | `OK` once the record is persisted; `MK_ERR_INPUT` if malformed or refused as above; `MK_ERR_FULL` beyond 9 channels |
+| 4 `MK_CFG_DEPOT_REMOVE` | depot ID (4) | `OK` once the record is deleted, also if D is not held. The channel's keys go with it; its packets are no longer served and go with their segments |
+
+**DEPOT_INFO (0x07).** Empty request. Response body:
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 1 | password set | 0 or 1 |
+| 1 | unlocked | 0 or 1, this session |
+| 1 | transport | 0 USB or hardware serial, 1 BLE, 2 web endpoint through the radio's access point, 3 web endpoint from a station network |
+| 1 | channels | depot channels held |
+| 1 | max channels | 9 |
+| 1 | store state | as `mk_status.store_state` |
+| 4 | store bytes | log space |
+| 4 | store used | bytes in live segments |
+| 4 | running time | seconds ([request freshness](#request-freshness)) |
+| 1 | faults | as in `HELLO` |
+| 1 | ESP-NOW | 0 off, 1 on ([depot settings](#depot-settings)) |
+| 1 | ESP-NOW channel | 1 to 13 |
+
+21 bytes. Fields are only appended.
+
+Both password ops are chunked so a 63-byte password fits at any F: a password of up to F - 5 bytes takes one part, a longer one two.
+
+**UNLOCK (0x08).** Data: the password. Response `OK` or `DENIED`, the same whether no password is set, the password is wrong or out of range, or guessing is held off.
+
+**SET_PASSWORD (0x09).** Data: the new password. Response `OK` once persisted, `BAD_FRAME` for a length outside 8 to 63, `LOCKED` if a password is set and the session is not unlocked.
+
+**DEPOT_CHANNEL (0x0A).** Request body: index (1), from 0. Response body: channels (1), then for the channel at that index in slot order: channel hash (1), depot ID (4), store epoch (2), held packets (4), oldest held seconds (4), area path count (1), area paths digest (4). 21 bytes. The digest is SHA-256 over the record's area path count and paths, bytes 0-3, so the app can check them against what it sent. An index at or beyond the count gets `OK` with channels only.
+
+**DEPOT_RESET (0x0B).** Request body: `WIPE` (4 ASCII bytes); anything else is `BAD_FRAME`. The firmware does it without the core: it deletes every depot-channel keyed record and the password record, erases the store (the flash partition, or the store file on microSD), answers `OK` once that is durable, and reboots. At the next start the core finds no depot channel and a blank log, so a channel provisioned afterwards starts in a new epoch. Member-role records and MeshCore settings are untouched.
+
+### Depot settings
+
+Depot-wide settings, persisted by the firmware beside the password and kept across reboots. `DEPOT_RESET` returns them to their defaults.
+
+| Setting | Values | Default |
+|---|---|---|
+| ESP-NOW | 0 off, 1 on | 1 on |
+| ESP-NOW channel | 1 to 13 | 1 |
+
+What they do is in [ESP-NOW sync](https://github.com/meshkeep/meshkeep-spec/issues/21). A depot without ESP-NOW (nRF52) reports both as 0.
+
+**DEPOT_SETTINGS (0x0D).** Request body: ESP-NOW (1), ESP-NOW channel (1). Settings are only appended; a shorter body leaves later settings unchanged, and a body with none is `BAD_FRAME`. Response `OK` once persisted, and the settings take effect at once; `BAD_FRAME` for a value out of range, or for any body on a depot without ESP-NOW. They are read back in `DEPOT_INFO`.
+
+### Sequences
+
+Claim and add:
+
+```
+app                                   depot
+ |-- stock handshake --------------->|   serial: tells the build
+ |<- DEVICE_INFO, or RESP_CODE_ERR --|
+ |-- HELLO ------------------------->|
+ |<- OK: roles depot ----------------|
+ |-- DEPOT_INFO -------------------->|
+ |<- OK: no password, 0 channels ----|
+ |-- SET_PASSWORD (p) -------------->|
+ |<- OK -----------------------------|   unlocked
+ |   draw D, derive keys, build record
+ |-- CONFIGURE 0/2: 1, record ------>|   mk_configure(DEPOT_CHANNEL)
+ |<- CONTINUE 1 ---------------------|
+ |-- CONFIGURE 1/2: record --------->|
+ |<- OK -----------------------------|   slot, new epoch E
+ |-- DEPOT_CHANNEL 0 --------------->|
+ |<- OK: 1, hash, D, E, 0, 0, a, dg -|
+ |   pin D in the invite
+ |-- HELLO ------------------------->|   drops the unlock
+ |<- OK -----------------------------|
+```
+
+A record of up to 167 bytes fits one part at F = 173; the largest takes three. Each password op fits one part at F = 173. On a depot already claimed the app sends `UNLOCK` instead of `SET_PASSWORD`, then reads `DEPOT_CHANNEL` before adding ([depot ID](#depot-id)). After the event it unlocks and sends `CONFIGURE` kind 4 for each D. Every write here is idempotent, so the app resends after a lost reply.
+
+### Platforms
+
+| App | USB serial | BLE | Depot web page |
+|---|---|---|---|
+| Android | yes, USB OTG | depots built on the companion | ESP32, in the browser |
+| Windows, macOS, Linux | yes | depots built on the companion | ESP32, in the browser |
+| iOS | no | depots built on the companion | ESP32, in the browser |
+| Web build | Web Serial: Chromium-based browsers only, not Safari or Firefox | Web Bluetooth: Chromium-based browsers only | no: a page served over HTTPS cannot open the depot's plain `ws://` endpoint; use the depot's own page |
+
+An nRF52 depot built on the repeater (a solar RAK4631, say) has neither WiFi nor a BLE companion interface, so it is provisioned from Android, a computer or a Chromium browser. `DEPOT_RESET` needs USB, so not from iOS.
 
 ## 9. Invite
 
@@ -574,6 +732,13 @@ All Proposed.
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
 | Push batch | at most 32 packets; at most 3 need rounds |
 | Invite format, max depots | 1, 8 |
+| Depot channels per depot | 9 |
+| Area paths per depot channel | at most 8, each at most 32 bytes of path |
+| Depot ops | 0x07 `DEPOT_INFO`, 0x08 `UNLOCK`, 0x09 `SET_PASSWORD`, 0x0A `DEPOT_CHANNEL`, 0x0B `DEPOT_RESET`, 0x0D `DEPOT_SETTINGS` (0x0C is the web interface's) |
+| Depot settings | ESP-NOW on (default), channel 1 to 13 (default 1) |
+| Provisioning password | 8 to 63 bytes; PBKDF2-HMAC-SHA256, 16-byte salt, 4096 iterations; one persisted failure count, 5 failures then 60 s between tries; unlock idles out after 10 minutes |
+| Web endpoint | WebSocket `/mk`, one frame per binary message; trusted only through the radio's own access point |
+| Repeater serial frame timeout | 1 s from the `<` |
 
 ## Open points
 
