@@ -15,17 +15,34 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 | `DEPOSIT_WAIT` | 60 s, doubling per resend | outbox: from a resend along a path to the next check |
 | `NO_DEPOT_WAIT` | 30 min | outbox: longest wait for a depot before showing "No depot in reach" |
 | `ZERO_HOP_GAP` | 10 min | outbox: minimum gap between zero-hop resends of one message |
-| `REQ_WAIT` | 30 s | member: from a request to giving up on its replies |
-| `FETCH_BACKOFF` | 2 to 10 s, random | member: wait before a get, cancelled if the packet is overheard |
+| `TURNAROUND` | 200 ms | every node: nothing is handed to the radio this soon after a packet heard |
+| `BURST_GAP` | 400 ms | depot: least gap after each packet it sends |
+| `REQ_WAIT` | 30 s | member: from a request, or from the last packet of its reply heard, to giving up on the rest |
+| `RETRY` | 10 to 20 s, random | member sync: wait before asking again after an unanswered request; doubles per request after `PATH_STALE` in a row |
+| `RETRY_MAX` | 10 min | member sync: ceiling of `RETRY` |
+| `FETCH_BACKOFF` | 2 to 10 s, random | member: wait before a get, cancelled if the packet is overheard, and before a list prompted by an announcement |
+| `PUSH_QUIET` | 15 s | member: a push round is over when nothing of its batch has been heard for this long |
 | `RECONNECT_WAIT` | 2 min | member: wait after reconnect for an announcement before listing |
 | `CATCHUP_LORA` | 64 packets | member: most a late joiner pulls over LoRa without being asked |
 | `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
-| `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped |
+| `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped; member sync goes on asking along the last one dropped while it knows no other |
 | `REPLAY_CACHE` | 2 h, 512 tags | depot: tags of answered requests, each kept until its time stamp is 2 h old |
 | `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; dropped beyond 60 s ahead or 24 h old |
 | `TIME_RESERVE` | 30 min | depot: step of a time ceiling raise |
 | `START_SKIP` | 2 min | depot: added to the highest time ceiling at each start |
 | `KEEP_MAX` | 30 days | outbox: longest a Stored message's copy is kept |
+
+## Sharing the channel
+
+A stock companion sends a raw packet the moment the app hands it over and the radio is not receiving, and the app is never told when it went. The radio notices a transmission only once it has detected its preamble, and after 4 s of a busy channel it sends anyway ([firmware facts](firmware-facts.md#repeaters)). A stock repeater passes a direct packet on after a random delay of up to 1.5 times its airtime. So a node that answers the instant it hears a packet collides with whatever its sender transmits next, a depot that sends a reply back to back never lets the repeaters on the path pass any of it on, and members that answer one announcement at once collide with each other. Every Meshkeep node therefore keeps these rules. They cost time, not airtime, and change nothing on air.
+
+1. **Turnaround.** A node hands nothing to its radio within `TURNAROUND` of the end of any packet it heard, Meshkeep's or not. By then the radio has detected a packet sent straight after the one heard, and holds back. `TURNAROUND` must exceed the preamble time of the radio setting (148.5 ms on UK/EU Narrow).
+2. **A depot spaces its packets.** After handing over a packet a depot hands over nothing for the packet's airtime plus a gap: `BURST_GAP` for a zero-hop packet; for a packet along a path, the time for the first repeater to pass it on (2.5 airtimes: its longest delay and the airtime), or for the first two when the path has two or more hops, since the second repeater's copy is heard by the first and would spoil the next packet there. `BURST_GAP` is twice `TURNAROUND`, so a node waiting out its turnaround gets in ahead of the depot's next packet, which then waits on carrier sense. A depot cannot learn when its companion really sent a packet, so it counts from the hand-over. Packets waiting their turn go in [transmit order](#transmit-order), whichever request made them; at most 64 wait, and beyond that the newest of the lowest priority is dropped.
+3. **One request at a time.** While the reply to one of its requests is due or still arriving, a member sends no other request to any depot and no resend along a path. A flood is never held for a reply. The reply is over when every packet it promised has been heard, or when `REQ_WAIT` passes with none of it heard: a status that says replays are to follow does not end it, and a push is not over until its batch has been quiet for `PUSH_QUIET`. A need belongs to the push it follows and is not held. `REQ_WAIT` of a request that was held back begins when it is handed to the radio.
+4. **An announcement is answered after `FETCH_BACKOFF`.** A list or get prompted by an announcement waits a random `FETCH_BACKOFF`, so the members that heard it spread out.
+5. **A member that is behind asks again on its own timer.** A request that goes unanswered is sent again after `REQ_WAIT` and a random `RETRY` (10 to 20 s; the wide draw parts two hidden members whose requests collided). `RETRY` holds for the first `PATH_STALE` unanswered requests in a row, since a few lost packets say little, then doubles per request to `RETRY_MAX`; any answer resets it. This covers the confirming list of a new epoch too. When `PATH_STALE` has dropped every path, member sync goes on asking along the last one dropped, and an answer restores it for the outbox as well. So a member that knows it is behind never waits for the depot's next announcement, and one out of reach sends at most one request per `RETRY_MAX`.
+
+Measured in the simulator at realistic carrier sense and host latency, seeds 0 to 200 each ([core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/timing.rs)): on clean links a member back in range has what it missed (up to 12 packets) within 5 minutes of reconnecting, 2 of them `RECONNECT_WAIT`, directly or through one or two repeaters; four members hidden from one another that return together, within 15 minutes. With one packet in ten lost on every link: within 15 minutes directly, 30 minutes through one repeater, 1 hour through two. With one in five lost: within 15 minutes directly and 2 hours through one repeater (9 in 10 within 16 minutes). No bound is claimed for heavier loss or for one in five through two repeaters, where a request and its reply both arrive about one time in four; every such run still ends, on the member's own timers.
 
 ## 1. Outbox (sender, per message)
 
@@ -68,14 +85,14 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `SENT` | `CHECK0` expires, path to a pinned depot known | `CHECKING` | check the newest 8 hashes of the pieces not yet held |
 | `SENT` | `CHECK0` expires, no path | `WAITING` | |
 | `WAITING` | path to a pinned depot learned (an announcement heard at any hop) | `CHECKING` | check after a jitter of 0 to 25% of `REQ_WAIT`, and no sooner than the backoff allows |
-| `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
+| `WAITING` | a path to a pinned depot still held from an earlier announcement and not yet stale, or restored by a reply to member sync | `CHECKING` | check along it; a learned path is a candidate until a reply comes back along it |
 | `WAITING` | companion connects or reboots, and `ZERO_HOP_GAP` since the last zero-hop send | `WAITING` | resend zero-hop, reusing the newest attempt value already sent; a depot in earshot stores it and announces |
 | `WAITING` | `NO_DEPOT_WAIT` expires | `HELD` | |
 | `CHECKING` | status code 0, piece held | `CHECKING` or `STORED` | record (D, epoch, attempt) |
 | `CHECKING` | status code 0, piece not held, fewer than 2 resends to D confirmed sent | `CHECKING` | resend the piece along the path with a new attempt value; next check after `DEPOSIT_WAIT`, doubled per resend, at most `CHECK_MAX` |
 | `CHECKING` | piece still not held after 2 resends to D confirmed sent, or status code 3 | `CHECKING` or `HELD` | mark D faulty for this channel and show "Depot D is not storing"; stop resending to D; carry on with other pinned depots, else `HELD` |
 | `SENT`, `CHECKING`, `WAITING`, `HELD` | ESP-NOW session with pinned D ([wire format](wire-format.md#member-to-depot)) | same, or `STORED` when every piece is held | check, then put each piece D lacks, using the newest attempt value already sent; a held bit records (D, epoch, attempt). The put is the resend: no new attempt value, not counted towards the two resends, and a not-held answer sends nothing on LoRa. Code 3 marks D faulty as below |
-| `CHECKING` | no answer after `REQ_WAIT` | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
+| `CHECKING` | no answer after `REQ_WAIT`, counted from when the check was handed to the radio ([sharing the channel](#sharing-the-channel)) | `CHECKING` | back off: `CHECK0` doubling to `CHECK_MAX`, with jitter; the backoff is kept through `WAITING` and reset only by an answer |
 | `CHECKING` | status code 1 answering this sender's tag, naming an epoch of D never confirmed | `CHECKING` | confirm the epoch, as member sync does, and check again; report it to member sync, which keeps the one record of confirmed epochs |
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
@@ -131,15 +148,15 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 
 | From | Event | To | Action |
 |---|---|---|---|
-| any | announcement from an epoch not yet confirmed | `LISTING` | at most once per depot per 10 minutes: list with a fresh tag; change nothing until the reply |
+| any | announcement from an epoch not yet confirmed | same | at most once per depot per 10 minutes: after `FETCH_BACKOFF`, list with a fresh tag, stamped with the announcement's depot time; change nothing until the reply. Unanswered, the list is sent again after `RETRY`, whatever is announced meanwhile, until a reply comes |
 | any | MACed list or status, answering this member's tag, or an ESP-NOW summary, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
 | any | announcement in the current confirmed epoch whose MAC verifies, a status answering this member's tag, or an ESP-NOW summary | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
-| `RECONNECTING` | announcement with newest index above the cursor, or `RECONNECT_WAIT` expires | `LISTING` | |
-| `IDLE` | announcement with newest index above the cursor | `LISTING` | |
+| `RECONNECTING` | `RECONNECT_WAIT` expires | `LISTING` | |
+| `RECONNECTING`, `IDLE` | announcement with newest index above the cursor | `LISTING` | list after `FETCH_BACKOFF` |
 | `IDLE` | announcement lists a prefix the member lacks and cannot explain as an attempt of a piece it holds | `FETCHING` | after `FETCH_BACKOFF` |
 | `IDLE` | sequence gap within 32 in a stream | `LISTING` | |
 | `IDLE` | 30 min connected with no announcement from D | `LISTING` | |
@@ -149,14 +166,16 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
 | `PUSHING` | code 0 status with n 0 to the push (nothing after `since`, or a depot without RaptorQ) | `BACKOFF` | then get the lacking packets; the push was answered, so the path is confirmed, not struck |
-| `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
-| `FETCHING` | replay or overheard packet | `FETCHING` or `IDLE` | verify and store; done when nothing lacks |
-| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need that serves it is heard: an empty bitmap with a count at least its own, or a bitmap naming every source symbol it misses ([wire format](wire-format.md#order-and-feedback)) |
+| `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get everything lacking, up to 16 prefixes |
+| `FETCHING` | status code 0 to a get | `FETCHING` or `IDLE` | drop the prefixes it says are not held; replays for the rest are still to come, so the get stays in flight and `REQ_WAIT` runs from the status |
+| `FETCHING` | replay or overheard packet | `FETCHING` or `IDLE` | verify and store; `REQ_WAIT` runs from each replay of the get in flight; done when nothing lacks |
+| `FETCHING` | `REQ_WAIT` with part of a get's reply missing | `FETCHING` | get what still lacks, together, after one `FETCH_BACKOFF`. A packet the depot's status said it holds and did not replay is given up after 3 such gets (it does not fit the path); one that may only have been lost never is |
+| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; once nothing of the batch has been heard for `PUSH_QUIET`, send need after random 2 to 10 s unless a need that serves it is heard: an empty bitmap with a count at least its own, or a bitmap naming every source symbol it misses ([wire format](wire-format.md#order-and-feedback)) |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
-| any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
+| any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE`; ask again after `RETRY` |
 | any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped with the status's depot time |
 | any request state | status code 2 (over limit) | `BACKOFF` | |
-| `BACKOFF` | 2 min doubling to 30 min, with jitter | previous | |
+| `BACKOFF` | after an unanswered request: `RETRY`. After a code 2 status or a refused push: 2 min doubling to 30 min, with jitter | previous | along the best path, or the last one dropped as stale if none is left |
 
 **Verify** means: the content hash is one the member lacks (for a replay, one it asked for), the trailer verifies under K_depot, and the inner tag verifies. The outer MAC is not a test: the member computes it from K when it needs the MeshCore packet. An overheard copy with wrong MAC bytes is therefore as good as the genuine one, and names the same packet.
 
@@ -233,4 +252,4 @@ Every depot announces on its own timers, whatever other depots of the channel an
 
 ### Transmit order
 
-When several packets wait for the radio: statuses and lists, then announcements, then replays and push batch packets, then push symbols. A batch packet therefore always goes before its symbols. The firmware's airtime factor stays at its default. Reply limits exist to bound abuse, not airtime ([wire format](wire-format.md#reply-limits)); how much a depot transmits at an event is planning information in [airtime](airtime.md).
+When several packets wait for the radio: statuses and lists, then announcements, then replays and push batch packets, then push symbols. A batch packet therefore always goes before its symbols. They are handed over one at a time, spaced as [sharing the channel](#sharing-the-channel) sets out, so a status made while replays wait goes ahead of them. The firmware's airtime factor stays at its default. Reply limits exist to bound abuse, not airtime ([wire format](wire-format.md#reply-limits)); how much a depot transmits at an event is planning information in [airtime](airtime.md).

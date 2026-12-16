@@ -90,6 +90,8 @@ Meshkeep's share of R1's hour, `O + n x A_msg`, by station miss rate q and messa
 
 R1 also carries participants' public traffic. A busy channel raises the miss rate through collisions, which raises repairs in turn. On a crowded site, batch more numbers per report, have late joiners sync at net control over ESP-NOW, and put a second depot at the far end of the route, which halves the repairs crossing R1.
 
+A depot spaces what it sends ([sharing the channel](state-machines.md#sharing-the-channel)): that adds time, not airtime. A replay of a full message along two or more hops goes about every 9 s (its airtime and five more for the two repeaters), so a push of 16 packets takes about two and a half minutes to arrive.
+
 The depot sends about 2.8 s per message at q = 10%. Each station sends its own floods and a few requests: under 1% of its hour.
 
 ## Without a region
