@@ -1,0 +1,58 @@
+# Release runbook
+
+Internal, for maintainers. How a Meshkeep release is cut across repos so the app, the depot and the core match ([#108](https://github.com/meshkeep/meshkeep-spec/issues/108)). Anything not built yet is marked "not yet" with its issue.
+
+## Repos, tags and what they build
+
+| Repo | Tag or trigger | Workflow | Result |
+| --- | --- | --- | --- |
+| meshkeep-core | `fieldtest-core-vN` (N from 1) | `ci` | CI on the tag; the commit the app pins for a field test |
+| meshkeep-core | `v*` | `ci`, `ffi` | CI only today. Binaries, tarballs and `.deb` per architecture: not yet ([#177](https://github.com/meshkeep/meshkeep-spec/issues/177), `release.yml`) |
+| meshkeep-core | `vectors-v1` | none | Marks the conformance vector set. Not a release |
+| meshkeep-app | `fieldtest-v*` | `meshkeep-ios` | Signed iOS build to TestFlight |
+| meshkeep-app | `fieldtest-v*` | `meshkeep-android-release` | Signed APK on a GitHub Release and AAB on the Play internal track (branch `android-release-174`, not on `main` yet; [#174](https://github.com/meshkeep/meshkeep-spec/issues/174)) |
+| meshkeep-app | `v*` | `meshkeep-ci` | CI only; no signing, no store |
+| meshkeep-app | `meshkeep-v*` | none | Release builds, not yet ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174) names it for Play) |
+| meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep builds` | Firmware for every env, labelled `vX.Y.Z-upstream-A.B.C` |
+| meshkeep-proxy | not covered here | | apt package, renamed from `meshkeep` to `meshkeep-proxy` with a transitional `meshkeep` package ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)) |
+| meshkeep.github.io | push to `main` | GitHub Pages | The site, including `status.html` |
+
+Firmware tags follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/UPSTREAM.md): take the upstream `companion-vX.Y.Z` tag, pass the compatibility test, merge, then tag `main`.
+
+## Versions
+
+- App ID is `m0lte.meshkeep` on iOS and Android ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)).
+- The app version is `version:` in `pubspec.yaml`. Both store workflows take the build name from it and the build number from the workflow run number, so each upload is above the last. Set the version before tagging; the tag name does not set it.
+- The depot version is `CORE_VERSION`, `git describe --tags --always --abbrev=12` at build time, and `CORE_COMMIT`, the 12-digit commit. `mkhost --version` prints both and `mkhost depot` logs the same line first.
+- The app pins the core by git `rev` in `rust/Cargo.toml`, set to the full SHA of the core tag, with the tag name in a comment. Cargo does not fetch tags for a git dependency, so the app shows a short SHA where the depot shows the tag name. Compare `CORE_COMMIT`: it is identical when they are the same commit.
+
+## Order
+
+1. Core: CI green on `main`. Tag `fieldtest-core-vN` (or `vX.Y.Z` once [#177](https://github.com/meshkeep/meshkeep-spec/issues/177) lands) on that commit.
+2. App: set `rev` and the tag comment in `rust/Cargo.toml` to the core tag's full SHA, update `lib/meshkeep/ui/core_version.dart` to match, set `version:` in `pubspec.yaml`, and merge with `meshkeep-ci` green.
+3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight; Android to GitHub Releases and Play internal.
+4. Depot: release the package from the same core tag (not yet, [#177](https://github.com/meshkeep/meshkeep-spec/issues/177)). Until then, build `mkhost` from the tag.
+5. Site: update `status.html` in meshkeep.github.io and push to `main`.
+6. Firmware, when it changed: follow UPSTREAM.md, tag last.
+
+## Checks before tagging
+
+- CI green on the exact commit being tagged.
+- The depot's first log line and the app's About screen show the same core commit.
+- The app's pinned `rev` is a commit that carries a core tag.
+
+## Who does what
+
+The owner holds every signing secret (App Store Connect key, Android upload key, Play service account, apt publishing keys) and approves store submissions, including TestFlight external review. Agents prepare the commits, give the tag commands and never see secrets.
+
+## Tag commands
+
+Always give them pinned to the full 40-character SHA, never a branch name, and check the SHA is the commit CI passed on first. Example for the core:
+
+```
+git -C meshkeep-core fetch origin
+git -C meshkeep-core tag -a fieldtest-core-v2 <full-sha> -m "field test core v2"
+git -C meshkeep-core push origin fieldtest-core-v2
+```
+
+The same shape applies to every repo: `git tag -a <tag> <full-sha> -m "<message>"`, then `git push origin <tag>`.

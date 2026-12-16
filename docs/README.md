@@ -13,5 +13,6 @@ Read in this order, and stop when you have what you need.
 7. [Open questions](open-questions.md): bench tests and open questions. [Bench](bench.md) has the bench setup.
 8. [Airtime](airtime.md): what an event costs on air, for planning.
 9. [Roadmap](roadmap.md): what version 1 leaves out.
+10. [Release runbook](release.md): tags and the order of a release across repos, for maintainers.
 
 [reviews/](reviews/) holds past design reviews as records; the documents above already reflect them.
