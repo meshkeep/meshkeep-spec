@@ -133,23 +133,9 @@ Sequence on load: `HELLO` with F = 173, `SET_CLOCK` from the browser's clock, `R
 
 Ops other than `DEPOT_ANNOUNCEMENTS` are [depot provisioning](wire-format.md#depot-ops)'s, under its rules on who may provision.
 
-**Adding a channel** follows the [depot ID](wire-format.md#depot-id) rules as the app does:
+**Adding a channel** follows [depot ID, from the depot web page](wire-format.md#depot-id), including its check of held channels before adding: the page draws D with `crypto.getRandomValues`, derives the record in the browser with `meshkeep-wasm` from the pasted invite, so the channel secret never reaches the depot, and on `OK` shows the updated invite, one version higher with D added, as a `MESHKEEP:` string and a QR code, for the organiser to import into the app and share again. Until members hold it they do not pin D. An invite that already pins 8 depots is refused: "Invite already pins 8 depots."
 
-1. The organiser pastes the event's current invite.
-2. The page draws the depot ID D with `crypto.getRandomValues`, again if D is already pinned in the invite. An invite that already pins 8 depots is refused: "Invite already pins 8 depots."
-3. It derives the depot channel record in the browser with `meshkeep-wasm` from the channel secret, D and the area paths, and sends it with `CONFIGURE` kind 1. The channel secret never reaches the depot.
-4. On `OK` it shows the updated invite: every field as pasted except D added to the pinned depots and the invite version one higher. It shows it as the `MESHKEEP:` string and as a QR code, for the organiser to import into the app and share again. Until members hold it they do not pin D.
-
-**DEPOT_ANNOUNCEMENTS (0x0C).** Needs an unlocked session, as `DEPOT_CHANNEL` does. Request body: index (1), the depot channel in slot order. Response body: channels (1), then for the channel at that index a count k (1) and k entries, newest first:
-
-| Bytes | Field | Notes |
-|---|---|---|
-| 4 | depot time | running time in seconds when sent |
-| 1 | kind | 0 idle, 1 new prefixes |
-| 1 | where | 0 zero-hop, 1 to 8 area path n, 0xFF a reversed arrival path |
-| 1 | prefixes | number listed |
-
-At most 8 entries, 2 + 7k bytes, so 58 at most: within F - 4 at the smallest F. An index at or beyond the channel count gets `OK` with channels only, as `DEPOT_CHANNEL` does. The depot keeps the last 8 announcements per channel in RAM; a reboot clears them.
+The depot keeps the last 8 announcements per channel in RAM for `DEPOT_ANNOUNCEMENTS` ([depot ops](wire-format.md#depot-ops)); a reboot clears them.
 
 ## Size and storage
 
