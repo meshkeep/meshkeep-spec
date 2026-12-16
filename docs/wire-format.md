@@ -585,14 +585,6 @@ All Proposed.
 
 ## Test vectors
 
-TODO. Generate from the reference implementation and check against stock firmware where it applies:
+The version 1 vectors are generated from the reference code in [meshkeep-core](https://github.com/meshkeep/meshkeep-core) and published at the tag `vectors-v1` as [`vectors/v1.md`](https://github.com/meshkeep/meshkeep-core/blob/vectors-v1/vectors/v1.md) (readable) and [`vectors/v1.json`](https://github.com/meshkeep/meshkeep-core/blob/vectors-v1/vectors/v1.json) (inputs and outputs per vector, hex). They cover: HKDF keys; a text record with its counter block, tag, `GRP_DATA` payload, canonical form, content hash, prefix and companion channel data; the same payload with other MAC bytes; attempt 1; a two-symbol long message; raw packet routes; each link kind with fixed request tags; a K = 3 push batch decoded with one stored packet missing and with the batch packet missing; an invite, its base32 string and an invite update; and a region key and transport code for a generated region name. Every vector opens with the matching `open` function, and the core's tests fail if regenerating changes them. Like the rest of this document they are **Proposed** until the format is frozen.
 
-- HKDF outputs for a 16-byte secret and a depot ID.
-- A text record, its counter block, tag, `GRP_DATA` payload with trailer, canonical form, content hash and prefix; received by a stock companion as channel data with the right `data_len`.
-- The same payload with other MAC bytes: another MeshCore packet hash, the same canonical form and content hash.
-- Attempt 1 of the same message: same tag and body, new hash.
-- A two-symbol long message.
-- Each link kind, with fixed request tags.
-- A push batch with K = 3, decoded with one stored packet missing and with the batch packet missing.
-- An invite, its base32 string and an invite update.
-- A region key and transport code for a generated region name, checked against a stock repeater.
+Not covered, because they need stock firmware: a stock companion receiving the text packet as channel data, and a stock repeater's key and code for the region name. They are bench tests 4 and 1 ([open questions](open-questions.md#bench-tests)).
