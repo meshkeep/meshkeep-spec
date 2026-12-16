@@ -81,7 +81,7 @@ On every reconnect a member checks each pinned depot before showing the channel 
 - Announce with a store epoch, send counter and running time instead of a clock, the age of the oldest packet held, and a fingerprint of the set. Among depots of one channel in one area, the lowest ID announces.
 - Answer list, get, check, need and push requests, within reply limits and a replay cache that bound abuse; requests are stamped with the depot's running time, so a recorded one goes stale whatever the depot sends.
 - Sync with other depots over ESP-NOW when close; packets taken from another depot are not announced. LoRa reconciliation is deferred.
-- ESP32 depots serve a web interface over local WiFi; nRF52 depots have no WiFi.
+- ESP32 depots serve a status and provisioning page over local WiFi, switched on for a while after boot, a button press or a CLI command ([web interface](web-interface.md)); nRF52 depots have no WiFi.
 
 ## Keeping traffic local
 
@@ -102,7 +102,7 @@ A public repeater sees only ciphertext, cannot get anything stored or forge depo
 
 ## The app
 
-meshkeep-app is a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open), the MIT-licensed Flutter client for Android, iOS, desktop and the web (Web Bluetooth or Web Serial), tracking its releases ([ADR 0025](adr/0025-app-forks-meshcore-open.md)). It is also an ordinary MeshCore client: ordinary channels and direct messages work exactly as upstream, best effort ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)). Meshkeep channels are added on top through a Flutter-Rust bridge to the protocol core ([ADR 0015](adr/0015-rust-core.md)). They are grouped under the event name and show per-message states and "checked with depot at"; ordinary chats never show Stored, and their compose field reads "Best effort". On ESP32 radios with Meshkeep firmware a browser can also use the web interface the radio serves over local WiFi.
+meshkeep-app is a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open), the MIT-licensed Flutter client for Android, iOS, desktop and the web (Web Bluetooth or Web Serial), tracking its releases ([ADR 0025](adr/0025-app-forks-meshcore-open.md)). It is also an ordinary MeshCore client: ordinary channels and direct messages work exactly as upstream, best effort ([ADR 0023](adr/0023-app-is-a-meshcore-client.md)). Meshkeep channels are added on top through a Flutter-Rust bridge to the protocol core ([ADR 0015](adr/0015-rust-core.md)). They are grouped under the event name and show per-message states and "checked with depot at"; ordinary chats never show Stored, and their compose field reads "Best effort". On ESP32 radios with Meshkeep firmware a browser can also use a small page the radio serves over local WiFi, built on the WebAssembly core and talking the companion protocol over a WebSocket; it covers Meshkeep channels only ([web interface](web-interface.md), [ADR 0034](adr/0034-web-interface.md)).
 
 ## Firmware
 
