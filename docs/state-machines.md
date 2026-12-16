@@ -148,9 +148,10 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `IDLE` | 30 minutes waiting for that announcement with none heard | `LISTING` | scan by lists from the epoch's first index (statuses carry no newest index); fetch only the newest `CATCHUP_LORA` of what it lacks, by the highest index listed, with normal backoff and caps; a lost page resumes from the cursor |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
+| `PUSHING` | code 0 status with n 0 to the push (nothing after `since`, or a depot without RaptorQ) | `BACKOFF` | then get the lacking packets; the push was answered, so the path is confirmed, not struck |
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
 | `FETCHING` | replay or overheard packet | `FETCHING` or `IDLE` | verify and store; done when nothing lacks |
-| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need at least as large is heard |
+| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need that serves it is heard: an empty bitmap with a count at least its own, or a bitmap naming every source symbol it misses ([wire format](wire-format.md#order-and-feedback)) |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
 | any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped with the status's depot time |
@@ -207,7 +208,7 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along the reverse of each queued prefix's arrival path, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
 | `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order (no peer suppression in v1, ADR 0032) |
 
-**One depot per area.** A depot that heard another pinned depot of the same channel announce zero-hop within the last 10 minutes with a lower depot ID (the 4 bytes compared as an unsigned little-endian uint32) skips its idle and zero-hop announcements, unless it holds prefixes the other did not list. A packet obtained by depot sync is never queued as new; one a member puts over ESP-NOW is, with an empty arrival path, so it is announced zero-hop ([ESP-NOW sync](wire-format.md#10-esp-now-sync)).
+Every depot announces on its own timers, whatever other depots of the channel announce: a depot holds only its own link keys, so it cannot authenticate a peer's announcement. A packet obtained by depot sync is never queued as new; one a member puts over ESP-NOW is, with an empty arrival path, so it is announced zero-hop ([ESP-NOW sync](wire-format.md#10-esp-now-sync)). A queued prefix whose packet is evicted before it is announced is dropped from the queue.
 
 **Where announcements go.** Zero-hop, along provisioned area paths, and along the reversed arrival paths of the prefixes being announced; nothing else, and never flooded. Paths are not remembered beyond the queue: reply paths are not used for announcements. A member who missed a flood that arrived along another path learns of it from an idle announcement, an overheard one, or its own list after 30 minutes without an announcement.
 
@@ -227,9 +228,9 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
 | check | status with the bitmap; code 3 when `STUCK` |
-| push | batch and symbols per the [wire format](wire-format.md#6-area-push) |
+| push | batch and symbols per the [wire format](wire-format.md#6-area-push); a depot without RaptorQ answers a code 0 status with n 0 |
 | need | more repair symbols, at most 3 rounds per batch |
 
 ### Transmit order
 
-When several packets wait for the radio: statuses and checks, then announcements, then replays, then push symbols. The firmware's airtime factor stays at its default. Reply limits exist to bound abuse, not airtime ([wire format](wire-format.md#reply-limits)); how much a depot transmits at an event is planning information in [airtime](airtime.md).
+When several packets wait for the radio: statuses and lists, then announcements, then replays and push batch packets, then push symbols. A batch packet therefore always goes before its symbols. The firmware's airtime factor stays at its default. Reply limits exist to bound abuse, not airtime ([wire format](wire-format.md#reply-limits)); how much a depot transmits at an event is planning information in [airtime](airtime.md).
