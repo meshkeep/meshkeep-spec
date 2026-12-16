@@ -1,5 +1,7 @@
 # Start here
 
+User guides for organisers and members are on the website: https://meshkeep.github.io/guides/.
+
 Read in this order, and stop when you have what you need.
 
 1. [Architecture](architecture.md): the whole design on a few pages.
@@ -8,7 +10,7 @@ Read in this order, and stop when you have what you need.
 4. [Wire format](wire-format.md): every byte on air, keys, provisioning and the invite.
 5. [Firmware facts](firmware-facts.md): upstream MeshCore behaviour the design relies on, with source links.
 6. [Core interface](core-interface.md): how firmware, app and browser call the Rust core. [Depot store](depot-store.md): the depot's log format, recovery and eviction. [Companion protocol](companion-protocol.md): how the app drives a radio running Meshkeep firmware. [Web interface](web-interface.md): the page ESP32 radios serve over local WiFi.
-7. [Open questions](open-questions.md): the plan in order, bench tests and unresolved questions. [Bench](bench.md) has the bench setup.
+7. [Open questions](open-questions.md): bench tests and open questions. [Bench](bench.md) has the bench setup.
 8. [Airtime](airtime.md): what an event costs on air, for planning.
 9. [Roadmap](roadmap.md): what version 1 leaves out.
 
