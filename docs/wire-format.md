@@ -458,6 +458,15 @@ N is `batch ID (2) || ESI (2)`. Body: K (1), T (1), one encoding symbol of T byt
 
 Carrying K and T in every symbol lets a listener that missed the batch packet at least collect symbols, but it does not know which source symbols it already holds, so it needs about K symbols in total and will rarely get them from repairs sized for others. It sends a need with count K + 2 and an empty bitmap, or falls back to gets.
 
+**Forged symbols.** With no MAC, anyone in range can inject a push symbol, and one bad symbol in a decode spoils every packet that decode recovers. A depot sends repair ESIs below K + 256 (the reply limits keep them below K + 68). A listener:
+
+- ignores a repair ESI of K + 256 or more;
+- with the batch packet, refuses a source symbol whose payload does not match its prefix, and drops symbols of another batch ID, K or T;
+- without it, keeps a separate decoder for each batch ID, K and T heard, at most 4, so a forged first symbol cannot pin them; a batch packet heard later replaces them and takes the symbols of the one it matches;
+- keeps every distinct symbol it hears for an ESI, not just the first, at most 96 unchecked symbols per batch;
+- accepts a decode only when every packet it recovers is well formed and, with the batch packet, matches its prefix or, without it, passes its trailer and inner tag;
+- after a decode that fails those checks, decodes again leaving out symbols that decode used: at most K + 3 decodes per search, a new search when a new symbol arrives, a few decodes at a time so no step blocks for long, and at most 256 decodes per push round, shared by all its decoders, after which it falls back to gets.
+
 ### Order and feedback
 
 1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols, as push symbols (link kind 7) with ESI below K; otherwise `count + 2` repair symbols (ESI K upwards).
@@ -901,7 +910,8 @@ All Proposed.
 | Replay cache | answered requests only, until 2 hours past their time stamp, 512 tags; full refuses; per channel; emptied at an epoch change |
 | Stale-request allowance | 1 status per path per 10 minutes, 6 per hour, 24-hour horizon |
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
-| Push batch | at most 32 packets; at most 3 need rounds |
+| Push batch | at most 32 packets; at most 3 need rounds; repair ESIs below K + 256 |
+| Push listener | at most 96 unchecked symbols per batch; at most 4 decoders without the batch packet; at most K + 3 decodes per search and 256 per push round across its decoders, then gets |
 | Invite format, max depots | 1, 8 |
 | Depot channels per depot | 9 |
 | Area paths per depot channel | at most 8, each at most 32 bytes of path |
