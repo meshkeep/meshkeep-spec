@@ -58,7 +58,7 @@ Material 3 `ColorScheme` values. Every role is set explicitly; nothing is left t
 Use of roles:
 
 - Your own message bubble: primaryContainer with onPrimaryContainer text. In dark mode it also has a 1 dp border `#8E6470` (3.63:1 against surface), since the bubble fill alone is close to the other bubbles.
-- Other people's bubbles: surfaceContainerHigh with onSurface text; sender time in onSurfaceVariant.
+- Other people's bubbles: surfaceContainerHigh with onSurface text and a 1 dp outlineVariant border, since the fill alone is only 1.20:1 (light) and 1.26:1 (dark) against surface and its edge would vanish in sunlight. Sender time in onSurfaceVariant.
 - App bar and screen: surface. Status strip under the app bar ("Checked with depot at 10:42"): surfaceContainerLow with onSurfaceVariant.
 - Composer field: surfaceContainerHigh. Send button: primary with onPrimary.
 - tertiary (teal) is reserved for Stored and other "held safely" signals. It is the only cool hue, so it reads as different from everything else at a glance.
@@ -152,7 +152,7 @@ Nothing a marshal must read goes below 14 sp.
 
 - Radii: 8 (chips), 12 (buttons, menus), 16 (inputs, send button, cards), 18 (bubbles, sheets, dialogs). Buttons are rounded rectangles, not pills.
 - Bubbles: 18 on three corners, 4 on the sender's bottom corner (bottom-left for others, bottom-right for you).
-- Touch targets: 56 dp minimum for primary actions (send, Try again row, menu), 48 dp for everything else. Material's default is 48; the extra helps gloved fingers.
+- Touch targets: 56 dp minimum for primary actions (send, Try again, menu), 48 dp for everything else. Try again is a 56 dp tall outlined button, not a small button inside a larger hit area. Material's default is 48; the extra helps gloved fingers.
 - Density: `VisualDensity.standard` on every platform, including desktop. No compact density.
 - Elevation: none. Separation is by tone and 1 dp outlineVariant borders, which survive sunlight better than shadows.
 - Motion: Flutter's defaults for page transitions; no ink sparkle (use `InkRipple`). A new state chip cross-fades in 150 ms; nothing else animates on its own.
@@ -161,7 +161,7 @@ Nothing a marshal must read goes below 14 sp.
 
 Generated from [logo.svg](logo.svg) by [icons/render.py](icons/render.py) into [icons/](icons/). The intermediate SVGs are in [icons/src/](icons/src/). Mark proportions below are the mark's width as a fraction of the canvas.
 
-- Android adaptive (API 26+): background is the colour `#36283D` (`@color/ic_launcher_background`). Foreground `ic_launcher_foreground.png` on a transparent 108 dp canvas, mark 46% wide and centred, so its whole outline sits inside the 66 dp safe circle; no `<inset>` in `ic_launcher.xml`. Densities: 108, 162, 216, 324, 432 px (`android/drawable-*`).
+- Android adaptive (API 26+): background is the colour `#36283D` (`@color/ic_launcher_background`). Foreground `ic_launcher_foreground.png` on a transparent 108 dp canvas, mark 44% wide and centred, so its whole outline sits inside the 66 dp safe circle with about 1 dp to spare for launcher motion; no `<inset>` in `ic_launcher.xml`. Densities: 108, 162, 216, 324, 432 px (`android/drawable-*`).
 - Android monochrome (API 33 themed icons): `ic_launcher_monochrome.png`, same geometry as the foreground, alpha only. Add `<monochrome android:drawable="@drawable/ic_launcher_monochrome"/>` to `ic_launcher.xml`.
 - Android legacy (below API 26): `mipmap-*/ic_launcher.png` (rounded square, radius 22%) and `ic_launcher_round.png` (circle, mark 56%), 48 dp: 48, 72, 96, 144, 192 px.
 - Android notification: `ic_stat_notification.png`, white silhouette on transparent, mark filling the 20 dp live area of 24 dp: 24, 36, 48, 72, 96 px.
@@ -198,13 +198,28 @@ Upstream defaults found in meshkeep-app (`lib/theme/mesh_theme.dart`, `lib/main.
 | Pill buttons, chips and FAB; radii 6, 10, 14, 18, 24 | rounded rectangles; radii 8, 12, 16, 18 |
 | Navigation indicator filled with primary | same rule, so it becomes plum or peach |
 | `InkSparkle` splash | `InkRipple` |
-| Default theme: system light/dark of the slate-and-blue scheme; user presets Forest, Ocean, Ember, Grape, High Contrast, Paper, Mint, Sky; automatic holiday themes | default: Meshkeep light/dark. The picker may stay; presets stay selectable, holiday themes must not switch on by themselves |
+| Default theme: system light/dark of the slate-and-blue scheme; user presets Forest, Ocean, Ember, Grape, High Contrast, Paper, Mint, Sky; automatic holiday themes | default: Meshkeep light/dark. The picker and presets stay. Holiday themes do not switch on by themselves: `main.dart` reads `chosenCustomTheme` (the user's choice, ignoring the automatic holiday theme; `app_settings_service.dart`) instead of `activeCustomTheme` |
 | Launch background white | plum with the mark |
 | Web manifest and `theme-color` `#0B1220` / `#F4F6F8` | `#36283D` manifest, `#FBF8FB` / `#1A1320` theme-color |
 | Adaptive icon foreground with a 16% `<inset>`, no monochrome layer | inset baked into the foreground, monochrome layer added |
 
 Already Meshkeep in the app: name "Meshkeep" in the Android label and web manifest, adaptive background `#36283D`, and the mark on every platform icon (meshkeep-app#8). Those icons are replaced by this set, which fixes the safe zone and adds monochrome.
 
+## Implementation footprint
+
+To keep upstream merges small, the colours go in by editing upstream's own definitions in place rather than by adding a parallel theme and rewiring every screen. The implementation touches these upstream files and no others:
+
+- `lib/theme/mesh_theme.dart`: the values in `MeshPalette` (surfaces, lines, ink, accent, own-bubble colours), `MeshFonts.sans` and its fallback, `MeshRadii`, the `ColorScheme` literals in `MeshTheme.light()` and `MeshTheme.dark()`, and the splash factory in `_build`. `_build` keeps registering its three theme extensions (`MeshBubbleTheme`, `MeshIconTheme`, `MeshMapTheme`), which upstream widgets read. Because own bubbles differ by mode, `light()` passes `MeshBubbleTheme(me: #FFB39B, meBorder: #FFB39B, meInk: #36283D)` and `dark()` passes `MeshBubbleTheme(me: #55384A, meBorder: #8E6470, meInk: #FFDBCF)` instead of the shared `MeshBubbleTheme.standard`.
+- `lib/main.dart`: one line, `activeCustomTheme` to `chosenCustomTheme`.
+- `pubspec.yaml`: the IBM Plex Sans font family and the icon generator settings.
+- `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` (drop the inset, add the monochrome layer), `values-v31/styles.xml` (new, Android 12 splash), `drawable/launch_background.xml` and `drawable-v21/launch_background.xml`.
+- `ios/Runner/Base.lproj/LaunchScreen.storyboard`.
+- `web/index.html` and `web/manifest.json`.
+- Generated icon and splash PNGs, replaced in place.
+
+Limit: `MeshPalette` holds one set of colours, used directly (not through the `ColorScheme`) at about 190 sites in 37 upstream files, for example `widgets/mesh_ui.dart`, `widgets/message_bubble_frame.dart` and `screens/contacts_screen.dart`. Those sites take the Meshkeep values once `MeshPalette` is edited, but they are the dark values, so where upstream hard-codes a dark constant on a light screen it stays dark, as it does upstream today. `MapPalette` and `LosPalette` are not changed: they are semantic map and line-of-sight colours drawn over map tiles, not brand colours. Fixing the hard-coded sites is left to upstream or a later issue.
+
 ## Out of scope here
 
-The Flutter implementation (a `MeshkeepTheme` in `lib/meshkeep/theme/` and one hook in `main.dart` where the default theme is chosen), check-fork guards, the About screen and the website are the implementation half of #187.
+
+The Flutter implementation described above, check-fork guards, the About screen and the website are the implementation half of #187.

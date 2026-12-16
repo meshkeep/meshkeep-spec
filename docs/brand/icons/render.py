@@ -21,9 +21,9 @@ SRC = {
     # Full-bleed square, the logo itself (iOS, maskable web, store listing).
     'full-bleed': svg(C, f'<rect width="{C}" height="{C}" fill="{PLUM}"/>' + mark(C, 0.625, PEACH)),
     # Android adaptive foreground: transparent 108dp canvas, mark inside the 66dp safe circle.
-    'adaptive-foreground': svg(C, mark(C, 0.46, PEACH)),
+    'adaptive-foreground': svg(C, mark(C, 0.44, PEACH)),
     # Android 13 themed icon: same geometry, alpha only.
-    'adaptive-monochrome': svg(C, mark(C, 0.46, '#000000')),
+    'adaptive-monochrome': svg(C, mark(C, 0.44, '#000000')),
     # Legacy square launcher and generic rounded tile (web "any", Windows, Linux).
     'rounded': svg(C, f'<rect width="{C}" height="{C}" rx="{C*0.22:.0f}" fill="{PLUM}"/>' + mark(C, 0.625, PEACH)),
     # Legacy round launcher.

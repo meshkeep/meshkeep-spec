@@ -55,7 +55,7 @@
   .marker::before, .marker::after { content: ''; flex: 1; border-top: 1px dashed var(--outline); }
   .marker.action::after { display: none; }
   .marker .load { flex: none; font-weight: 600; color: var(--primary); font-size: 15px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--outline); }
-  .msg { flex: none; max-width: 84%; padding: 8px 14px 10px; border-radius: 18px 18px 18px 4px; background: var(--surface-high); }
+  .msg { flex: none; max-width: 84%; padding: 8px 14px 10px; border-radius: 18px 18px 18px 4px; background: var(--surface-high); border: 1px solid var(--outline-variant); }
   .msg.own { align-self: flex-end; background: var(--primary-container); color: var(--on-primary-container); border-radius: 18px 18px 4px 18px; border: 1px solid var(--own-border); }
   .who { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; line-height: 20px; font-weight: 600; }
   .who time { font-weight: 400; font-size: 14px; color: var(--on-surface-variant); }
@@ -69,7 +69,7 @@
   .chip.stored { background: var(--st-stored-fill); color: var(--st-stored-ink); border-color: var(--st-stored-fill); }
   .chip.held { background: var(--st-held-fill); color: var(--st-held-ink); border-color: var(--st-held-fill); }
   .chip.expired { color: var(--st-expired); border-style: dashed; }
-  .retry { font: inherit; font-size: 15px; font-weight: 600; color: var(--on-primary-container); background: transparent; border: 1.5px solid currentColor; border-radius: 12px; height: 40px; padding: 0 14px; }
+  .retry { font: inherit; font-size: 15px; font-weight: 600; color: var(--on-primary-container); background: transparent; border: 1.5px solid currentColor; border-radius: 12px; height: 56px; padding: 0 18px; }
   .composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px 20px; border-top: 1px solid var(--outline-variant); background: var(--surface); }
   .field { flex: 1; min-height: 56px; border-radius: 16px; background: var(--surface-high); border: 1px solid var(--outline-variant); padding: 15px 16px; font-size: 18px; line-height: 24px; color: var(--on-surface-variant); }
   .send { width: 56px; height: 56px; border-radius: 16px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; }
@@ -103,7 +103,7 @@
   <div class="marker"><span>Message missing</span></div>
 
   <div class="msg"><div class="who"><span>Control</span><time>10:31</time></div>
-    <div class="text">Lead runner through CP2. Sweep car leaving Wantage 10:40.</div></div>
+    <div class="text">Lead runner through CP2.</div></div>
 
   <div class="msg own"><div class="who"><span>You</span><time>10:33</time></div>
     <div class="text">CP4 open. Water table set.</div>
