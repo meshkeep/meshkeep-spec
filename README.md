@@ -24,7 +24,7 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters relay an event's path-routed traffic without seeing anything and without any change by their owners; event floods stay on the organiser's own repeaters.
 - **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer.
 - **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
-- **Companions.** Stock companion firmware works. A Meshkeep firmware build, in progress and not yet released, will add an outbox and sync that run on the radio without a phone, and stays compatible with the main network.
+- **Companions.** Stock companion firmware works. A Meshkeep firmware build, in progress and not yet released, will add an outbox and sync that run on the radio without a phone, and will stay compatible with the main network.
 - **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
 
 Start at [docs/README.md](docs/README.md).
