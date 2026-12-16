@@ -1,6 +1,6 @@
 # Airtime
 
-What Meshkeep costs on air, for organisers planning an event. Nothing here is enforced ([ADR 0024](adr/0024-no-airtime-budget.md)). Packet sizes come from the [wire format](wire-format.md), timers from the [state machines](state-machines.md). Figures are estimates until measured ([open questions](open-questions.md), bench tests 5 and 6).
+What Meshkeep costs on air, for design and planning. Nothing here is enforced ([ADR 0024](adr/0024-no-airtime-budget.md)). Packet sizes come from the [wire format](wire-format.md), timers from the [state machines](state-machines.md). Figures are estimates until measured ([open questions](open-questions.md), bench tests 5 and 6).
 
 ## Summary
 

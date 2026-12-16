@@ -11,7 +11,7 @@ This repo is the design: architecture, decision records, wire format, state mach
 - `docs/adr/`: decision records; `docs/adr/README.md` says which are current.
 - `docs/wire-format.md`, `docs/state-machines.md`: bytes and behaviour. The source of truth for implementers.
 - `docs/firmware-facts.md`: upstream behaviour, each fact linked to a source line at a pinned commit.
-- `docs/open-questions.md`: plan, bench tests, open questions. `docs/roadmap.md`: deferred features.
+- `docs/open-questions.md`: bench tests and open questions. `docs/roadmap.md`: deferred features.
 - `docs/reviews/`: past reviews, kept as records. Do not edit them.
 
 Read only the documents your task needs. Do not load the whole tree.
