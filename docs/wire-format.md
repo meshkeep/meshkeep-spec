@@ -530,7 +530,7 @@ A depot holds one **provisioning password**, set by the first organiser to claim
 - BLE with upstream's passkey pairing, which encrypts the link and protects it against a man in the middle ([firmware facts](firmware-facts.md#companion-protocol-codes));
 - the `/mk` WebSocket reached through the radio's own WPA2 access point, whose password is random per radio ([web interface](web-interface.md)).
 
-Over anything else (the WebSocket reached from a station network the radio has joined, say) they are answered `NOT_ALLOWED`. The password and the keys therefore never cross an open or shared network in clear.
+Over anything else they are answered `NOT_ALLOWED`. Depots join no WiFi network ([web interface](web-interface.md#wifi)); the case arises only on a radio that is both companion and depot and has joined one, whose WebSocket reached from that station network is not trusted. The password and the keys therefore never cross an open or shared network in clear.
 
 | Op | Allowed |
 |---|---|
