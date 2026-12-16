@@ -669,9 +669,9 @@ A record of up to 167 bytes fits one part at F = 173; the largest takes three. E
 
 | App | USB serial | BLE | Depot web page |
 |---|---|---|---|
-| Android | yes, USB OTG | depots built on the companion | ESP32, in the browser |
-| Windows, macOS, Linux | yes | depots built on the companion | ESP32, in the browser |
-| iOS | no | depots built on the companion | ESP32, in the browser |
+| Android | yes, USB OTG | depots built on the companion | ESP32: in the browser, or the app over the depot's access point ([web console](web-console.md#transports)) |
+| Windows, macOS, Linux | yes | depots built on the companion | ESP32: in the browser, or the app over the depot's access point ([web console](web-console.md#transports)) |
+| iOS | no | depots built on the companion | ESP32: in the browser, or the app over the depot's access point ([web console](web-console.md#transports)) |
 | Web build | Web Serial: Chromium-based browsers only, not Safari or Firefox | Web Bluetooth: Chromium-based browsers only | no: a page served over HTTPS cannot open the depot's plain `ws://` endpoint; use the depot's own page |
 
 An nRF52 depot built on the repeater (a solar RAK4631, say) has neither WiFi nor a BLE companion interface, so it is provisioned from Android, a computer or a Chromium browser. `DEPOT_RESET` needs USB, so not from iOS.
