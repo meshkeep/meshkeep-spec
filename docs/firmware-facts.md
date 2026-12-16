@@ -79,6 +79,9 @@ What the [companion protocol](companion-protocol.md) extends.
 | ESP32 BLE builds set the local MTU to `MAX_FRAME_SIZE` (176), so the negotiated ATT MTU is at most 176 and one write or notification carries at most 173 bytes of frame. nRF52 builds request maximum bandwidth (`BANDWIDTH_MAX`), which allows a larger MTU. | [src/helpers/esp32/SerialBLEInterface.cpp L29][M-blemtu], [src/helpers/nrf52/SerialBLEInterface.cpp L138][M-blebw] |
 | USB serial cannot tell whether an app is attached: `isConnected` always returns true. WiFi reports its TCP client. | [src/helpers/ArduinoSerialInterface.cpp L16-18][M-sercon], [src/helpers/wifi/SerialWifiInterface.cpp L170-172][M-wificon] |
 | `CMD_SET_DEVICE_TIME` refuses a time earlier than the RTC's current time with `ERR_CODE_ILLEGAL_ARG`. | [examples/companion_radio/MyMesh.cpp L1278-1287][M-settime] |
+| Over serial a frame from the app is `<`, a 2-byte little-endian length and the frame; one to the app is `>`, the length and the frame. Bytes before a `<` are skipped. | [src/helpers/ArduinoSerialInterface.cpp L24-72][M-serframe] |
+| A companion serves several interfaces at once (`MultiSerialInterface`). USB serial is one of them only in builds that define `ENABLE_USB_INTERFACE`; for the Heltec V3 and V4, RAK4631 and T3-S3 upstream defines it only in the `companion_radio_usb` builds, not the BLE or WiFi ones. | [examples/companion_radio/main.cpp L20-22, L72-76, L266-271][M-multi], [variants/heltec_v3/platformio.ini L151-198][M-hv3envs] |
+| The repeater's USB serial is a line CLI, not companion framing: characters are echoed, a line ends at `\r`, the buffer is 160 bytes, and the reply is printed as text. Every command the CLI matches starts with a lower-case letter. | [examples/simple_repeater/main.cpp L20, L120-165][M-rptcli], [examples/simple_repeater/MyMesh.cpp L1334-1421][M-rptcmd], [src/helpers/CommonCLI.cpp L183-450][M-clicmds] |
 
 ## MeshCore Open
 
@@ -255,6 +258,12 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-wifirx]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/wifi/SerialWifiInterface.cpp#L130-L133
 [M-blerx]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/nrf52/SerialBLEInterface.cpp#L387-L388
 [M-sercon]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/ArduinoSerialInterface.cpp#L16-L18
+[M-serframe]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/ArduinoSerialInterface.cpp#L24-L72
+[M-multi]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/main.cpp#L20-L271
+[M-hv3envs]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/heltec_v3/platformio.ini#L151-L198
+[M-rptcli]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/main.cpp#L120-L165
+[M-rptcmd]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L1334-L1421
+[M-clicmds]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/CommonCLI.cpp#L183-L450
 [M-wificon]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/wifi/SerialWifiInterface.cpp#L170-L172
 [M-settime]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1278-L1287
 [M-blemtu]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/esp32/SerialBLEInterface.cpp#L29

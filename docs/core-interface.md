@@ -40,6 +40,7 @@ pub enum ConfigItem<'a> {
     DepotChannel(&'a [u8]),    // wire format section 8, as provisioned
     Invite(&'a str),           // wire format section 9, MESHKEEP: text
     RemoveChannel(u8),         // channel hash
+    DepotRemove([u8; 4]),      // depot ID: remove a depot channel
 }
 
 pub enum Output<'a> {
@@ -171,7 +172,7 @@ typedef struct {
     const mk_storage_ops *store;                                       /* NULL without a depot role */
 } mk_platform;
 
-enum { MK_CFG_DEPOT_CHANNEL = 1, MK_CFG_INVITE = 2, MK_CFG_REMOVE_CHANNEL = 3 };
+enum { MK_CFG_DEPOT_CHANNEL = 1, MK_CFG_INVITE = 2, MK_CFG_REMOVE_CHANNEL = 3, MK_CFG_DEPOT_REMOVE = 4 };
 enum { MK_OUT_PERSIST = 1, MK_OUT_EVENT = 2 };
 enum { MK_RX_IGNORED = 0, MK_RX_TAKEN = 1 };
 
@@ -190,7 +191,18 @@ typedef struct {
     uint8_t  faults;               /* bit 0 storage fault */
     uint32_t heap_budget, heap_used, heap_peak;
     int32_t  last_error;
+    uint32_t store_bytes, store_used; /* depot: log space and bytes in live segments */
+    uint32_t running_s;            /* depot: running time */
 } mk_status;
+
+typedef struct {                   /* one depot channel, for provisioning */
+    uint8_t  channel_hash;
+    uint8_t  depot_id[4];
+    uint16_t store_epoch;
+    uint32_t held_packets, oldest_held_s;
+    uint8_t  area_path_count;
+    uint8_t  area_paths_digest[4]; /* SHA-256 of count and paths, bytes 0-3 */
+} mk_depot_channel;
 
 uint32_t mk_abi_version(void);
 int32_t  mk_init(uint32_t abi_major, uint32_t abi_minor, const mk_platform *platform, mk_core **out);
@@ -206,6 +218,8 @@ int32_t  mk_poll_output(mk_core *c, uint8_t *kind, uint8_t key[MK_KEY_LEN], uint
 int32_t  mk_persist_done(mk_core *c, mk_now now, bool ok);
 int32_t  mk_poll_tx(mk_core *c, mk_now now, uint8_t *buf, size_t cap, size_t *len, uint8_t *tx_class);
 int32_t  mk_status_read(const mk_core *c, mk_status *out);
+/* Returns 1 and fills out for the depot channel at index in slot order, 0 past the last. */
+int32_t  mk_depot_channel_read(const mk_core *c, uint8_t index, mk_depot_channel *out);
 ```
 
 `mk_rx` returns `MK_RX_IGNORED` or `MK_RX_TAKEN`. `mk_poll_output` with `MK_OUT_EVENT` leaves `key` untouched.
@@ -262,7 +276,7 @@ The app and the browser use `meshkeep-api`: `Session` wraps `Node<NoStorage>` wi
 pub struct Session { /* Node<NoStorage> */ }
 
 pub struct RecordKey { pub class: u8, pub id: Vec<u8> }   // id is 16 bytes
-pub enum ConfigItem { DepotChannel(Vec<u8>), Invite(String), RemoveChannel(u8) }
+pub enum ConfigItem { DepotChannel(Vec<u8>), Invite(String), RemoveChannel(u8), DepotRemove([u8; 4]) }
 pub enum Output { Persist { key: RecordKey, value: Vec<u8> }, Event(Event) }
 pub struct TxPacket { pub raw: Vec<u8>, pub class: u8 }
 
@@ -283,6 +297,9 @@ impl Session {
     // Codecs for a host that talks to a radio running the core.
     pub fn encode_command(cmd: Command, peer_version: u8) -> Result<Vec<u8>, ApiError>;
     pub fn decode_event(bytes: Vec<u8>) -> Result<Event, ApiError>;
+
+    // Depot provisioning: the depot channel record for one depot, from the channel secret.
+    pub fn depot_record(channel_secret: Vec<u8>, depot_id: Vec<u8>, area_paths: Vec<Vec<u8>>) -> Result<Vec<u8>, ApiError>;
 }
 ```
 

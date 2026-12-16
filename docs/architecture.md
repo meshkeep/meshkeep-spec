@@ -40,7 +40,7 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 
 ## Trust and provisioning
 
-Before the event the organiser creates the channel and provisions each depot off air with its keys and the event's area paths ([wire format](wire-format.md#8-depot-provisioning)). The app produces the invite: a `MESHKEEP:` string carrying the channel secret, validity window, pinned depot IDs, region and event name, shown as a QR code in person or shared in a closed organisers' group, never over MeshCore ([wire format](wire-format.md#9-invite)).
+Before the event the organiser creates the channel and provisions each depot off air with its keys and the event's area paths, from the app over USB or BLE or from the depot's web page, through the companion sub-protocol and behind a password the organiser sets when first claiming the depot ([wire format](wire-format.md#8-depot-provisioning), [ADR 0033](adr/0033-depot-provisioning.md)). The app chooses each depot's ID and pins it in the invite. The app produces the invite: a `MESHKEEP:` string carrying the channel secret, validity window, pinned depot IDs, region and event name, shown as a QR code in person or shared in a closed organisers' group, never over MeshCore ([wire format](wire-format.md#9-invite)).
 
 Anyone holding the invite is a member, so it is handled like a password. Members are trusted: any member could impersonate another or forge a Stored mark, and the design makes that visible rather than impossible. Depots hold only keys derived one way from the channel secret, so a stolen depot reads nothing ([ADR 0016](adr/0016-keyed-admission.md)).
 
