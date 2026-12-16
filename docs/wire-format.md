@@ -501,7 +501,7 @@ Provisioning is part of the Meshkeep sub-protocol of the [companion protocol](co
 
 - **Depots built on the companion** (a depot that is also a companion) speak companion framing over USB serial and BLE. Depot builds enable the USB interface alongside BLE, which upstream does only in its USB companion builds ([firmware facts](firmware-facts.md#companion-protocol-codes)). Depots do not run upstream's TCP companion server, over WiFi or Ethernet.
 - **Depots built on the repeater** keep the repeater's serial CLI, and the fork's serial loop also reads companion frames: a `<` received as the first byte of a line starts a frame, read as the companion reads one (2-byte little-endian length, then the frame), without echo. No upstream CLI command starts with `<`, so no command line is taken for a frame. A frame not complete within 1 s of its `<` is discarded and the loop goes back to the CLI, so a stray `<` typed at the console does not wedge it. Frames other than `CMD_MESHKEEP` are answered `RESP_CODE_ERR` with `ERR_CODE_UNSUPPORTED_CMD`. Replies are `>` frames as from a companion. A CLI line ends the Meshkeep session on that port. These builds serve no BLE companion interface.
-- **Web endpoint** (ESP32): the WebSocket `/mk` of the [web interface](https://github.com/meshkeep/meshkeep-spec/issues/24). Each binary message carries exactly one frame, without the serial `<` or `>` header or length; text messages are ignored. F is 173. Each connection is one client, and its session ends when it closes. The page's login is `UNLOCK` over this WebSocket; there is no other web password scheme.
+- **Web endpoint** (ESP32): the WebSocket `/mk` of the [web interface](web-interface.md). Each binary message carries exactly one frame, without the serial `<` or `>` header or length; text messages are ignored. F is 173. Each connection is one client, and its session ends when it closes. The page's login is `UNLOCK` over this WebSocket; there is no other web password scheme.
 
 **Telling the builds apart.** On a serial port the app first runs the stock handshake. A companion build answers it as a stock companion does, and the app parses every `>` frame as usual. A repeater build answers `RESP_CODE_ERR`. The app then skips bytes outside frames (CLI echo, `  -> ` replies and log lines) and accepts a `>` frame only if its length is 2 to 176 and its first byte is `RESP_CODE_MESHKEEP`, `PUSH_CODE_MESHKEEP` or `RESP_CODE_ERR`. A garbled frame costs one reply, which the app's 2 s timeout and resend cover.
 
@@ -515,7 +515,7 @@ A depot holds one **provisioning password**, set by the first organiser to claim
 
 - USB or hardware serial;
 - BLE with upstream's passkey pairing, which encrypts the link and protects it against a man in the middle ([firmware facts](firmware-facts.md#companion-protocol-codes));
-- the `/mk` WebSocket reached through the radio's own WPA2 access point, whose password is random per radio ([web interface](https://github.com/meshkeep/meshkeep-spec/issues/24)).
+- the `/mk` WebSocket reached through the radio's own WPA2 access point, whose password is random per radio ([web interface](web-interface.md)).
 
 Over anything else (the WebSocket reached from a station network the radio has joined, say) they are answered `NOT_ALLOWED`. The password and the keys therefore never cross an open or shared network in clear.
 
@@ -524,7 +524,7 @@ Over anything else (the WebSocket reached from a station network the radio has j
 | `HELLO`, `DEPOT_INFO` | any session |
 | `UNLOCK` | any session on a trusted transport |
 | `SET_PASSWORD` | a trusted transport: any session while no password is set, afterwards an unlocked session |
-| `DEPOT_CHANNEL`, `DEPOT_SETTINGS`, `CONFIGURE` kinds 1 and 4 | an unlocked session (so a trusted transport); otherwise `LOCKED` |
+| `DEPOT_CHANNEL`, `DEPOT_ANNOUNCEMENTS`, `DEPOT_SETTINGS`, `CONFIGURE` kinds 1 and 4 | an unlocked session (so a trusted transport); otherwise `LOCKED` |
 | `DEPOT_RESET` | USB or hardware serial only, no password |
 
 **Status order.** A depot op is checked in this order, and the first that applies is the answer: `NO_SESSION`, `UNKNOWN_OP` (no depot role), `NOT_ALLOWED`, `LOCKED`, `BAD_FRAME`. A chunked op is checked at part 0, so a locked client sends no further parts.
@@ -552,7 +552,7 @@ Within one depot, D names a depot channel:
 
 ### Depot ops
 
-Ops appended to the [companion protocol](companion-protocol.md#ops), on a radio with the depot role. A radio without it answers them `UNKNOWN_OP`. 0x0C is the web interface's `DEPOT_ANNOUNCEMENTS` ([#24](https://github.com/meshkeep/meshkeep-spec/issues/24)).
+Ops appended to the [companion protocol](companion-protocol.md#ops), on a radio with the depot role. A radio without it answers them `UNKNOWN_OP`.
 
 | Op | Name | Chunked | Purpose |
 |---|---|---|---|
@@ -561,6 +561,7 @@ Ops appended to the [companion protocol](companion-protocol.md#ops), on a radio 
 | 0x09 | `SET_PASSWORD` | yes | claim the depot, or change the password |
 | 0x0A | `DEPOT_CHANNEL` | no | one depot channel's status, by index |
 | 0x0B | `DEPOT_RESET` | no | wipe every depot channel, the password and the store |
+| 0x0C | `DEPOT_ANNOUNCEMENTS` | no | one depot channel's last announcements, by index |
 | 0x0D | `DEPOT_SETTINGS` | no | set depot-wide settings |
 
 Adding and removing use `CONFIGURE` ([companion protocol](companion-protocol.md#configure-0x04)):
@@ -598,6 +599,17 @@ Both password ops are chunked so a 63-byte password fits at any F: a password of
 **DEPOT_CHANNEL (0x0A).** Request body: index (1), from 0. Response body: channels (1), then for the channel at that index in slot order: channel hash (1), depot ID (4), store epoch (2), held packets (4), oldest held seconds (4), area path count (1), area paths digest (4). 21 bytes. The digest is SHA-256 over the record's area path count and paths, bytes 0-3, so the app can check them against what it sent. An index at or beyond the count gets `OK` with channels only.
 
 **DEPOT_RESET (0x0B).** Request body: `WIPE` (4 ASCII bytes); anything else is `BAD_FRAME`. The firmware does it without the core: it deletes every depot-channel keyed record and the password record, erases the store (the flash partition, or the store file on microSD), answers `OK` once that is durable, and reboots. At the next start the core finds no depot channel and a blank log, so a channel provisioned afterwards starts in a new epoch. Member-role records and MeshCore settings are untouched.
+
+**DEPOT_ANNOUNCEMENTS (0x0C).** Request body: index (1), from 0. Response body: channels (1), then for the channel at that index in slot order a count k (1) and k entries, newest first:
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 4 | depot time | running time in seconds when sent |
+| 1 | kind | 0 idle, 1 new prefixes |
+| 1 | where | 0 zero-hop, 1 to 8 area path n, 0xFF a reversed arrival path |
+| 1 | prefixes | number listed |
+
+At most 8 entries, so at most 58 bytes, within F - 4 at the smallest F. An index at or beyond the count gets `OK` with channels only. The depot keeps the last 8 announcements per channel in RAM; a reboot clears them. The [web interface](web-interface.md#depot-page) shows them.
 
 ### Depot settings
 
@@ -720,7 +732,7 @@ Upstream's stock ESP-NOW bridge is out of scope for version 1. Meshkeep never us
 Sources in [firmware facts](firmware-facts.md#esp-now).
 
 - **Frames.** Every Meshkeep frame fits 250 bytes. ESP-NOW's own encryption is not used: frames are authenticated and encrypted here, as link packets are, and no peer is added with a key.
-- **Channel.** ESP-NOW runs on the radio's current WiFi channel. A depot's channel is a depot-wide setting, `ESPNOW_CHANNEL` (**Proposed** default 1), set with `DEPOT_SETTINGS` ([depot settings](#depot-settings)). Companions learn it from the invite ([section 9](#bytes)), else use 1. A radio whose WiFi is a station on an access point is on that access point's channel, so a depot that joins a WiFi network needs its channel set to that network's; its own access point, when on, uses the same channel.
+- **Channel.** ESP-NOW runs on the radio's current WiFi channel. A depot's channel is a depot-wide setting, `ESPNOW_CHANNEL` (**Proposed** default 1), set with `DEPOT_SETTINGS` ([depot settings](#depot-settings)). Companions learn it from the invite ([section 9](#bytes)), else use 1. Depots join no WiFi network ([web interface](web-interface.md#wifi)), so a depot stays on its setting, and its own access point, when on, uses the same channel. A companion that joins a WiFi network is on that network's channel.
 - **Peers.** Broadcast for beacons; unicast for sessions, with a peer entry added at the hello and removed when the session ends. A depot holds at most `ESPNOW_SESSIONS` (**Proposed** 4) sessions at once, which keeps it well inside the peer table.
 - **When it listens.** ESP-NOW needs the WiFi radio in station mode, not an access point or an association. On ESP32 depots it runs whenever the depot is on, under the ESP-NOW [depot setting](#depot-settings) (`espnow`, on or off, default on), whatever the access point is doing. On companions it is off unless the member turns it on.
 - **Power.** Listening keeps the WiFi receiver on all the time, an estimated 100 mA more than a LoRa-only depot, about 8 Wh a day at 3.3 V. A solar depot that must sync needs panel and battery sized for that; otherwise the organiser turns `espnow` off for it and it syncs over LoRa only. Bench test 9 measures the current. A companion with ESP-NOW on pays the same while it is on.
@@ -893,7 +905,7 @@ All Proposed.
 | Invite format, max depots | 1, 8 |
 | Depot channels per depot | 9 |
 | Area paths per depot channel | at most 8, each at most 32 bytes of path |
-| Depot ops | 0x07 `DEPOT_INFO`, 0x08 `UNLOCK`, 0x09 `SET_PASSWORD`, 0x0A `DEPOT_CHANNEL`, 0x0B `DEPOT_RESET`, 0x0D `DEPOT_SETTINGS` (0x0C is the web interface's) |
+| Depot ops | 0x07 `DEPOT_INFO`, 0x08 `UNLOCK`, 0x09 `SET_PASSWORD`, 0x0A `DEPOT_CHANNEL`, 0x0B `DEPOT_RESET`, 0x0C `DEPOT_ANNOUNCEMENTS`, 0x0D `DEPOT_SETTINGS` |
 | Depot settings | ESP-NOW on (default), channel 1 to 13 (default 1) |
 | Provisioning password | 8 to 63 bytes; PBKDF2-HMAC-SHA256, 16-byte salt, 4096 iterations; one persisted failure count, 5 failures then 60 s between tries; unlock idles out after 10 minutes |
 | Web endpoint | WebSocket `/mk`, one frame per binary message; trusted only through the radio's own access point |

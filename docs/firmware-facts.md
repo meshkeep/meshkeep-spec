@@ -93,6 +93,7 @@ Checked at zjs81/meshcore-open commit [`0d460af`](https://github.com/zjs81/meshc
 |---|---|
 | Channel data frames are acted on only for data type 0xAE1C (images, when enabled) and 0x0100 (its games); any other data type is not shown. | [lib/connector/meshcore_connector.dart L7566-7585][O-cd], [lib/services/image_chunk_transport.dart L1384][O-img], [lib/games/chess/chess_link.dart L76][O-chess], [lib/games/game_packet.dart L8][O-gtype] |
 | The app reads every channel slot of the connected companion to build its channel list. | [lib/connector/meshcore_connector.dart L6957-6990][O-getch] |
+| The web release BETA-99.0.5 (`meshcore-open-99.0.5+31-web.zip`) holds `main.dart.js` of 15.2 MB (4.5 MB gzipped), CanvasKit renderers of 3.6 to 7.3 MB (1.5 to 2.9 MB gzipped; the smallest, skwasm, needs cross-origin isolation) and 2.2 MB of fonts. Measured from the release asset. | [release BETA-99.0.5][O-web] |
 
 ## Firmware hooks
 
@@ -139,6 +140,21 @@ ESP-IDF and PlatformIO facts link to the tagged versions the pinned commit build
 | In ESP-IDF v4.4.7 an ESP-NOW frame carries at most 250 bytes of data, and a node holds at most 20 peers, of which at most 6 encrypted (the Arduino ESP32-S3 build configures 7). Encrypted broadcast is not supported. | [esp_now.h L48-51][E-limits], [Arduino ESP32-S3 sdkconfig L1258][E-enc], [ESP-NOW guide L56][E-guide] |
 | A peer with channel 0 uses the channel the station or soft AP is on; any other value must equal it. So ESP-NOW shares the radio's one WiFi channel. | [esp_now.h L67-69][E-peer], [ESP-NOW guide L77][E-guide] |
 | The default ESP-NOW rate is 1 Mbps. A unicast send succeeds once the frame is acknowledged at the MAC layer; delivery to the application is not guaranteed, so applications acknowledge and retransmit themselves. Espressif recommends sending the next frame only after the previous send callback. | [ESP-NOW guide L15, L82-85][E-guide] |
+
+## WiFi and web
+
+What the [web interface](web-interface.md) builds on.
+
+| Fact | Source |
+|---|---|
+| ESP32 builds use `platformio/espressif32@6.11.0`, which builds with arduino-esp32 2.0.17 (ESP-IDF 4.4). Its prebuilt ESP32-S3 SDK enables access point mode and `esp_http_server` WebSocket support (`CONFIG_ESP_WIFI_SOFTAP_SUPPORT`, `CONFIG_HTTPD_WS_SUPPORT`); checked in the framework-arduinoespressif32 3.20017 package, `tools/sdk/esp32s3/sdkconfig` L1049, L1256. | [platformio.ini L59][M-esp32plat] |
+| Repeater and room server builds on ESP32 have `start ota`: it opens an open access point `MeshCore-OTA` (no password) and serves an OTA page with ESPAsyncWebServer and AsyncElegantOTA. ESPAsyncWebServer and AsyncTCP are LGPL-3.0. The code is compiled only with `ADMIN_PASSWORD` set and `DISABLE_WIFI_OTA` unset; repeater builds take the libraries through `esp32_ota.lib_deps`. | [src/helpers/ESP32Board.cpp L10-L44][M-ota], [src/helpers/CommonCLI.cpp L221-L224][M-otacli], [platformio.ini L67-L70][M-otadeps] |
+| The companion's TCP server listens on port 5000 (`TCP_PORT`), takes the companion protocol with no authentication, and is advertised over mDNS as `_meshcore._tcp`. | [examples/companion_radio/main.cpp L51-L52, L260, L298][M-tcpport] |
+| The companion CLI, reached with `CMD_RUN_CLI_COMMAND` or over USB serial in CLI rescue, has `set wifi.ssid`, `set wifi.pwd`, `get wifi.pwd`, `set wifi.clear`, `set wifi.enabled`, `get wifi.status` and `get wifi.ip`; settings apply after a reboot. WiFi starts at boot only if `wifi_enabled` is set and an SSID is known, as a station. | [examples/companion_radio/MyMesh.cpp L1107-L1118, L2169-L2215][M-wificli], [examples/companion_radio/main.cpp L224-L262][M-wifiboot] |
+| A repeater runs CLI commands sent as text messages by a logged-in admin over LoRa. | [examples/simple_repeater/MyMesh.cpp L830-L873][M-remcli] |
+| Heltec V3, Heltec V4, LilyGo T3-S3 and T-Beam Supreme builds all define `PIN_USER_BTN=0`. | [variants/heltec_v3/platformio.ini L24][M-btnv3], [variants/heltec_v4/platformio.ini L26][M-btnv4], [variants/lilygo_t3s3/platformio.ini L17][M-btnt3], [variants/lilygo_tbeam_supreme_SX1262/platformio.ini L29][M-btntb] |
+| Upstream release images at `a292187` (v1.19.0), app image without bootloader: T3-S3 SX1262 repeater 1,117,776 bytes and BLE companion 1,221,024 bytes (no WiFi interface); Heltec V3 repeater 1,187,632 bytes and BLE companion, which includes the WiFi interface, 1,680,064 bytes. | [repeater-v1.19.0][M-rel-rep], [companion-v1.19.0][M-rel-comp] |
+| Flash and partition tables: T3-S3 4 MB with `default.csv`; T-Beam Supreme 8 MB with `default_8MB.csv`; Heltec V4 16 MB with `default_16MB.csv`; Heltec V3 uses PlatformIO's `esp32-s3-devkitc-1`, 8 MB with `default_8MB.csv`. In arduino-esp32 2.0.17 those give two app slots of 1.25, 3.19 and 6.25 MB and SPIFFS of 1.38, 1.5 and 3.38 MB. | [boards/t3_s3_v1_x.json L5, L35][M-fl-t3], [variants/lilygo_tbeam_supreme_SX1262/platformio.ini L39-L40][M-btntb], [boards/heltec_v4.json L5, L33][M-fl-v4], [variants/heltec_v3/platformio.ini L3][M-fl-v3], [arduino-esp32 2.0.17 tools/partitions][A-parts] |
 
 ## UK network
 
@@ -290,3 +306,22 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-settime]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L1278-L1287
 [M-blemtu]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/esp32/SerialBLEInterface.cpp#L29
 [M-blebw]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/nrf52/SerialBLEInterface.cpp#L138
+[M-esp32plat]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/platformio.ini#L59
+[M-ota]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/ESP32Board.cpp#L10-L44
+[M-otacli]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/CommonCLI.cpp#L221-L224
+[M-otadeps]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/platformio.ini#L67-L70
+[M-tcpport]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/main.cpp#L51-L52
+[M-wificli]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L2169-L2215
+[M-wifiboot]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/main.cpp#L224-L262
+[M-remcli]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L830-L873
+[M-btnv3]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/heltec_v3/platformio.ini#L24
+[M-btnv4]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/heltec_v4/platformio.ini#L26
+[M-btnt3]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/lilygo_t3s3/platformio.ini#L17
+[M-btntb]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/lilygo_tbeam_supreme_SX1262/platformio.ini#L29-L40
+[M-fl-t3]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/t3_s3_v1_x.json#L5-L35
+[M-fl-v4]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/boards/heltec_v4.json#L5-L33
+[M-fl-v3]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/variants/heltec_v3/platformio.ini#L3
+[A-parts]: https://github.com/espressif/arduino-esp32/tree/2.0.17/tools/partitions
+[O-web]: https://github.com/zjs81/meshcore-open/releases/tag/BETA-99.0.5
+[M-rel-rep]: https://github.com/meshcore-dev/MeshCore/releases/tag/repeater-v1.19.0
+[M-rel-comp]: https://github.com/meshcore-dev/MeshCore/releases/tag/companion-v1.19.0

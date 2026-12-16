@@ -33,7 +33,7 @@ Sync frames are authenticated and encrypted with Meshkeep keys; packets are alre
 ## Consequences
 
 - nRF52 companions (RAK, Seeed trackers) and stock companions cannot take part; they sync over LoRa.
-- ESP-NOW and WiFi share the radio's channel. A depot that joins a WiFi network moves to that network's channel, so its channel setting, and the invite, must match it.
+- ESP-NOW and WiFi share the radio's channel. Depots join no WiFi network, so they stay on their channel setting; a companion that joins one moves to that network's channel.
 - Listening all the time costs a depot power; solar depots are sized for it or run without ESP-NOW.
 - Fingerprints of depots that evict at different times never match, so same-site depots sync every minute; cursors keep that to a few frames.
 - Beacons show, to anyone in range, which depot IDs and channel hashes are present, as LoRa already does, and when a depot's set changes, which on LoRa shows only as arrivals.
