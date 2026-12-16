@@ -7,14 +7,14 @@ Internal, for maintainers. How a Meshkeep release is cut across repos so the app
 | Repo | Tag or trigger | Workflow | Result |
 | --- | --- | --- | --- |
 | meshkeep-core | `fieldtest-core-vN` (N from 1) | `ci` | CI on the tag; the commit the app pins for a field test |
-| meshkeep-core | `v*` | `ci`, `ffi` | CI only today. Binaries, tarballs and `.deb` per architecture: not yet ([#177](https://github.com/meshkeep/meshkeep-spec/issues/177), `release.yml`) |
+| meshkeep-core | `v*` | `ci`, `ffi`, `rfc6330`, `raptorq-spike` | CI and the conformance suite only today. Binaries, tarballs and `.deb` per architecture: not yet ([#177](https://github.com/meshkeep/meshkeep-spec/issues/177), `release.yml`) |
 | meshkeep-core | `vectors-v1` | none | Marks the conformance vector set. Not a release |
 | meshkeep-app | `fieldtest-v*` | `meshkeep-ios` | Signed iOS build to TestFlight |
 | meshkeep-app | `fieldtest-v*` | `meshkeep-android-release` | Signed APK on a GitHub Release and AAB on the Play internal track (branch `android-release-174`, not on `main` yet; [#174](https://github.com/meshkeep/meshkeep-spec/issues/174)) |
 | meshkeep-app | `v*` | `meshkeep-ci` | CI only; no signing, no store |
 | meshkeep-app | `meshkeep-v*` | none | Release builds, not yet ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174) names it for Play) |
 | meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep builds` | Firmware for every env, labelled `vX.Y.Z-upstream-A.B.C` |
-| meshkeep-proxy | not covered here | | apt package, renamed from `meshkeep` to `meshkeep-proxy` with a transitional `meshkeep` package ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)) |
+| meshkeep-proxy | `v*` | `ci` | apt package; apt package, renamed from `meshkeep` to `meshkeep-proxy` with a transitional `meshkeep` package ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)) |
 | meshkeep.github.io | push to `main` | GitHub Pages | The site, including `status.html` |
 
 Firmware tags follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/UPSTREAM.md): take the upstream `companion-vX.Y.Z` tag, pass the compatibility test, merge, then tag `main`.
@@ -29,8 +29,8 @@ Firmware tags follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep
 ## Order
 
 1. Core: CI green on `main`. Tag `fieldtest-core-vN` (or `vX.Y.Z` once [#177](https://github.com/meshkeep/meshkeep-spec/issues/177) lands) on that commit.
-2. App: set `rev` and the tag comment in `rust/Cargo.toml` to the core tag's full SHA, update `lib/meshkeep/ui/core_version.dart` to match, set `version:` in `pubspec.yaml`, and merge with `meshkeep-ci` green.
-3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight; Android to GitHub Releases and Play internal.
+2. App: set `rev` and the tag comment in `rust/Cargo.toml` to the core tag's full SHA, update `lib/meshkeep/ui/core_version.dart` to match and the version note in `docs/meshkeep/bridge.md` (the `Cargo.toml` pin changes only together with it), set `version:` in `pubspec.yaml`, and merge with `meshkeep-ci` green.
+3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight. Android to GitHub Releases and Play internal: not yet, the workflow is only on branch `android-release-174` ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174)).
 4. Depot: release the package from the same core tag (not yet, [#177](https://github.com/meshkeep/meshkeep-spec/issues/177)). Until then, build `mkhost` from the tag.
 5. Site: update `status.html` in meshkeep.github.io and push to `main`.
 6. Firmware, when it changed: follow UPSTREAM.md, tag last.
@@ -38,8 +38,11 @@ Firmware tags follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep
 ## Checks before tagging
 
 - CI green on the exact commit being tagged.
-- The depot's first log line and the app's About screen show the same core commit.
+- Core: `rfc6330` passed on that commit. It runs on pushes to `main`, not on `fieldtest-core-v*` tags, so check the `main` run before tagging.
+- The depot's first log line and the app's About screen show the same core commit (the About screen shows a 7-character prefix of the 12-digit `CORE_COMMIT`; compare the prefix).
 - The app's pinned `rev` is a commit that carries a core tag.
+
+Known mismatch: the comment in the app's `core_version.dart` says the version becomes the tag name once the core is tagged. It stays a short SHA, as above.
 
 ## Who does what
 
