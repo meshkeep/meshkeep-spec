@@ -299,6 +299,7 @@ impl Session {
     pub fn decode_event(bytes: Vec<u8>) -> Result<Event, ApiError>;
 
     // Depot provisioning: the depot channel record for one depot, from the channel secret.
+    // Each area path is path_len || path, as in the record (wire format section 8).
     pub fn depot_record(channel_secret: Vec<u8>, depot_id: Vec<u8>, area_paths: Vec<Vec<u8>>) -> Result<Vec<u8>, ApiError>;
 }
 ```

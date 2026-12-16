@@ -33,7 +33,7 @@ Fragments follow from F: command data at most F - 5 bytes, event push data at mo
 
 **Command.** `CMD_MESHKEEP (1) || op (1) || tag (1) || body`. `tag` is chosen by the app and echoed in the response; the app uses a new tag for each request.
 
-**Chunked command.** Ops that carry a core encoding (up to 1024 bytes, `MK_RECORD_MAX`) split it: `CMD_MESHKEEP (1) || op (1) || tag (1) || part (1) || parts (1) || data`. Data is at most F - 5 bytes per frame. All parts of one transfer share the tag, op and `parts`, and go in order from part 0. The radio answers each part but the last with `CONTINUE`, whose body is the part number (1), and the last with the result.
+**Chunked command.** Ops marked chunked (a core encoding of up to 1024 bytes, `MK_RECORD_MAX`, or a password) split their data: `CMD_MESHKEEP (1) || op (1) || tag (1) || part (1) || parts (1) || data`. Data is at most F - 5 bytes per frame. All parts of one transfer share the tag, op and `parts`, and go in order from part 0. The radio answers each part but the last with `CONTINUE`, whose body is the part number (1), and the last with the result.
 
 - `parts` of 0 or above 32, a frame longer than F, or a part with no data: `BAD_FRAME`.
 - A part out of order, or a change of tag, op or `parts` before the last part: the partial transfer is discarded and the frame answered `BAD_SEQUENCE`. The app starts the transfer again.
@@ -57,7 +57,7 @@ Fragments follow from F: command data at most F - 5 bytes, event push data at mo
 | 6 | `NO_SESSION` | no `HELLO` in this session |
 | 7 | `LOCKED` | depot op needs an unlocked session ([depot provisioning](wire-format.md#who-may-provision)) |
 | 8 | `DENIED` | wrong password, or guessing held off |
-| 9 | `NOT_ALLOWED` | op not allowed on this transport |
+| 9 | `NOT_ALLOWED` | op not allowed on this transport ([trusted transports](wire-format.md#who-may-provision)) |
 | 0x80 + n | core error | the core returned `-n`, as in the [C ABI](core-interface.md#header-sketch): 0x85 `MK_ERR_INPUT`, 0x86 `MK_ERR_VERSION`, 0x88 `MK_ERR_FULL`, and so on |
 
 ## Session
@@ -78,7 +78,7 @@ The app runs the stock handshake (`CMD_DEVICE_QUERY`, `CMD_APP_START`) at connec
 | 0x04 | `CONFIGURE` | yes | join from an invite, apply an invite update, remove a channel |
 | 0x05 | `COMMAND` | yes | a core command: send a message, "Try again", fetch history, report state |
 | 0x06 | `READ_EVENTS` | no | stream journaled events from the app's cursor, then live |
-| 0x07 to 0x0B | depot ops | no | provision a depot: [wire format, depot ops](wire-format.md#depot-ops) |
+| 0x07 to 0x0D | depot ops | 0x08, 0x09 | provision a depot: [wire format, depot ops](wire-format.md#depot-ops) |
 
 Ops are only ever appended. A radio answers an op it does not know with `UNKNOWN_OP`.
 
