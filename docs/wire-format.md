@@ -398,6 +398,8 @@ A cached tag stays until its time stamp is 2 hours old, so a replay of an answer
 
 Size 28. A check is always answered with a status; a get with replays for what is held and a status if anything is not. A depot whose store is full and cannot evict, or that is otherwise unable to store, answers checks with code 3, so senders stop resending to it.
 
+**Known property: statuses to one tag share a keystream.** A status's counter block holds the request's tag N, kind and index 0, so every status a depot sends for one tag uses the same keystream: a replayed request can draw several (code 1 from the stale allowance, code 3 while stuck, code 2 over a limit). Someone who records two of them learns the XOR of their bodies, and with a guess at one, the depot running time, code, n and bitmap of the other. Nothing else leaks: the body holds no packet content, and the link MAC covers the ciphertext, so no status can be altered or forged. A fix (the depot time sent in the clear and placed in the counter block) is a wire change, proposed for decision before version 1 is frozen ([issue 185](https://github.com/meshkeep/meshkeep-spec/issues/185)).
+
 ### List (link kind 4)
 
 | Bytes | Field | Notes |
@@ -461,11 +463,11 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 ### Order and feedback
 
 1. On a push, the depot sends the batch packet, then `lacking + 2` repair symbols (ESI K upwards), with lacking capped at K.
-2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, cancel if they hear a need for the same batch with a count at least theirs, and otherwise send their own need.
+2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, then send their own need. A listener cancels its need only on hearing a need for the same batch that will also serve it: one with an empty bitmap and a count at least its own, or one whose bitmap names every source symbol it is missing. A need naming other source symbols does not cancel it, since the depot sends only those.
 3. The depot answers each need on its own, at most 3 rounds per batch. A need with a non-empty missing bitmap gets exactly the source symbols it names, as push symbols (link kind 7) with ESI below K. A need with an empty bitmap gets `count + 1` more repair symbols, with count capped at K + 2.
 4. A failed decode falls back to gets.
 
-**Depots without RaptorQ.** Area push is optional for a depot. A depot built without a RaptorQ encoder ignores push and need ops: it sends nothing and caches nothing. The member hears no batch and falls back to gets.
+**Depots without RaptorQ.** Area push is optional for a depot. A depot built without a RaptorQ encoder answers a push with a code 0 status with n 0, as a RaptorQ depot does for a push with nothing after `since`, within the reply limits, and ignores needs. The member treats that status as an answered push and fetches by gets, with no wait for a batch and no strike against the path.
 
 Source symbols go as push symbols, not replays, because only a push symbol carries the batch ID and ESI that let every listener feed it to the decoder.
 
@@ -850,7 +852,7 @@ Fields as in [announcements](#announce-link-kind-1), with first held index 0 whe
 
 ### Depot to depot
 
-- A depot that hears a beacon entry for a channel it serves, from another depot ID, with a set tag unlike its own, opens a session if it has the lower depot ID (unsigned little-endian uint32, as for announcements) and the retry gate allows: `DEPOT_SYNC_GAP` (**Proposed** 1 minute) since its last attempt with that depot if that session completed, else `ESPNOW_RETRY` (**Proposed** 10 s) doubling per failed attempt in a row, at most `DEPOT_SYNC_GAP`. An attempt is a hello sent; it completes when both sides have pulled and said bye.
+- A depot that hears a beacon entry for a channel it serves, from another depot ID, with a set tag unlike its own, opens a session if its depot ID is the lower, both read as unsigned little-endian uint32 (bytes `01 00 00 00` is 1, lower than `00 01 00 00`, 256), and the retry gate allows: `DEPOT_SYNC_GAP` (**Proposed** 1 minute) since its last attempt with that depot if that session completed, else `ESPNOW_RETRY` (**Proposed** 10 s) doubling per failed attempt in a row, at most `DEPOT_SYNC_GAP`. An attempt is a hello sent; it completes when both sides have pulled and said bye.
 - Each side then pulls from the other: list from its cursor for that peer, get what it lacks. The cursor is the `through` of the last list reply, per peer depot ID and peer epoch, RAM only; a new peer epoch or a restart starts from the peer's first held index.
 - A `FULL` depot does not pull an entry whose age at the peer is greater than its own oldest held age, so it does not take back what it has just evicted. Since a synced packet keeps its age, this holds after a restart too. Ages are running time at each depot and leave out time powered off, so this is approximate; a packet re-taken at the margin is held once and evicted again in turn.
 - A `STUCK` depot pulls nothing; it still serves.

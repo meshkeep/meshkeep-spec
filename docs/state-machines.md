@@ -148,9 +148,10 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `IDLE` | 30 minutes waiting for that announcement with none heard | `LISTING` | scan by lists from the epoch's first index (statuses carry no newest index); fetch only the newest `CATCHUP_LORA` of what it lacks, by the highest index listed, with normal backoff and caps; a lost page resumes from the cursor |
 | `LISTING` | list reply | `LISTING`, `FETCHING` or `IDLE` | advance cursor to `through`; more flag: list again; unknown prefixes: fetch |
 | `FETCHING` | more than 8 packets lacking | `PUSHING` | send a push op instead of gets |
+| `PUSHING` | code 0 status with n 0 to the push (nothing after `since`, or a depot without RaptorQ) | `BACKOFF` | then get the lacking packets; the push was answered, so the path is confirmed, not struck |
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get, up to 16 prefixes |
 | `FETCHING` | replay or overheard packet | `FETCHING` or `IDLE` | verify and store; done when nothing lacks |
-| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need at least as large is heard |
+| `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; send need after random 2 to 10 s unless a need that serves it is heard: an empty bitmap with a count at least its own, or a bitmap naming every source symbol it misses ([wire format](wire-format.md#order-and-feedback)) |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE` |
 | any request state | status code 1 (stale) | same | resend once with a fresh tag, stamped with the status's depot time |
@@ -227,7 +228,7 @@ Every depot announces on its own timers, whatever other depots of the channel an
 | list | list reply |
 | get | replays for held prefixes; status if any not held |
 | check | status with the bitmap; code 3 when `STUCK` |
-| push | batch and symbols per the [wire format](wire-format.md#6-area-push) |
+| push | batch and symbols per the [wire format](wire-format.md#6-area-push); a depot without RaptorQ answers a code 0 status with n 0 |
 | need | more repair symbols, at most 3 rounds per batch |
 
 ### Transmit order
