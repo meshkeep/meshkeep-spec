@@ -419,7 +419,7 @@ Why raw replays and not the original `GRP_DATA` sent along the path: a depot hol
 
 ### Reply limits
 
-A request is cheap and its replies are not, so a depot bounds what any requester, genuine or replaying, can make it send: at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests. Over a limit it sends one status with code 2 per path per 10 minutes and at most 20 an hour in total, then nothing. These are abuse bounds, not airtime limits.
+A request is cheap and its replies are not, so a depot bounds what any requester, genuine or replaying, can make it send: at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests. Over a limit it sends one status with code 2 per path per 10 minutes and at most 20 an hour in total, then nothing. These are abuse bounds, not airtime limits. They apply per depot ID, so a radio serving several channels applies them to each channel separately: only members of a channel can make requests to its depot ID. A radio's worst-case reply airtime therefore grows with its channel count; the firmware airtime factor, not these limits, bounds its total.
 
 ## 6. Area push
 
@@ -460,10 +460,12 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 
 ### Order and feedback
 
-1. The depot sends the batch packet, then the symbols the requester asked for: with one requester and a missing bitmap, exactly those source symbols, as push symbols (link kind 7) with ESI below K; otherwise `count + 2` repair symbols (ESI K upwards).
+1. On a push, the depot sends the batch packet, then `lacking + 2` repair symbols (ESI K upwards), with lacking capped at K.
 2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, cancel if they hear a need for the same batch with a count at least theirs, and otherwise send their own need.
-3. The depot sends `max(count) + 1` more repair symbols per round, at most 3 rounds per batch.
+3. The depot answers each need on its own, at most 3 rounds per batch. A need with a non-empty missing bitmap gets exactly the source symbols it names, as push symbols (link kind 7) with ESI below K. A need with an empty bitmap gets `count + 1` more repair symbols, with count capped at K + 2.
 4. A failed decode falls back to gets.
+
+**Depots without RaptorQ.** Area push is optional for a depot. A depot built without a RaptorQ encoder ignores push and need ops: it sends nothing and caches nothing. The member hears no batch and falls back to gets.
 
 Source symbols go as push symbols, not replays, because only a push symbol carries the batch ID and ESI that let every listener feed it to the decoder.
 
