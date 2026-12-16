@@ -12,7 +12,7 @@ An event is one channel and its plan:
 |---|---|
 | Invite | the current `MESHKEEP:` string: channel secret, version, validity window, pinned depots, region, event name, ESP-NOW channel ([invite](wire-format.md#9-invite)) |
 | Depots | per depot ID: a label (up to 32 characters, such as "Church tower"), area paths, state, notes, last visit |
-| Retired depots | depot IDs dropped from the invite, kept so the console can flag one still heard |
+| Retired depots | depot IDs dropped from the invite, kept so a visit can remove the channel from them |
 | Closed | set when the event is closed; the plan is then read-only |
 
 **Depot state.** Planned (a label and area paths, no ID yet), Provisioned (an ID pinned in the invite), Retired (dropped by a reissue). A depot is provisioned from its entry, through the flow in [depot provisioning](wire-format.md#sequences), and the console reissues the invite with the new ID.
@@ -57,7 +57,7 @@ The dashboard shows each fact with its source and age. Nothing is inferred from 
 | Last visit | per depot: firmware, faults, store used of store bytes, held packets, oldest held, epoch, last 8 announcements, ESP-NOW settings | a provisioning visit |
 | The organiser's outbox | messages Waiting for a depot or No depot in reach | the channel key |
 
-Flags: a depot not heard for 30 minutes during the validity window; a store epoch that differs from the last visit's (the depot was wiped or reflashed); store used above 90 %; a fault set; a retired depot still announcing; an area paths digest that differs from the plan.
+Flags: a depot not heard for 30 minutes during the validity window; a store epoch that differs from the last visit's (the depot was wiped or reflashed); store used above 90 %; a fault set; an area paths digest that differs from the plan.
 
 What it cannot show: when a member last checked with a depot (requests carry no member identity the console can see, and nothing on air reports it), and anything heard only out of the organiser's radio's range.
 
