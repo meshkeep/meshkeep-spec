@@ -608,7 +608,7 @@ Depot-wide settings, persisted by the firmware beside the password and kept acro
 | ESP-NOW | 0 off, 1 on | 1 on |
 | ESP-NOW channel | 1 to 13 | 1 |
 
-What they do is in [ESP-NOW sync](https://github.com/meshkeep/meshkeep-spec/issues/21). A depot without ESP-NOW (nRF52) reports both as 0.
+What they do is in [ESP-NOW sync](#10-esp-now-sync). A depot without ESP-NOW (nRF52) reports both as 0.
 
 **DEPOT_SETTINGS (0x0D).** Request body: ESP-NOW (1), ESP-NOW channel (1). Settings are only appended; a shorter body leaves later settings unchanged, and a body with none is `BAD_FRAME`. Response `OK` once persisted, and the settings take effect at once; `BAD_FRAME` for a value out of range, or for any body on a depot without ESP-NOW. They are read back in `DEPOT_INFO`.
 
@@ -672,7 +672,7 @@ The invite is how an organiser puts a station inside an event channel. **Anyone 
 | n | event name | UTF-8 |
 | 0 or 1 | ESP-NOW channel | optional, 1 to 13; absent means 1 |
 
-Two depots, a 12-character region and a 24-character name make 74 bytes. The ESP-NOW channel is the last byte, present only when the event's depots use a channel other than 1; readers take its presence from the length.
+Two depots, a 12-character region and a 24-character name make 74 bytes. The ESP-NOW channel is the last byte, present only when the event's depots use a channel other than 1; readers take its presence from the length. A reissued invite, including the one the depot web page shows after provisioning, keeps it. An invite update never carries it, so changing the channel means a new invite version scanned again.
 
 **Region names.** `#` followed by 1 to 29 characters from `a-z`, `0-9` and `-`, so at most 30 in all. Repeaters refuse most punctuation, cut longer names silently (which changes the key), and the key is case-sensitive ([firmware facts](firmware-facts.md#regions-flood-scopes)). The app generates the name when it creates an invite, from the event name in lower case with other characters dropped and a short random suffix, for example `#reading-half-k3f9`, and refuses any name outside these rules.
 
@@ -720,9 +720,9 @@ Upstream's stock ESP-NOW bridge is out of scope for version 1. Meshkeep never us
 Sources in [firmware facts](firmware-facts.md#esp-now).
 
 - **Frames.** Every Meshkeep frame fits 250 bytes. ESP-NOW's own encryption is not used: frames are authenticated and encrypted here, as link packets are, and no peer is added with a key.
-- **Channel.** ESP-NOW runs on the radio's current WiFi channel. A depot's channel is a depot-wide setting, `ESPNOW_CHANNEL` (**Proposed** default 1), set with the depot settings ([section 8](#8-depot-provisioning)). Companions learn it from the invite ([section 9](#bytes)), else use 1. A radio whose WiFi is a station on an access point is on that access point's channel, so a depot that joins a WiFi network needs its channel set to that network's; its own access point, when on, uses the same channel.
+- **Channel.** ESP-NOW runs on the radio's current WiFi channel. A depot's channel is a depot-wide setting, `ESPNOW_CHANNEL` (**Proposed** default 1), set with `DEPOT_SETTINGS` ([depot settings](#depot-settings)). Companions learn it from the invite ([section 9](#bytes)), else use 1. A radio whose WiFi is a station on an access point is on that access point's channel, so a depot that joins a WiFi network needs its channel set to that network's; its own access point, when on, uses the same channel.
 - **Peers.** Broadcast for beacons; unicast for sessions, with a peer entry added at the hello and removed when the session ends. A depot holds at most `ESPNOW_SESSIONS` (**Proposed** 4) sessions at once, which keeps it well inside the peer table.
-- **When it listens.** ESP-NOW needs the WiFi radio in station mode, not an access point or an association. On ESP32 depots it runs whenever the depot is on, under the depot setting `espnow` (on or off, default on), whatever the access point is doing. On companions it is off unless the member turns it on.
+- **When it listens.** ESP-NOW needs the WiFi radio in station mode, not an access point or an association. On ESP32 depots it runs whenever the depot is on, under the ESP-NOW [depot setting](#depot-settings) (`espnow`, on or off, default on), whatever the access point is doing. On companions it is off unless the member turns it on.
 - **Power.** Listening keeps the WiFi receiver on all the time, an estimated 100 mA more than a LoRa-only depot, about 8 Wh a day at 3.3 V. A solar depot that must sync needs panel and battery sized for that; otherwise the organiser turns `espnow` off for it and it syncs over LoRa only. Bench test 9 measures the current. A companion with ESP-NOW on pays the same while it is on.
 
 ### Keys
@@ -910,7 +910,6 @@ All Proposed.
 | Hello replay guard | last 64 Ni answered; 1 s for the first session frame |
 | `DEPOT_SYNC_GAP`, `MEMBER_SYNC_GAP` | 1 minute, 2 minutes |
 | `ESPNOW_RETRY` | 10 s, doubling per failed attempt, at most the sync gap |
-| Depot settings | `espnow` on by default; ESP-NOW channel 1 by default |
 
 ## Open points
 
