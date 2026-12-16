@@ -6,7 +6,7 @@ Meshkeep adds guaranteed delivery to MeshCore private channels for event organis
 
 This repo holds the design; code is in the repos below. Website: https://meshkeep.github.io.
 
-Messages that arrive. Meshkeep runs over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
+Meshkeep runs over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
 
 It is for event organisers: a RAYNET group or similar marshalling a walk or run, with net control, checkpoint marshals and sweep vehicles, typically 5 to 20 stations on kit and channels the organiser provisions. Walkers and runners are not members.
 
@@ -24,7 +24,7 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 - **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters relay an event's path-routed traffic without seeing anything and without any change by their owners; event floods stay on the organiser's own repeaters.
 - **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer.
 - **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
-- **Companions.** Stock companion firmware works. A Meshkeep firmware build adds an outbox and sync that run on the radio without a phone, and stays compatible with the main network.
+- **Companions.** Stock companion firmware works. A Meshkeep firmware build, in progress and not yet released, will add an outbox and sync that run on the radio without a phone, and stays compatible with the main network.
 - **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
 
 Start at [docs/README.md](docs/README.md).
@@ -35,7 +35,7 @@ Start at [docs/README.md](docs/README.md).
 |---|---|---|
 | meshkeep-spec | Architecture, decisions, wire format | This repo |
 | [meshkeep-core](https://github.com/meshkeep/meshkeep-core) | Protocol library and host depot (`mkhost`) | In progress |
-| [meshkeep-app](https://github.com/meshkeep/meshkeep-app) | Phone and desktop app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | In progress, test builds coming |
+| [meshkeep-app](https://github.com/meshkeep/meshkeep-app) | Phone and desktop app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | Test builds |
 | [meshkeep-firmware](https://github.com/meshkeep/meshkeep-firmware) | Companion and depot firmware: a fork of MeshCore | In progress, no build released |
 | [meshkeep-proxy](https://github.com/meshkeep/meshkeep-proxy) | Always-on storing proxy and web client for a companion | Released |
 | [meshkeep.github.io](https://github.com/meshkeep/meshkeep.github.io) | Website and guides | Live |
