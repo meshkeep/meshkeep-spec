@@ -173,7 +173,7 @@ Each transmitting start leaves up to `SEND_RESERVE` counter values unused, so in
 
 | State | Where | Written |
 |---|---|---|
-| Provisioning (wire format [section 8](wire-format.md#8-depot-provisioning)) | depot-channel keyed record | on provisioning and removal |
+| Provisioning (wire format [section 8](wire-format.md#8-depot-provisioning)) | depot channel record as received, a keyed record of its own (class 7) | on provisioning, on a change of area paths, and on removal |
 | Channel slot | depot-channel keyed record | on provisioning: the lowest free slot, with an epoch no live record in that slot carries |
 | Store epoch | depot-channel keyed record, holding the current epoch and the last 16 (**Proposed**); also in every packet record and checkpoint | when the epoch changes |
 | Arrival index | packet records; newest also in checkpoints | per packet |
@@ -181,6 +181,8 @@ Each transmitting start leaves up to `SEND_RESERVE` counter values unused, so in
 | Batch counter | none: the batch ID is the low 16 bits of the send counter, and batches live in RAM ([wire format](wire-format.md#batch-link-kind-6)) | |
 | Running time | a time ceiling in two checkpoints per raise, ahead of use; on microSD also the depot-channel keyed records; each packet's arrival time | every `TIME_RESERVE` of running time and at each start |
 | Replay cache, reply-limit counts, announcer queue, push batches | RAM only | |
+
+Each depot channel has two keyed records, both keyed by depot ID: the provisioning record (class 7) and the depot-channel keyed record (class 4) for slot, epochs and the microSD ceilings. They are written in no fixed order; at a start a channel exists only if its provisioning record does, and an epoch record without one is ignored. The provisioning password (class 5) and depot settings (class 6) are depot-wide keyed records ([core interface](core-interface.md#as-built)).
 
 The keyed record is the authority for the epoch, because a lost log must not let the depot draw its old epoch again unnoticed. Counters and running time live in the log, not in keyed records: they change per transmit or per timer, which keyed records must not ([core interface](core-interface.md#rules)), and the log spreads them over the whole device. The microSD ceiling copies are the one exception: one write per `SEND_RESERVE` values, per `TIME_RESERVE` of running time (48 a day) and per start, bounded like the log's own cost.
 

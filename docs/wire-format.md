@@ -504,6 +504,8 @@ Done off air, by the organiser's app over USB or BLE, by `mkhost` over USB, or f
 
 At most 350 bytes. Area paths come from the event plan. The depot announces along them at its idle rate even when no traffic has arrived from that area, so a station that has never had a flood stored still learns a path to the depot ([state machines](state-machines.md)).
 
+The depot keeps each depot channel record as it received it, in a keyed record of its own beside the channel's epoch record ([depot store](depot-store.md#what-persists-and-where)). Flash therefore holds only one-way keys ([ADR 0016](adr/0016-keyed-admission.md)).
+
 A depot serves only channels it has been provisioned for. It needs no clock and does not enforce the invite's validity window; the organiser removes a channel from it after the event.
 
 `mkhost` is the host tool in meshkeep-core (`crates/meshkeep-host`). A host depot takes its depot channel records from a file that `mkhost provision` writes, and does not use the rest of this section. Against a firmware depot, `mkhost` speaks the protocol below over USB serial.
@@ -542,9 +544,9 @@ Over anything else they are answered `NOT_ALLOWED`. Depots join no WiFi network 
 
 **Status order.** A depot op is checked in this order, and the first that applies is the answer: `NO_SESSION`, `UNKNOWN_OP` (no depot role), `NOT_ALLOWED`, `LOCKED`, `BAD_FRAME`. A chunked op is checked at part 0, so a locked client sends no further parts.
 
-- **Password.** 8 to 63 bytes, UTF-8. The depot keeps a random 16-byte salt from its hardware generator and PBKDF2-HMAC-SHA256 of the password (**Proposed** 4096 iterations, 32 bytes), persisted before it answers, and compares in constant time. A depot always has a password before its first channel.
-- **Unlock.** A correct `UNLOCK` or a `SET_PASSWORD` unlocks the session. The unlock ends with the session, at any `HELLO`, and after 10 minutes in which the session sent no depot op.
-- **Guessing.** One failure count per depot, for every transport. After 5 wrong passwords in a row, `UNLOCK` is answered `DENIED` without checking until 60 s of monotonic time have passed since the last failure. The count is persisted with the password on every failure and cleared on success; a depot that boots with a count of 5 or more starts held off for 60 s, so rebooting it buys no guesses. A password outside 8 to 63 bytes is a wrong password. Anyone in reach can keep the count up and hold the organiser off; USB is the recovery, by `DEPOT_RESET` if need be.
+- **Password.** 8 to 63 bytes, UTF-8. The depot keeps a random 16-byte salt from its hardware generator and PBKDF2-HMAC-SHA256 of the password (**Proposed** 4096 iterations, 32 bytes), persisted before it answers, and compares in constant time. A depot always has a password before its first channel. A password record the depot cannot read (damaged, or from a newer version) locks the depot: `UNLOCK` is `DENIED` and `SET_PASSWORD` `LOCKED` until `DEPOT_RESET`, so it never reads as unclaimed.
+- **Unlock.** A correct `UNLOCK` or a `SET_PASSWORD` unlocks the session. The unlock ends with the session, at any `HELLO`, and after 10 minutes in which the session sent no depot op. A new password ends every other session's unlock.
+- **Guessing.** One failure count per depot, for every transport. After 5 wrong passwords in a row, `UNLOCK` is answered `DENIED` without checking until 60 s of monotonic time have passed since the last failure. Every checked `UNLOCK` raises the count, persisted with the password before any reply, right or wrong; a right one then clears it with a second write. So cutting the power before the answer buys no guess. An `UNLOCK` held off, or sent while no password is set, is not checked and not counted, so a held-off depot takes one guess a minute; a depot that boots with a count of 5 or more starts held off for 60 s, so rebooting it buys no guesses. A password outside 8 to 63 bytes is a wrong password. Anyone in reach can keep the count up and hold the organiser off; USB is the recovery, by `DEPOT_RESET` if need be.
 - **Forgotten password.** Cleared only by `DEPOT_RESET` over USB, which also removes every channel. No command replaces the password while keeping channels, so a cable alone never takes over a provisioned depot.
 
 What this stops: someone at a repeater site with the app and a cable cannot add a channel (whose traffic would evict the event's packets from the shared log), change area paths, remove a channel or read channel details. They can wipe the depot over USB, which members see as they see a depot switched off or replaced: silence, then a new epoch if it is provisioned again. Anyone who can open the box can read its flash. That yields only one-way keys ([ADR 0016](adr/0016-keyed-admission.md)), and the remedy is unchanged: retire the depot or change the channel secret ([invite](#validity-and-revocation)).
@@ -611,7 +613,7 @@ Both password ops are chunked so a 63-byte password fits at any F: a password of
 
 **DEPOT_CHANNEL (0x0A).** Request body: index (1), from 0. Response body: channels (1), then for the channel at that index in slot order: channel hash (1), depot ID (4), store epoch (2), held packets (4), oldest held seconds (4), area path count (1), area paths digest (4). 21 bytes. The digest is SHA-256 over the record's area path count and paths, bytes 0-3, so the app can check them against what it sent. An index at or beyond the count gets `OK` with channels only.
 
-**DEPOT_RESET (0x0B).** Request body: `WIPE` (4 ASCII bytes); anything else is `BAD_FRAME`. The firmware does it without the core: it deletes every depot-channel keyed record and the password record, erases the store (the flash partition, or the store file on microSD), answers `OK` once that is durable, and reboots. At the next start the core finds no depot channel and a blank log, so a channel provisioned afterwards starts in a new epoch. Member-role records and MeshCore settings are untouched.
+**DEPOT_RESET (0x0B).** Request body: `WIPE` (4 ASCII bytes); anything else is `BAD_FRAME`. The firmware does it without the core: it deletes every depot-channel keyed record and the password record, erases the store (the flash partition, or the store file on microSD), answers `OK` once that is durable, and reboots. At the next start the core finds no depot channel and a blank log, so a channel provisioned afterwards starts in a new epoch. The depot settings record goes too. Member-role records and MeshCore settings are untouched. From the `OK` until the reboot every frame is answered `LOCKED`, as is any reply still waiting for a write the wipe drops.
 
 **DEPOT_ANNOUNCEMENTS (0x0C).** Request body: index (1), from 0. Response body: channels (1), then for the channel at that index in slot order a count k (1) and k entries, newest first:
 
@@ -635,7 +637,7 @@ Depot-wide settings, persisted by the firmware beside the password and kept acro
 
 What they do is in [ESP-NOW sync](#10-esp-now-sync). A depot without ESP-NOW (nRF52) reports both as 0.
 
-**DEPOT_SETTINGS (0x0D).** Request body: ESP-NOW (1), ESP-NOW channel (1). Settings are only appended; a shorter body leaves later settings unchanged, and a body with none is `BAD_FRAME`. Response `OK` once persisted, and the settings take effect at once; `BAD_FRAME` for a value out of range, or for any body on a depot without ESP-NOW. They are read back in `DEPOT_INFO`.
+**DEPOT_SETTINGS (0x0D).** Request body: ESP-NOW (1), ESP-NOW channel (1). Settings are only appended; a shorter body leaves later settings unchanged, and a body with none is `BAD_FRAME`. Response `OK` once persisted, and the settings take effect at once; `BAD_FRAME` for a value out of range, for a body longer than the settings this depot knows, or for any body on a depot without ESP-NOW. An app sends no more settings than the depot reports in `DEPOT_INFO`. They are read back in `DEPOT_INFO`.
 
 ### Sequences
 
