@@ -127,11 +127,18 @@ What the [depot store](depot-store.md) does not reuse.
 
 ## ESP-NOW
 
+ESP-IDF and PlatformIO facts link to the tagged versions the pinned commit builds with.
+
 | Fact | Source |
 |---|---|
 | Repeaters can be built with an ESP-NOW bridge that rebroadcasts mesh packets to other bridges. | [examples/simple_repeater/MyMesh.cpp L219][M-bridge] |
 | The bridge separates networks with XOR against a shared secret and a Fletcher-16 check. That is isolation, not security. | [src/helpers/bridges/ESPNowBridge.h L18][M-xor] |
 | There is also an ESP-NOW radio driver, so a mesh node can run over ESP-NOW alone. | [src/helpers/esp32/ESPNOWRadio.cpp][M-enr] |
+| The bridge runs WiFi as a station, sets the channel from its `bridge_channel` setting (default 1 on repeaters), and sends to the broadcast address with no ESP-NOW encryption. Its frames start with the magic `C0 3E`. | [src/helpers/bridges/ESPNowBridge.cpp L33-61][M-brinit], [examples/simple_repeater/MyMesh.cpp L1054][M-brch], [src/helpers/bridges/BridgeBase.h L38][M-brmagic] |
+| ESP32 builds use PlatformIO `espressif32@6.11.0` with the Arduino framework. That platform takes `framework-arduinoespressif32` 3.20017 (Arduino core 2.0.17), which is built on ESP-IDF v4.4.7. | [platformio.ini L57-59][M-pio], [platform-espressif32 v6.11.0 platform.json L81-86][E-plat], [arduino-esp32 2.0.17 tools/sdk/versions.txt L1][E-ver] |
+| In ESP-IDF v4.4.7 an ESP-NOW frame carries at most 250 bytes of data, and a node holds at most 20 peers, of which at most 6 encrypted (the Arduino ESP32-S3 build configures 7). Encrypted broadcast is not supported. | [esp_now.h L48-51][E-limits], [Arduino ESP32-S3 sdkconfig L1258][E-enc], [ESP-NOW guide L56][E-guide] |
+| A peer with channel 0 uses the channel the station or soft AP is on; any other value must equal it. So ESP-NOW shares the radio's one WiFi channel. | [esp_now.h L67-69][E-peer], [ESP-NOW guide L77][E-guide] |
+| The default ESP-NOW rate is 1 Mbps. A unicast send succeeds once the frame is acknowledged at the MAC layer; delivery to the application is not guaranteed, so applications acknowledge and retransmit themselves. Espressif recommends sending the next frame only after the previous send callback. | [ESP-NOW guide L15, L82-85][E-guide] |
 
 ## UK network
 
@@ -171,6 +178,16 @@ Community guides give the UK/EU Narrow preset: 869.618 MHz, 62.5 kHz, SF8, CR 4/
 [M-bridge]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L219
 [M-xor]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/bridges/ESPNowBridge.h#L18
 [M-enr]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/esp32/ESPNOWRadio.cpp
+[M-brinit]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/bridges/ESPNowBridge.cpp#L33-L61
+[M-brch]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp#L1054
+[M-brmagic]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/helpers/bridges/BridgeBase.h#L38
+[M-pio]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/platformio.ini#L57-L59
+[E-plat]: https://github.com/platformio/platform-espressif32/blob/v6.11.0/platform.json#L81-L86
+[E-ver]: https://github.com/espressif/arduino-esp32/blob/2.0.17/tools/sdk/versions.txt#L1
+[E-limits]: https://github.com/espressif/esp-idf/blob/v4.4.7/components/esp_wifi/include/esp_now.h#L48-L51
+[E-peer]: https://github.com/espressif/esp-idf/blob/v4.4.7/components/esp_wifi/include/esp_now.h#L67-L69
+[E-enc]: https://github.com/espressif/arduino-esp32/blob/2.0.17/tools/sdk/esp32s3/sdkconfig#L1258
+[E-guide]: https://github.com/espressif/esp-idf/blob/v4.4.7/docs/en/api-reference/network/esp_now.rst
 [M-rawpkt]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L2036
 [M-rxlog]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/companion_radio/MyMesh.cpp#L292
 [M-disp]: https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp#L199

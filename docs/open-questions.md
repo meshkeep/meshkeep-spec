@@ -30,6 +30,8 @@ Still open in accepted records: ADR 0016 needs bench test 4, ADR 0017's timers c
 7. **2-byte path hashes.** Confirm UK repeaters in use forward raw-sent floods with `path_len` 0x40 and append 2-byte hashes.
 8. **Path through a public repeater.** A station out of direct reach of the depot learns a path through an intermediate stock repeater, on firmware in use on the UK network, from an announcement sent along a provisioned area path with 2-byte hashes, then fetches along it. Include a one-way case: the station hears the repeater but the repeater does not hear the station, and the path is dropped after three unanswered requests.
 
+9. **ESP-NOW sync.** Between two ESP32-S3 depots and a depot and a Meshkeep companion: packets per second in a session, range with the LoRa radio transmitting beside it, a session completed by a vehicle passing at 30 mph, and throughput on a channel shared with a busy WiFi network. Sets `ESPNOW_WAIT` and `BEACON_INTERVAL` ([wire format](wire-format.md#10-esp-now-sync)).
+
 ## Questions
 
 - Which `data_type` value, and whether upstream will register it.
