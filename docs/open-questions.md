@@ -6,7 +6,7 @@ The build order and progress are tracked in [the roadmap](https://github.com/mes
 
 Store bench tests (power cut, start time, index RAM, erase stall, contiguous file) are in [depot store](depot-store.md#bench-tests).
 
-Still open in accepted records: ADR 0016 needs bench test 4, ADR 0017's timers come from host simulation, ADR 0019's firmware decoding needs the build spike, and ADR 0021 needs bench test 8. ADRs 0005, 0006, 0008, 0009 and 0011 stay Proposed until the bench tests and the wire format freeze settle them.
+Still open in accepted records: ADR 0016 needs bench test 4, ADR 0017's timers come from host simulation, ADR 0019's firmware decoding needs the build spike, ADR 0021 needs bench test 8, ADR 0033's PBKDF2 iterations need a timing check, and ADR 0036's timing constants need bench tests 5 and 6. ADRs 0005, 0006, 0008, 0009 and 0011 stay Proposed until the bench tests and the wire format freeze settle them.
 
 ## Bench tests
 
@@ -18,7 +18,6 @@ Still open in accepted records: ADR 0016 needs bench test 4, ADR 0017's timers c
 6. **Miss rate and reconnects.** Measure how often a station misses a flood on a realistic event layout, and how often phones drop BLE to the companion; both drive an event's airtime.
 7. **2-byte path hashes.** Confirm UK repeaters in use forward raw-sent floods with `path_len` 0x40 and append 2-byte hashes.
 8. **Path through a public repeater.** A station out of direct reach of the depot learns a path through an intermediate stock repeater, on firmware in use on the UK network, from an announcement sent along a provisioned area path with 2-byte hashes, then fetches along it. Include a one-way case: the station hears the repeater but the repeater does not hear the station, and the path is dropped after three unanswered requests.
-
 9. **ESP-NOW sync.** Between two ESP32-S3 depots and a depot and a Meshkeep companion: packets per second in a session, range with the LoRa radio transmitting beside it, a session completed by a vehicle passing at 30 mph, throughput on a channel shared with a busy WiFi network and on a companion connected to a phone over BLE, and the extra current a depot draws with `espnow` on. Sets `ESPNOW_WAIT` and `BEACON_INTERVAL` ([wire format](wire-format.md#10-esp-now-sync)).
 
 ## Questions

@@ -11,12 +11,13 @@ Internal, for maintainers. How a Meshkeep release is cut across repos so the app
 | meshkeep-core | `vectors-v1` | none | Marks the conformance vector set. Not a release |
 | meshkeep-app | `fieldtest-v*` | `meshkeep-ios` | Signed iOS build to TestFlight |
 | meshkeep-app | `fieldtest-v*` | `meshkeep-android-release` | Signed APK on a GitHub Release and AAB on the Play internal track |
+| meshkeep-app | `fieldtest-v*` | `meshkeep-web` | The web console archive `meshkeep-console-<tag>.tar.gz` on the GitHub Release, for the website to deploy |
 | meshkeep-app | `v*` | `meshkeep-ci` | CI only; no signing, no store |
-| meshkeep-app | `meshkeep-v*` | none | Release builds, not yet ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174) names it for Play) |
-| meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep builds` | Firmware for every env, labelled `vX.Y.Z-upstream-A.B.C` |
+| meshkeep-app | `meshkeep-v*` | none | Release builds, not yet ([#90](https://github.com/meshkeep/meshkeep-spec/issues/90), [#91](https://github.com/meshkeep/meshkeep-spec/issues/91)) |
+| meshkeep-firmware | push to `main`, other `meshkeep-*` tags | `Meshkeep builds` | CI build of every env; not run on `meshkeep-v*` tags |
 | meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep release` | Pre-release with flashable images per board, licence notices and `SHA256SUMS`; needs an annotated tag and a tested-commit record in `meshkeep/COMPAT.md` (the tag may differ from it only in that file); the bundle includes `THIRD-PARTY-NOTICES.txt` ([RELEASE.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/RELEASE.md)) |
 | meshkeep-proxy | `v*` | `ci` | apt package, renamed from `meshkeep` to `meshkeep-proxy` with a transitional `meshkeep` package ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)) |
-| meshkeep.github.io | push to `main` | GitHub Pages | The site, including `status.html` |
+| meshkeep.github.io | push to `main` | GitHub Pages | The site, including `status.html`, and the console release named in `console.lock` |
 
 Firmware tags are annotated, with the release notes as the tag message. They follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/UPSTREAM.md): take the upstream `companion-vX.Y.Z` tag, pass the compatibility test, merge, then tag `main`.
 
@@ -33,7 +34,7 @@ Firmware tags are annotated, with the release notes as the tag message. They fol
 2. App: set `rev` and the tag comment in `rust/Cargo.toml` to the core tag's full SHA, update `lib/meshkeep/ui/core_version.dart` to match and the version note in `docs/meshkeep/bridge.md` (the `Cargo.toml` pin changes only together with it), and merge with `meshkeep-ci` green.
 3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight. Android to GitHub Releases and Play internal ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174)). Manual iOS runs export without uploading.
 4. Depot: release the package from the same core tag (not yet, [#177](https://github.com/meshkeep/meshkeep-spec/issues/177)). Until then, build `mkhost` from the tag.
-5. Site: update `status.html` in meshkeep.github.io and push to `main`.
+5. Site: set `console.lock` in meshkeep.github.io to the app tag and the SHA-256 of its `meshkeep-console-<tag>.tar.gz`, update `status.html`, and push to `main`.
 6. Firmware, when it changed: follow UPSTREAM.md, tag last.
 
 ## Checks before tagging

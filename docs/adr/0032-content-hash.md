@@ -1,6 +1,6 @@
 # 0032. Packets are named by content, without the outer MAC
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Amends: [0016](0016-keyed-admission.md)
 

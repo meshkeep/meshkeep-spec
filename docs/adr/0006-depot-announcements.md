@@ -13,7 +13,7 @@ Depots announce what they hold. An announcement carries the depot's store epoch,
 
 Members trust only depots pinned in the invite. An announcement from a pinned depot, in an epoch the member has confirmed and with a counter above the last it accepted, marks a message Stored, recorded against that depot and epoch. An announcement from an unfamiliar epoch is never acted on directly: it could be a recorded old one. The member confirms the epoch with a request under a fresh tag.
 
-Depots announce only after the packet is safely written. They send one shortly after new traffic (batched, each prefix twice), and otherwise at a low rate. They announce zero-hop, and along the reverse of the path each stored flood arrived by, so the sender hears it wherever it is. Among depots of one channel in one area, the lowest depot ID announces and the others stay quiet unless they hold something it did not list.
+Depots announce only after the packet is safely written. They send one shortly after new traffic (batched, each prefix twice), and otherwise at a low rate. They announce zero-hop, and along the reverse of the path each stored flood arrived by, so the sender hears it wherever it is. Each depot announces on its own timers, whatever other depots of the channel announce: a depot holds only its own link keys, so it cannot authenticate another depot's announcement.
 
 ## Consequences
 

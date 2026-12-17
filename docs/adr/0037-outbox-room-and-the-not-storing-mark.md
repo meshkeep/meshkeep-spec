@@ -1,6 +1,6 @@
 # 0037. The outbox makes room for new messages, and its not-storing mark lapses
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-17
 - Amends: [0017](0017-delivery-guarantee-v2.md)
 
