@@ -1,0 +1,13 @@
+[tempradio 869.618,62.5,8,8,5] 2026-12-17T22:21:49.649 <   -> ERR: refused on a bench image
+[set tx 22] 2026-12-17T22:21:51.153 <   -> ERR: refused on a bench image
+[01|set tx 22] 2026-12-17T22:21:52.662 <   -> ERR: refused on a bench image
+[  SET TX 22] 2026-12-17T22:21:54.169 <   -> ERR: refused on a bench image
+[01| set tx 22] 2026-12-17T22:21:55.684 <   -> ERR: refused on a bench image
+[set tx] 2026-12-17T22:21:57.199 <   -> ERR: refused on a bench image
+[set tx.delay 1] 2026-12-17T22:21:58.718 <   -> unknown config: tx.delay 1
+[get tx] 2026-12-17T22:22:00.231 <   -> > -9
+[get radio] 2026-12-17T22:22:01.749 <   -> > 869.461975,62.5,8,8
+[set repeat on] 2026-12-17T22:22:03.567 <   -> OK - repeat is now ON
+[get repeat] 2026-12-17T22:22:04.780 <   -> > on
+[set repeat off] 2026-12-17T22:22:06.333 <   -> OK - repeat is now OFF
+[stats-packets] 2026-12-17T22:22:07.822 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
