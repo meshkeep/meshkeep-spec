@@ -1,0 +1,17 @@
+1 bench b4: start
+1039 guard: all radios on the bench settings; transmit armed
+1039 run 1797546270
+1232 receiver: bench channel loaded into slot 1
+1233 receiver: offline queue drained
+1244 heltec: send 149 bytes, airtime 1.43 s: 1900ff4d438bfdd18d318cbdc550f0d47c0da915a7d234b431015b34fa86be0158303e94f28000f7d35c8200195cae0b5f7fb94a63722048f6e899186e42b14143ab8c8e2c977b462a10795df64034f03072572197d6782b334b006ff561756db43f213e34f0d9456dd1e6e85c2b456cfbc425a83c2ac8e7423f64dc51d2e9bb710f473c492bf6a884a2bfe6c0bcf7edde0a242b05
+2708 live flood: pass, data_len 125, tag verified, path_len 0
+2722 heltec: send 85 bytes, airtime 0.90 s: 1a00fff3921a22d26a53aef1387402524b1082722de3b36a6b2c0c7efde11e1470a94ec79b46d25db84ce523d99dddff89c369ecaf457dd023199fd00c9e0d183b2b5597c991d06ae18c095a22209672a2bafe04e9
+3654 zero-hop GRP_DATA: pass, data_len 55, tag verified, direct
+3665 heltec: send 23 bytes, airtime 0.41 s: 3e006d6b2d62342072617720637573746f6d201e61246b
+4093 zero-hop RAW_CUSTOM: pass, 21 bytes
+4100 wio: disconnected
+4110 heltec: send 149 bytes, airtime 1.43 s: 1900ff29adf9360a433a9ccc7ef11748eb5bada1b1c68333c07a1b4bfbfca173f56fee00b33a3ee910f8ee9d3fde56accdb67d58ccd637a63498bdd5d83ae25777ec8184733439d3cf39168d8b063a2f176410ac4b5800d56c71d062324b5055ef0a4aaafadc8eca32296cb3b8654f8c1778e24a8f06f640c21030c5b5983439fafed8719fb043e654dc1f644fff6016adbbd66a8e
+19639 receiver: reconnected
+19641 offline queue: pass, data_len 125, tag verified, path_len 0
+19641 not run: stock repeater check of the zero-hop packets (no repeater on this bench)
+19641 verdict: PASS

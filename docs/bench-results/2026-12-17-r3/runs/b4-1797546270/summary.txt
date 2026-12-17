@@ -1,0 +1,7 @@
+test b4
+bench settings 869.462 MHz, 62500 Hz, SF 8, CR 4/8, -9 dBm
+node heltec role sender port /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0 firmware v1.19.0 (3 Dec 2026, v14) Heltec V3 name "70FFFE45" freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm max 247 dBm repeat off
+airtime heltec sent 4 packets 4.17 s heard 0 packets 0.00 s
+node wio role receiver port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00 firmware v1.19.0 (3 Dec 2026, v14) Seeed Wio Tracker L1 name "2634F4DE" freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm max 247 dBm repeat off
+airtime wio sent 0 packets 0.00 s heard 3 packets 2.74 s
+verdict PASS

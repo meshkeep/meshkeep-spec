@@ -1,0 +1,4 @@
+2026-12-17T22:24:13+00:00
+device: fw_ver_code 14 build 3 Dec 2026 board Seeed Wio Tracker L1 version v1.19.0 repeat 0
+self: name '2634F4DE' tx -9 dBm (max 247) freq 869.4620 MHz bw 62.5 kHz sf 8 cr 8 pubkey 2634f4dee91e
+packets: recv 0 sent 0 sent_flood 0 sent_direct 0 recv_flood 0 recv_direct 0 recv_errors 0

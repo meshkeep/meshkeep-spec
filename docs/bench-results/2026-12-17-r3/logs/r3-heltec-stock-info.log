@@ -1,0 +1,4 @@
+2026-12-17T22:23:17+00:00
+device: fw_ver_code 14 build 3 Dec 2026 board Heltec V3 version v1.19.0 repeat 0
+self: name '70FFFE45' tx -9 dBm (max 247) freq 869.4620 MHz bw 62.5 kHz sf 8 cr 8 pubkey 70fffe4570bb
+packets: recv 0 sent 0 sent_flood 0 sent_direct 0 recv_flood 0 recv_direct 0 recv_errors 0

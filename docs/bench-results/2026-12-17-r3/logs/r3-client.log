@@ -1,0 +1,41 @@
+password length 10
+Thu 17 Dec 22:22:17 UTC 2026
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/10)
+wlan0            UP             192.168.4.2/24 
+default via 10.45.0.1 dev eth0 proto dhcp src 10.45.0.60 metric 100 
+10.45.0.0/24 dev eth0 proto kernel scope link src 10.45.0.60 metric 100 
+192.168.4.0/24 dev wlan0 proto kernel scope link src 192.168.4.2 metric 600 
+DHCP4.OPTION[1]:                        broadcast_address = 192.168.4.255
+DHCP4.OPTION[2]:                        dhcp_client_identifier = 01:e4:5f:01:e3:d2:b7
+DHCP4.OPTION[3]:                        dhcp_lease_time = 7200
+DHCP4.OPTION[4]:                        dhcp_server_identifier = 192.168.4.1
+DHCP4.OPTION[5]:                        domain_name_servers = 192.168.4.1
+DHCP4.OPTION[6]:                        expiry = 1797553343
+DHCP4.OPTION[7]:                        interface_mtu = 1500
+DHCP4.OPTION[8]:                        ip_address = 192.168.4.2
+DHCP4.OPTION[26]:                       subnet_mask = 255.255.255.0
+== curl -I
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 260
+Content-Encoding: gzip
+Connection: close
+ETag: "75151d3e6dda73cc"
+Cache-Control: no-cache
+
+== GET headers
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 260
+Connection: close
+ETag: "75151d3e6dda73cc"
+Cache-Control: no-cache
+Content-Encoding: gzip
+
+== hello
+HTTP/1.1 101 Switching Protocols
+sent d0 01 01 4d 4b 01 01 ad
+reply 50 01 01 00 4d 4b 01 07 00 00 00 05 00 00 00 00 00 04 00 00 00 00 00 00 00 81 81 00 04 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+== restore
+Connection 'mkbench-tmp' (4343ee98-674c-4100-9bd9-0bdc7355e61b) successfully deleted.
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/11)
