@@ -17,7 +17,7 @@ Every value here is **Proposed** until the first firmware release.
 
 | Interface | Rule |
 |---|---|
-| Access point | SSID `Meshkeep-XXXX`, the last 2 bytes of the access point MAC in upper-case hex. WPA2-PSK with the [AP password](#ap-password). Address `192.168.4.1`, DHCP for clients, at most 4 stations. No captive portal and no DNS. |
+| Access point | SSID `Meshkeep-XXXX`, the last 2 bytes of the access point MAC in upper-case hex. WPA2-PSK with the [AP password](#ap-password). Address `192.168.4.1`, DHCP for clients, at most 4 stations. No captive portal and no DNS server. DHCP offers no router; it still carries a DNS option naming the access point, which ESP-IDF 4.4 always sends, and nothing answers on port 53. |
 | Station | Companions only. Joins the network set with upstream's `wifi.ssid` and `wifi.pwd` ([firmware facts](firmware-facts.md#wifi-and-web)); off when no SSID is set. Depots do not join WiFi networks: their page is served on their own access point only, where the [provisioning password](wire-format.md#who-may-provision) is protected by WPA2. |
 | Channel | The radio has one WiFi channel. The access point uses the ESP-NOW channel ([ESP-NOW sync, radio](wire-format.md#10-esp-now-sync)); a companion that joins a network moves to that network's channel. |
 
