@@ -1,6 +1,6 @@
 #!/bin/sh
 # hcmd "cmd" [wait]: send a CLI command to the depot through the bridge, print new log lines.
-L=~/meshkeep-bench/log/heltec-depot-serial.log
+L=~/meshkeep-bench/log/heltec-2232d79e-serial.log
 n=$(wc -l < $L)
 printf '%s\n' "$1" > ~/meshkeep-bench/heltec.fifo
 sleep ${2:-2}

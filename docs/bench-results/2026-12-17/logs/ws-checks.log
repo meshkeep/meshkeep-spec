@@ -1,0 +1,12 @@
+21:22:38.095 ws1 (answers pings) upgrade: HTTP/1.1 101 Switching Protocols
+21:22:38.107 ws2 (silent) upgrade: HTTP/1.1 101 Switching Protocols
+21:22:39.122 ws3 (third) upgrade: HTTP/1.1 101 Switching Protocols
+21:22:39.127 ws3 frame op 8 close code 1013
+21:23:08.234 ws1 ping 
+21:23:08.234 ws2 ping 
+21:23:38.135 ws1 ping 
+21:23:38.136 ws2 close 1001 after 59.0 s
+21:24:08.242 ws1 ping 
+21:24:38.143 ws1 ping 
+21:25:08.250 ws1 ping 
+21:25:09.251 still open after 150 s: ['ws1']

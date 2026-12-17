@@ -5,5 +5,5 @@ H=/dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port
 [ -f bridge.pid ] && kill $(cat bridge.pid) 2>/dev/null; sleep 1
 date -u
 ~/esp-venv/bin/esptool -p $H -b 921600 write-flash 0x10000 "$1" 2>&1 | grep -E "Wrote|verified|rror"
-nohup ~/esp-venv/bin/python serbridge.py $H log/heltec-depot-serial.log heltec.fifo > log/bridge.err 2>&1 &
+nohup ~/esp-venv/bin/python serbridge.py $H log/heltec-2232d79e-serial.log heltec.fifo > log/bridge.err 2>&1 &
 echo $! > bridge.pid

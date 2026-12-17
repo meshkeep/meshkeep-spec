@@ -1,0 +1,3 @@
+netplan-eth0:eth0:802-3-ethernet
+netplan-wlan0-unifi71:wlan0:802-11-wireless
+lo:lo:loopback

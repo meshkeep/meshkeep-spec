@@ -1,0 +1,9 @@
+== radio link: depot zero-hop advert -> Wio
+self: name '2634F4DE' tx -9 dBm (max 247) freq 869.4620 MHz bw 62.5 kHz sf 8 cr 8 pubkey 2634f4dee91e
+packets: recv 1 sent 0 sent_flood 0 sent_direct 0 recv_flood 0 recv_direct 1 recv_errors 0
+2026-12-17T21:28:59.005 <   -> > 869.461975,62.5,8,8
+2026-12-17T21:29:01.580 < mkbench: heap free 214304 internal 214304 largest 200692 min 200756
+2026-12-17T21:29:03.035 < advert
+2026-12-17T21:29:03.054 <   -> OK - Advert sent
+2026-12-17T21:29:07.061 <   -> {"recv":0,"sent":1,"flood_tx":1,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+packets: recv 2 sent 0 sent_flood 0 sent_direct 0 recv_flood 1 recv_direct 1 recv_errors 0

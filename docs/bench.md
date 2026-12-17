@@ -25,7 +25,7 @@ All boards hang off `pi@radio1` (Debian 13 arm64), which also carries other kit:
 
 | Board | Role | USB ID, serial | Port on radio1 | Firmware |
 |---|---|---|---|---|
-| Heltec V3 (ESP32-S3, 8 MB flash, no PSRAM) | Depot | 10c4:ea60 (CP2102), `0001` | `/dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0` | meshkeep-firmware `mk_depot_Heltec_v3` |
+| Heltec V3 (ESP32-S3, 8 MB flash, no PSRAM) | Depot | 10c4:ea60 (CP2102), `0001` | `/dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0` | meshkeep-firmware `mk_depot_Heltec_v3` (main 2232d79e on 2026-12-17) |
 | Seeed Wio Tracker L1 Pro (nRF52840, UF2 bootloader 0.9.2, S140 7.3.0) | Stock companion | 2886:1667, `96C541B5A173E1AE` | `/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00` | meshcore-dev `a2921870`, `WioTrackerL1_companion_radio_usb` |
 | To find | ESP32 boards | | | Second repeater, ESP-NOW tests |
 
@@ -40,7 +40,7 @@ Build images off the Pi; copy them to radio1 and flash from there.
 
 ### Flashing rules
 
-- Every image boots on the radio settings above at minimum power with repeat off, from build-time defaults: `-D LORA_FREQ=869.462 -D LORA_BW=62.5 -D LORA_SF=8 -D LORA_CR=8 -D LORA_TX_POWER=-9` (for stock builds, in `PLATFORMIO_BUILD_FLAGS`), and `-U ENABLE_ADVERT_ON_BOOT` for repeaters and depots. Upstream has no build flag for repeat off: until bench envs exist (meshkeep-spec#281), run `set repeat off` on first boot; on the bench settings a repeater can only repeat bench traffic. Upstream defaults put a board on the UK channel at full power, and the repeater adverts 16 s after boot.
+- Every image boots on the radio settings above at minimum power with repeat off, from build-time defaults: `-D LORA_FREQ=869.462 -D LORA_BW=62.5 -D LORA_SF=8 -D LORA_CR=8 -D LORA_TX_POWER=-9` (for stock builds, in `PLATFORMIO_BUILD_FLAGS`), and `-D ENABLE_ADVERT_ON_BOOT=0` for repeaters and depots (PlatformIO mangles `-U` in `PLATFORMIO_BUILD_FLAGS`). Upstream has no build flag for repeat off: until bench envs exist (meshkeep-spec#281), run `set repeat off` on first boot; on the bench settings a repeater can only repeat bench traffic. Upstream defaults put a board on the UK channel at full power, and the repeater adverts 16 s after boot.
 - Old prefs are wiped before first boot, since saved prefs override build defaults. ESP32: `esptool erase-flash` before the full image. nRF52: DFU keeps the internal file system; check the radio settings over the companion protocol before anything can transmit (a companion sends nothing without an app), and fix them then.
 - Check the settings on first boot before any test: repeater CLI `get radio`, `get tx`, `get repeat`; companion `CMD_APP_START` self info.
 - The frequency is a whole number of kHz because the companion protocol carries frequency in kHz (`CMD_SET_RADIO_PARAMS`), so every node can be set to it the same way.

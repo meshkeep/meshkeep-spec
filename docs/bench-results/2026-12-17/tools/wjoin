@@ -1,0 +1,12 @@
+#!/bin/sh
+# wjoin [password-source]: join wlan0 to the depot AP with a temporary NetworkManager
+# connection (never default route, not autoconnect). Reads the AP password over serial.
+cd ~/meshkeep-bench
+PW=$(./hcmd "get wifi.ap.pwd" 2 | sed -n 's/.*-> > //p' | tail -1)
+[ -n "$PW" ] || { echo "no password read"; exit 1; }
+echo "password length ${#PW}"
+sudo nmcli con delete mkbench-tmp >/dev/null 2>&1
+sudo nmcli con add type wifi ifname wlan0 con-name mkbench-tmp ssid "$1" connection.autoconnect no \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PW" ipv4.never-default yes ipv6.method disabled >/dev/null
+date -u
+sudo nmcli -w 30 con up mkbench-tmp

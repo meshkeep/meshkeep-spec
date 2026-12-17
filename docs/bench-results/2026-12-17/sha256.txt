@@ -15,3 +15,13 @@ e98ef389b29a7745dbae9a9669defa1f97a9916253e71e66209eeea3fd00eec1  firmware.bin (
 # Backups of the boards as delivered (kept on radio1, ~/meshkeep-bench/backup):
 4160a5750ad9cb82b8da8ed39f8e966fcb85bc4a5593f8d9890d492eee3fe71c  heltec-v3-original.bin (full 8 MB read-flash)
 61ea44186afd46dd2db5051b1c0f60e2806281b544c77977d2ada33ecb558943  wio-original-CURRENT.UF2 (bootloader CURRENT.UF2)
+# Part 2, bench defaults for 869.462 in PLATFORMIO_BUILD_FLAGS.
+# mk_depot_Heltec_v3, main 6108fda4 (erased and flashed at 21:16, before #15 merged):
+59ff975c5546c3354150277f64fedf97ea423818a6f641a34f0f7f391a81a079  firmware.bin
+# mk_depot_Heltec_v3, main 2232d79e (#15): erased, then bootloader.bin and partitions.bin as above, and
+3bcd83a599edbf353a289e9d59fd3235005e36e6179dab1c0e3306a510f96a4e  firmware.bin
+# 2232d79e + tools/mkbench-heap-print-2232d79e.patch:
+f5dde258d2c6b0faea6e854ad794b8ddcb3c027301f6659e46a250f43f1a4fba  firmware-heapprint.bin
+# Stock a2921870 WioTrackerL1_companion_radio_usb for 869.462:
+751eb4ac83eae27324698cd2f82a0643fb472a5896439a75c7cd426b3e8b404c  firmware.hex
+a86705a8945fef7e765e770b4ea7770e6f08107642b1360268088b606f1484dc  firmware.zip

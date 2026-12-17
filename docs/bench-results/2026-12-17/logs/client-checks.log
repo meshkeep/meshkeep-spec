@@ -1,0 +1,108 @@
+password length 10
+Thu 17 Dec 21:21:55 UTC 2026
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/4)
+== addr
+wlan0            UP             192.168.4.2/24 
+== routes
+default via 10.45.0.1 dev eth0 proto dhcp src 10.45.0.60 metric 100 
+10.45.0.0/24 dev eth0 proto kernel scope link src 10.45.0.60 metric 100 
+192.168.4.0/24 dev wlan0 proto kernel scope link src 192.168.4.2 metric 600 
+== dhcp
+DHCP4.OPTION[1]:                        broadcast_address = 192.168.4.255
+DHCP4.OPTION[2]:                        dhcp_client_identifier = 01:e4:5f:01:e3:d2:b7
+DHCP4.OPTION[3]:                        dhcp_lease_time = 7200
+DHCP4.OPTION[4]:                        dhcp_server_identifier = 192.168.4.1
+DHCP4.OPTION[5]:                        domain_name_servers = 192.168.4.1
+DHCP4.OPTION[6]:                        expiry = 1797549721
+DHCP4.OPTION[7]:                        interface_mtu = 1500
+DHCP4.OPTION[8]:                        ip_address = 192.168.4.2
+DHCP4.OPTION[9]:                        requested_broadcast_address = 1
+DHCP4.OPTION[10]:                       requested_domain_name = 1
+DHCP4.OPTION[11]:                       requested_domain_name_servers = 1
+DHCP4.OPTION[12]:                       requested_domain_search = 1
+DHCP4.OPTION[13]:                       requested_host_name = 1
+DHCP4.OPTION[14]:                       requested_interface_mtu = 1
+DHCP4.OPTION[15]:                       requested_ms_classless_static_routes = 1
+DHCP4.OPTION[16]:                       requested_nis_domain = 1
+DHCP4.OPTION[17]:                       requested_nis_servers = 1
+DHCP4.OPTION[18]:                       requested_ntp_servers = 1
+DHCP4.OPTION[19]:                       requested_rfc3442_classless_static_routes = 1
+DHCP4.OPTION[20]:                       requested_root_path = 1
+DHCP4.OPTION[21]:                       requested_routers = 1
+DHCP4.OPTION[22]:                       requested_static_routes = 1
+DHCP4.OPTION[23]:                       requested_subnet_mask = 1
+DHCP4.OPTION[24]:                       requested_time_offset = 1
+DHCP4.OPTION[25]:                       requested_wpad = 1
+DHCP4.OPTION[26]:                       routers = 192.168.4.1
+DHCP4.OPTION[27]:                       subnet_mask = 255.255.255.0
+== ping AP
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 5.967/7.750/10.229/1.808 ms
+== internet via wlan0
+2 packets transmitted, 0 received, 100% packet loss, time 1031ms
+
+curl: (7) Failed to connect to 1.1.1.1 port 80 after 3074 ms: Could not connect to server
+000
+== curl -I
+Thu 17 Dec 21:22:12 UTC 2026
+HTTP/1.1 405 Method Not Allowed
+Content-Type: text/html
+Content-Length: 52
+
+== hello
+Thu 17 Dec 21:22:12 UTC 2026
+HTTP/1.1 101 Switching Protocols
+sent d0 01 01 4d 4b 01 01 ad
+reply 50 01 01 00 4d 4b 01 07 00 00 00 05 00 00 00 00 00 04 00 00 00 00 00 00 00 81 81 00 04 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rc=0
+== GET /
+Thu 17 Dec 21:22:20 UTC 2026
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 260
+Connection: close
+ETag: "8cca8ed6afd75e1d"
+Cache-Control: no-cache
+Content-Encoding: gzip
+
+-rw-rw-r-- 1 pi pi 260 Dec 17 21:22 /tmp/page.bin
+woRf
+y1C!
+k)|N
+== GET /nothing
+404
+== GET / gzip
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 260
+Connection: close
+ETag: "8cca8ed6afd75e1d"
+Cache-Control: no-cache
+Content-Encoding: gzip
+
+== DNS query to 192.168.4.1
+Thu 17 Dec 21:22:27 UTC 2026
+dns: no reply: timed out
+== password change with client
+Thu 17 Dec 21:28:23 UTC 2026
+2026-12-17T21:28:23.805 < meshkeep: access point off
+2026-12-17T21:28:24.788 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T21:28:24.789 <   -> > [new password]
+-- reconnect with old password
+Hint: use 'journalctl -xe NM_CONNECTION=a4a16f0d-1e82-48d4-9aeb-f34a3f844237 + NM_DEVICE=wlan0' to get more details.
+-- reconnect with new password
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/8)
+wlan0            UP             192.168.4.2/24 
+rtt min/avg/max/mdev = 6.037/6.463/6.890/0.426 ms
+== restore wlan0
+Thu 17 Dec 21:29:21 UTC 2026
+Connection 'mkbench-tmp' (4eea2d71-215c-4cd8-90dc-da916101f96e) successfully deleted.
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/9)
+netplan-eth0:eth0:802-3-ethernet
+netplan-wlan0-unifi71:wlan0:802-11-wireless
+lo:lo:loopback
+default via 10.45.0.1 dev eth0 proto dhcp src 10.45.0.60 metric 100 
+default via 10.45.0.1 dev wlan0 proto dhcp src 10.45.0.241 metric 600 
+10.45.0.0/24 dev eth0 proto kernel scope link src 10.45.0.60 metric 100 
+10.45.0.0/24 dev wlan0 proto kernel scope link src 10.45.0.241 metric 600 
+0
