@@ -196,6 +196,8 @@ The index is rebuilt at every start and lives in RAM. The format does not depend
 
 About 2 bytes per held packet plus 2 bytes per segment per channel.
 
+The core refuses a device whose worst case exceeds half the platform's heap budget ([core interface](core-interface.md#firmware-the-c-abi)). The worst case is every segment full of the smallest admissible packet (a 27-byte record plus a 35-byte payload, 62 bytes, padded to the program unit), each segment holding a count for every channel, and every list at its largest capacity; it depends on the channel limit the platform passes at init (`max_channels`, 1 to 9). It also counts the per-segment records (`Seg`, at most four skips, and at most `2 * max_channels - 1` epoch pairs: a new epoch opens a segment once the head holds `max_channels` pairs). It excludes allocator overhead and, on a platform without `realloc`, the old and new copy of a list while it grows.
+
 ## Platform interface
 
 The core reaches the log through one synchronous block device. Files are supported by presenting one preallocated file as that device.
@@ -242,12 +244,14 @@ nRF52 boards without external flash are not depots: upstream's ExtraFS is 100 KB
 
 A depot keeps every packet until eviction needs its segment; there is no age limit. Retention is therefore the store size. All **Proposed**, assuming full-size packets (180-byte records, one channel); shorter packets fit more.
 
-| Board | Store | Blocks | `RESERVE` | Packets per block | Packets held when full | Index RAM |
-|---|---|---|---|---|---|---|
-| Heltec V3/V4 | 3 MB flash partition | 768 x 4 KB | 39 | 22 | about 16,000 | about 32 KB |
-| RAK4631 with RAK15001 | 2 MB NOR | 512 x 4 KB | 26 | 22 | about 10,500 | about 22 KB |
-| T3-S3, T-Beam Supreme | 16 MB file on microSD | 256 x 64 KB | 13 | 125 | about 30,000 | about 62 KB, in PSRAM |
-| Host | 256 MB file | 4096 x 64 KB | 205 | 13 | about 50,000 | under 1 MB |
+| Board | Store | Blocks | `RESERVE` | Packets per block | Packets held when full | Index RAM | Worst case, 1 / 9 channels |
+|---|---|---|---|---|---|---|---|
+| Heltec V3/V4 | 3 MB flash partition | 768 x 4 KB | 39 | 22 | about 16,000 | about 32 KB | 232 / 425 KB |
+| RAK4631 with RAK15001 | 2 MB NOR | 512 x 4 KB | 26 | 22 | about 10,500 | about 22 KB | 155 / 283 KB |
+| T3-S3, T-Beam Supreme | 16 MB file on microSD | 256 x 64 KB | 13 | 125 | about 30,000 | about 62 KB, in PSRAM | 125 / 189 KB |
+| Host | 256 MB file | 4096 x 64 KB | 205 | 13 | about 50,000 | under 1 MB | 0.8 / 1.8 MB |
+
+The worst case is for 62-byte packets at the program unit (63 per 4 KB block, 126 per 64 KB block at program unit 512, 14 at 4096), sized for 32-bit targets (a 64-bit host holds a larger `Seg`). Index RAM is what full-size packets use. The boards' heap budgets decide how much of the store the guard presents.
 
 The microSD size is bounded by start-up time, since a start reads the whole store; both boards have PSRAM to spare for the index. A larger card store needs an index kept on the card, which version 1 does not have. The host's 4096-byte program unit holds one record per unit, so its file is larger than the packet count suggests; disk space is cheap there and the file can grow freely.
 
