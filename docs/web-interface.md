@@ -154,7 +154,17 @@ With OTA deferred, a radio needs one app slot. 4 MB boards (LilyGo T3-S3) cannot
 
 The app slot holds the image with the page. Upstream's Heltec V3 BLE companion, which includes the WiFi interface, is 1.68 MB; with the core and the 256 KB page the estimate is about 2.5 MB, leaving about 0.4 MB, until the build spike measures the core ([open questions](open-questions.md)). SPIFFS holds settings, the core's records and the event journal (64 KB). The T3-S3's depot store is on microSD ([ADR 0008](adr/0008-depot-hardware.md)), so it needs no flash partition. A 4 MB board is excluded only if the measured image does not fit 2.94 MB.
 
-The 8 and 16 MB boards also need only one app slot; their tables, with the 3 MB depot store partition on the Heltec V3 and V4, are set in the firmware issue.
+The 8 and 16 MB boards also need only one app slot. The Heltec V3 (8 MB) and V4 (16 MB) carry the 3 MB depot store partition `mkstore` (data, subtype 0x40), read through the partition API ([depot store](depot-store.md#platform-interface)); the T-Beam Supreme (8 MB) keeps its store on microSD.
+
+| Name | Heltec V3, 8 MB | Heltec V4, 16 MB | T-Beam Supreme, 8 MB |
+|---|---|---|---|
+| nvs | 0x9000, 0x5000 (20 KB) | 0x9000, 0x5000 (20 KB) | 0x9000, 0x5000 (20 KB) |
+| app (factory) | 0x10000, 0x3F0000 (3.94 MB) | 0x10000, 0x7F0000 (7.94 MB) | 0x10000, 0x6F0000 (6.94 MB) |
+| mkstore | 0x400000, 0x300000 (3 MB) | 0x800000, 0x300000 (3 MB) | none |
+| spiffs | 0x700000, 0xF0000 (960 KB) | 0xB00000, 0x4F0000 (4.94 MB) | 0x700000, 0xF0000 (960 KB) |
+| coredump | 0x7F0000, 0x10000 (64 KB) | 0xFF0000, 0x10000 (64 KB) | 0x7F0000, 0x10000 (64 KB) |
+
+The files are `meshkeep/partitions/8mb.csv`, `16mb.csv` and `8mb-sd.csv` in the firmware fork.
 
 ## Browser limits
 
