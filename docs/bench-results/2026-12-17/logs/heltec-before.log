@@ -1,0 +1,14 @@
+20:29:05.258 < ESP-ROM:esp32s3-20210327
+20:29:05.258 < Build:Mar 27 2021
+20:29:05.258 < rst:0x1 (POWERON),boot:0x28 (SPI_FAST_FLASH_BOOT)
+20:29:05.258 < SPIWP:0xee
+20:29:05.259 < mode:DIO, clock div:1
+20:29:05.259 < load:0x3fce3808,len:0x4bc
+20:29:05.259 < load:0x403c9700,len:0xbd8
+20:29:05.259 < load:0x403cc700,len:0x2a0c
+20:29:05.259 < entry 0x403c98d0
+20:29:08.162 > ver
+20:29:10.165 > get radio
+20:29:12.169 > get tx
+20:29:14.173 > get name
+20:29:16.177 > get role

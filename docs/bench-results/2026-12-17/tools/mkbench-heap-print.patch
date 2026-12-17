@@ -1,0 +1,29 @@
+diff --git a/meshkeep/depot/depot.cpp b/meshkeep/depot/depot.cpp
+index 2385c5bd..00cede9b 100644
+--- a/meshkeep/depot/depot.cpp
++++ b/meshkeep/depot/depot.cpp
+@@ -578,6 +578,7 @@ static bool start_core(const uint8_t own_prefix[4]) {
+   const size_t wifi_heap = 0;
+ #endif
+   size_t avail = free_heap();
++  Serial.printf("mkbench: depot start heap free %u internal %u largest %u\r\n", (unsigned)avail, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+   if (avail < budget + MESHKEEP_HEAP_RESERVE + wifi_heap) {
+     snprintf(off_reason, sizeof off_reason, "heap too small: %u free, %u needed", (unsigned)avail,
+              (unsigned)(budget + MESHKEEP_HEAP_RESERVE + wifi_heap));
+diff --git a/meshkeep/depot/main.cpp b/meshkeep/depot/main.cpp
+index 7aae13e9..d2363bcc 100644
+--- a/meshkeep/depot/main.cpp
++++ b/meshkeep/depot/main.cpp
+@@ -1,3 +1,4 @@
++#include <esp_heap_caps.h>  // mkbench measurement build only
+ // Meshkeep depot (meshkeep-spec#72): a copy of examples/simple_repeater/main.cpp
+ // with the depot role added. Every change is marked "Meshkeep:"; keep the
+ // rest identical to upstream (meshkeep/UPSTREAM.md, taking a release).
+@@ -228,6 +229,7 @@ void loop() {
+   the_mesh.loop();
+   mk_depot_loop();        // Meshkeep
+   mkw_loop();             // Meshkeep
++  { static uint32_t mkb = 0; if (millis() - mkb > 15000) { mkb = millis(); Serial.printf("mkbench: heap free %u internal %u largest %u min %u\r\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)); } }
+   the_mesh.feedDepot();   // Meshkeep
+   sensors.loop();
+ #ifdef DISPLAY_CLASS

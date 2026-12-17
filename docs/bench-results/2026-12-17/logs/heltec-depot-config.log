@@ -1,0 +1,33 @@
+20:32:28.660 < ESP-ROM:esp32s3-20210327
+20:32:28.660 < Build:Mar 27 2021
+20:32:28.660 < rst:0x1 (POWERON),boot:0x28 (SPI_FAST_FLASH_BOOT)
+20:32:28.660 < SPIWP:0xee
+20:32:28.660 < mode:DIO, clock div:1
+20:32:28.660 < load:0x3fce3808,len:0x4bc
+20:32:28.660 < load:0x403c9700,len:0xbd8
+20:32:28.660 < load:0x403cc700,len:0x2a0c
+20:32:28.660 < entry 0x403c98d0
+20:32:29.061 > set repeat off
+20:32:30.263 < Repeater ID: B9CEE13ED2D22341B4E717CECA1CC05BFF3753472DBE1F723D9A9FA7F0BFD44F
+20:32:30.563 > set radio 869.4625,62.5,8,8
+20:32:32.066 > set tx -9
+20:32:33.569 > get radio
+20:32:35.072 > get tx
+20:32:36.575 > get repeat
+20:32:36.675 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072
+20:32:37.777 < meshkeep: access point on, Meshkeep-8690, channel 1
+20:32:37.778 < set repeat off
+20:32:38.078 <   -> OK - repeat is now OFF
+20:32:38.078 < set radio 869.4625,62.5,8,8
+20:32:38.079 > ver
+20:32:38.179 <   -> OK - reboot to apply
+20:32:38.179 < set tx -9
+20:32:38.179 <   -> OK
+20:32:38.179 < get radio
+20:32:38.180 <   -> > 869.4625244,62.5,8,8
+20:32:38.180 < get tx
+20:32:38.180 <   -> > -9
+20:32:38.180 < get repeat
+20:32:38.180 <   -> > off
+20:32:38.180 < ver
+20:32:38.180 <   -> v1.19.0 (Build: 3 Dec 2026)

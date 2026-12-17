@@ -1,0 +1,170 @@
+2026-12-17T20:32:58.507 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-17T20:33:18.468 > get radio
+2026-12-17T20:33:18.472 < get radio
+2026-12-17T20:33:18.474 <   -> > 869.4625244,62.5,8,8
+2026-12-17T20:33:20.483 > get tx
+2026-12-17T20:33:20.486 < get tx
+2026-12-17T20:33:20.487 <   -> > -9
+2026-12-17T20:33:22.498 > get freq
+2026-12-17T20:33:22.502 < get freq
+2026-12-17T20:33:22.504 <   -> > 869.4625244
+2026-12-17T20:33:28.062 > reboot
+2026-12-17T20:33:28.064 < reboot
+2026-12-17T20:33:28.075 < ESP-ROM:esp32s3-20210327
+2026-12-17T20:33:28.076 < Build:Mar 27 2021
+2026-12-17T20:33:28.081 < rst:0xc (RTC_SW_CPU_RST),boot:0x28 (SPI_FAST_FLASH_BOOT)
+2026-12-17T20:33:28.083 < Saved PC:0x42084e24
+2026-12-17T20:33:28.084 < SPIWP:0xee
+2026-12-17T20:33:28.086 < mode:DIO, clock div:1
+2026-12-17T20:33:28.089 < load:0x3fce3808,len:0x4bc
+2026-12-17T20:33:28.091 < load:0x403c9700,len:0xbd8
+2026-12-17T20:33:28.093 < load:0x403cc700,len:0x2a0c
+2026-12-17T20:33:28.095 < entry 0x403c98d0
+2026-12-17T20:33:29.692 < Repeater ID: B9CEE13ED2D22341B4E717CECA1CC05BFF3753472DBE1F723D9A9FA7F0BFD44F
+2026-12-17T20:33:35.949 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072
+2026-12-17T20:33:36.983 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:34:23.916 > meshkeep status
+2026-12-17T20:34:23.920 < meshkeep status
+2026-12-17T20:34:23.929 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-17T20:34:23.930 <   -> no channels
+2026-12-17T20:34:25.922 > stats-core
+2026-12-17T20:34:25.926 < stats-core
+2026-12-17T20:34:25.933 <   -> {"battery_mv":4139,"uptime_secs":57,"errors":0,"queue_len":0}
+2026-12-17T20:34:27.929 > stats-packets
+2026-12-17T20:34:27.934 < stats-packets
+2026-12-17T20:34:27.942 <   -> {"recv":0,"sent":1,"flood_tx":0,"direct_tx":1,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-17T20:34:29.943 > get wifi.ap.pwd
+2026-12-17T20:34:29.947 < get wifi.ap.pwd
+2026-12-17T20:34:29.949 <   -> > [redacted: 10 chars]
+2026-12-17T20:34:31.958 > get advert.interval
+2026-12-17T20:34:31.963 < get advert.interval
+2026-12-17T20:34:31.964 <   -> > 0
+2026-12-17T20:34:33.973 > get flood.advert.interval
+2026-12-17T20:34:33.980 < get flood.advert.interval
+2026-12-17T20:34:33.981 <   -> > 47
+2026-12-17T20:34:48.920 > reboot
+2026-12-17T20:34:48.924 < reboot
+2026-12-17T20:34:48.934 < ESP-ROM:esp32s3-20210327
+2026-12-17T20:34:48.936 < Build:Mar 27 2021
+2026-12-17T20:34:48.941 < rst:0xc (RTC_SW_CPU_RST),boot:0x28 (SPI_FAST_FLASH_BOOT)
+2026-12-17T20:34:48.943 < Saved PC:0x4038314b
+2026-12-17T20:34:48.944 < SPIWP:0xee
+2026-12-17T20:34:48.946 < mode:DIO, clock div:1
+2026-12-17T20:34:48.948 < load:0x3fce3808,len:0x4bc
+2026-12-17T20:34:48.950 < load:0x403c9700,len:0xbd8
+2026-12-17T20:34:48.953 < load:0x403cc700,len:0x2a0c
+2026-12-17T20:34:48.954 < entry 0x403c98d0
+2026-12-17T20:34:50.551 < Repeater ID: B9CEE13ED2D22341B4E717CECA1CC05BFF3753472DBE1F723D9A9FA7F0BFD44F
+2026-12-17T20:34:56.808 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072
+2026-12-17T20:34:57.861 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:35:02.935 > get wifi.ap.pwd
+2026-12-17T20:35:02.940 < get wifi.ap.pwd
+2026-12-17T20:35:02.942 <   -> > [redacted: 10 chars]
+2026-12-17T20:35:04.950 > meshkeep status
+2026-12-17T20:35:04.955 < meshkeep status
+2026-12-17T20:35:04.963 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-17T20:35:04.965 <   -> no channels
+2026-12-17T20:35:06.965 > set wifi.ap.pwd [redacted: 15 chars]
+2026-12-17T20:35:06.973 < set wifi.ap.pwd [redacted: 15 chars]
+2026-12-17T20:35:06.991 < meshkeep: access point off
+2026-12-17T20:35:07.973 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:35:07.975 <   -> OK - AP password set
+2026-12-17T20:35:10.981 > get wifi.ap.pwd
+2026-12-17T20:35:10.986 < get wifi.ap.pwd
+2026-12-17T20:35:10.988 <   -> > [redacted: 15 chars]
+2026-12-17T20:35:12.996 > set wifi.ap.pwd
+2026-12-17T20:35:13.003 < set wifi.ap.pwd
+2026-12-17T20:35:13.021 < meshkeep: access point off
+2026-12-17T20:35:14.003 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:35:14.005 <   -> > [redacted: 10 chars]
+2026-12-17T20:35:17.011 > get wifi.ap.pwd
+2026-12-17T20:35:17.017 < get wifi.ap.pwd
+2026-12-17T20:35:17.018 <   -> > [redacted: 10 chars]
+2026-12-17T20:35:19.026 > set wifi.ap.pwd short
+2026-12-17T20:35:19.033 < set wifi.ap.pwd short
+2026-12-17T20:35:19.036 <   -> Err - 8 to 63 printable characters
+2026-12-17T20:35:21.041 > set wifi.ap.pwd [redacted: 15 chars]
+2026-12-17T20:35:21.049 < set wifi.ap.pwd [redacted: 15 chars]
+2026-12-17T20:35:21.066 < meshkeep: access point off
+2026-12-17T20:35:22.049 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:35:22.051 <   -> OK - AP password set
+2026-12-17T20:38:44.076 > wifi off
+2026-12-17T20:38:44.079 < wifi off
+2026-12-17T20:38:44.090 < meshkeep: access point off
+2026-12-17T20:38:44.092 <   -> OK - WiFi off
+2026-12-17T20:41:20.409 > wifi on 2
+2026-12-17T20:41:20.413 < wifi on 2
+2026-12-17T20:41:21.398 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:41:21.401 <   -> OK - WiFi on for 2 min
+2026-12-17T20:43:20.427 < meshkeep: access point off
+2026-12-17T20:47:45.863 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-17T20:47:47.301 < Repeater ID: B9CEE13ED2D22341B4E717CECA1CC05BFF3753472DBE1F723D9A9FA7F0BFD44F
+2026-12-17T20:47:53.058 < mkbench: depot start heap free 284424 internal 284424 largest 262132
+2026-12-17T20:47:53.558 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072
+2026-12-17T20:47:54.592 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:48:00.677 < mkbench: heap free 229260 internal 229260 largest 221172 min 228912
+2026-12-17T20:48:15.678 < mkbench: heap free 229260 internal 229260 largest 221172 min 228912
+2026-12-17T20:48:30.680 < mkbench: heap free 229260 internal 229260 largest 221172 min 228564
+2026-12-17T20:48:40.696 > wifi off
+2026-12-17T20:48:40.699 < wifi off
+2026-12-17T20:48:40.710 < meshkeep: access point off
+2026-12-17T20:48:40.711 <   -> OK - WiFi off
+2026-12-17T20:48:45.681 < mkbench: heap free 267476 internal 267476 largest 221172 min 228564
+2026-12-17T20:49:00.682 < mkbench: heap free 267476 internal 267476 largest 221172 min 228564
+2026-12-17T20:49:12.711 > wifi on 5
+2026-12-17T20:49:12.714 < wifi on 5
+2026-12-17T20:49:13.700 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:49:13.702 <   -> OK - WiFi on for 5 min
+2026-12-17T20:49:15.684 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:49:30.686 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:49:45.687 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:50:00.689 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:50:15.690 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:50:30.691 < mkbench: heap free 228988 internal 228988 largest 217076 min 228564
+2026-12-17T20:50:58.163 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-17T20:50:59.602 < Repeater ID: B9CEE13ED2D22341B4E717CECA1CC05BFF3753472DBE1F723D9A9FA7F0BFD44F
+2026-12-17T20:51:05.357 < mkbench: depot start heap free 284384 internal 284384 largest 262132
+2026-12-17T20:51:05.859 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072
+2026-12-17T20:51:06.892 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-17T20:51:12.977 < mkbench: heap free 229220 internal 229220 largest 221172 min 228996
+2026-12-17T20:51:27.979 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:51:42.980 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:51:57.981 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:52:12.983 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:52:27.984 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:52:42.985 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:52:57.987 < mkbench: heap free 229220 internal 229220 largest 221172 min 228872
+2026-12-17T20:53:12.988 < mkbench: heap free 229220 internal 229220 largest 221172 min 228848
+2026-12-17T20:53:27.990 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:53:42.991 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:53:57.992 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:54:12.993 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:54:27.995 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:54:42.996 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:54:57.998 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:55:12.999 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:55:28.000 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:55:43.002 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:55:58.003 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:56:13.004 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:56:28.006 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:56:43.007 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:56:58.010 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:57:13.011 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:57:28.012 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:57:43.014 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:57:58.015 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:58:13.016 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:58:28.018 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:58:43.019 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:58:58.020 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:59:13.022 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:59:28.023 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:59:43.024 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T20:59:58.026 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T21:00:13.027 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T21:00:28.029 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T21:00:43.030 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T21:00:58.031 < mkbench: heap free 229220 internal 229220 largest 221172 min 228524
+2026-12-17T21:01:05.880 < meshkeep: access point off
+2026-12-17T21:01:13.032 < mkbench: heap free 267700 internal 267700 largest 221172 min 228524

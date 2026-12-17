@@ -1,0 +1,12 @@
+2026-12-17T20:57:18+00:00
+device: fw_ver_code 14 build 3 Dec 2026 board Seeed Wio Tracker L1 version v1.19.0
+self: name 'M0LTE' tx -9 dBm (max 247) freq 869.6180 MHz bw 62.5 kHz sf 8 cr 8 pubkey a79addd9bbd3
+2026-12-17T20:57:38+00:00 reply 3e010000
+2026-12-17T20:57:38+00:00
+device: fw_ver_code 14 build 3 Dec 2026 board Seeed Wio Tracker L1 version v1.19.0
+self: name 'M0LTE' tx -9 dBm (max 247) freq 869.4620 MHz bw 62.5 kHz sf 8 cr 8 pubkey a79addd9bbd3
+2026-12-17T20:57:58+00:00
+device: fw_ver_code 14 build 3 Dec 2026 board Seeed Wio Tracker L1 version v1.19.0 repeat 0
+self: name 'M0LTE' tx -9 dBm (max 247) freq 869.4620 MHz bw 62.5 kHz sf 8 cr 8 pubkey a79addd9bbd3
+packets: recv 4 sent 0 sent_flood 0 sent_direct 0 recv_flood 4 recv_direct 0 recv_errors 1
+

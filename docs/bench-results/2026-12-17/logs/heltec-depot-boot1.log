@@ -1,0 +1,10 @@
+20:32:03.817 < ESP-ROM:esp32s3-20210327
+20:32:03.818 < Build:Mar 27 2021
+20:32:03.818 < rst:0x1 (POWERON),boot:0x28 (SPI_FAST_FLASH_BOOT)
+20:32:03.818 < SPIWP:0xee
+20:32:03.818 < mode:DIO, clock div:1
+20:32:03.818 < load:0x3fce3808,len:0x4bc
+20:32:03.818 < load:0x403c9700,len:0xbd8
+20:32:03.818 < load:0x403cc700,len:0x2a0c
+20:32:03.818 < entry 0x403c98d0
+20:32:05.220 < E (1163) SPIFFS: mount failed, -10025
