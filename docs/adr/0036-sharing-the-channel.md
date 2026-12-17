@@ -1,6 +1,6 @@
 # 0036. Sharing the channel: turnaround, spaced replies, one request at a time, retry on the member's own timer
 
-- Status: Proposed
+- Status: Accepted; `TURNAROUND`, `BURST_GAP` and `PUSH_QUIET` open until bench test 5 measures carrier sense and the repeater's forwarding delay
 - Date: 2026-12-16
 
 ## Context
