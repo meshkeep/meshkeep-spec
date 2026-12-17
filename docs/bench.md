@@ -6,13 +6,13 @@ Where and how the bench tests in [open questions](open-questions.md) run.
 
 | Setting | Value |
 |---|---|
-| Frequency | 869.4625 MHz |
+| Frequency | 869.462 MHz |
 | Bandwidth | 62.5 kHz |
 | Spreading factor | 8 |
 | Coding rate | 4/8 |
 | TX power | minimum the board allows |
 
-This sits in the UK licence-exempt band 869.40 to 869.65 MHz (500 mW ERP, 10% duty cycle, IR 2030 and ERC Recommendation 70-03 band h1.4). The occupied channel, 869.431 to 869.494 MHz, keeps clear of the UK MeshCore channel at 869.618 MHz, so bench traffic is never carried by the live network.
+This sits in the UK licence-exempt band 869.40 to 869.65 MHz (500 mW ERP, 10% duty cycle, IR 2030 and ERC Recommendation 70-03 band h1.4). The occupied channel, 869.431 to 869.493 MHz, keeps clear of the UK MeshCore channel at 869.618 MHz, so bench traffic is never carried by the live network.
 
 ## Airtime
 
@@ -40,10 +40,10 @@ Build images off the Pi; copy them to radio1 and flash from there.
 
 ### Flashing rules
 
-- Every image boots on the radio settings above at minimum power with repeat off, from build-time defaults: `-D LORA_FREQ=869.4625 -D LORA_BW=62.5 -D LORA_SF=8 -D LORA_CR=8 -D LORA_TX_POWER=-9` (for stock builds, in `PLATFORMIO_BUILD_FLAGS`), and `-U ENABLE_ADVERT_ON_BOOT` for repeaters and depots. Upstream has no build flag for repeat off: until bench envs exist (meshkeep-spec#281), run `set repeat off` on first boot; on the bench settings a repeater can only repeat bench traffic. Upstream defaults put a board on the UK channel at full power, and the repeater adverts 16 s after boot.
+- Every image boots on the radio settings above at minimum power with repeat off, from build-time defaults: `-D LORA_FREQ=869.462 -D LORA_BW=62.5 -D LORA_SF=8 -D LORA_CR=8 -D LORA_TX_POWER=-9` (for stock builds, in `PLATFORMIO_BUILD_FLAGS`), and `-U ENABLE_ADVERT_ON_BOOT` for repeaters and depots. Upstream has no build flag for repeat off: until bench envs exist (meshkeep-spec#281), run `set repeat off` on first boot; on the bench settings a repeater can only repeat bench traffic. Upstream defaults put a board on the UK channel at full power, and the repeater adverts 16 s after boot.
 - Old prefs are wiped before first boot, since saved prefs override build defaults. ESP32: `esptool erase-flash` before the full image. nRF52: DFU keeps the internal file system; check the radio settings over the companion protocol before anything can transmit (a companion sends nothing without an app), and fix them then.
 - Check the settings on first boot before any test: repeater CLI `get radio`, `get tx`, `get repeat`; companion `CMD_APP_START` self info.
-- Set the frequency by build default or repeater CLI. The companion protocol carries whole kHz and cannot set 869.4625.
+- The frequency is a whole number of kHz because the companion protocol carries frequency in kHz (`CMD_SET_RADIO_PARAMS`), so every node can be set to it the same way.
 
 ## Known limits of the host depot
 

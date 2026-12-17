@@ -46,7 +46,7 @@ Host: `pi@radio1` (Debian 13 arm64). Boards: Heltec V3 (depot) and Seeed Wio Tra
 
 **Companion booted on stale prefs.** The Wio shipped with Meshtastic but held old MeshCore prefs in its internal file system (name `M0LTE`, 869.618). The stock image built with bench defaults loaded those instead and booted on 869.618 at 20:57:00. Its counters showed `sent 0` (received 4) when I set the bench radio with repeat off at 20:57:38, so nothing was transmitted. Two UF2 copies to the bootloader drive (one also filling the prefs region 0xED000 to 0xF4000 with 0xFF, one app only) never completed: the board stayed in the bootloader. Cause not found. The image went in by serial DFU (`adafruit-nrfutil`), which cannot wipe the prefs.
 
-**Companion frequency resolution.** `CMD_SET_RADIO_PARAMS` carries kHz, so the companion protocol sets 869.462, not 869.4625. meshkeep-spec#280 proposes 869.462 for the bench; it needs the owner's agreement because the standing transmit permission names 869.4625.
+**Companion frequency resolution.** `CMD_SET_RADIO_PARAMS` carries kHz, so the companion protocol sets 869.462, not 869.4625. The limit is upstream's wire format, not Meshkeep code. The owner approved 869.462 MHz as the bench frequency (meshkeep-spec#280); this run used 869.4625 on the depot.
 
 **Both boards dropped off USB.** A companion factory reset (`CMD_FACTORY_RESET`, 20:58:29, to reach the exact build defaults) left the Wio failing USB enumeration (`device descriptor read/all, error -110`, port given up). At about 21:01:18 the Heltec's CP2102 started timing out (`cp210x ttyUSB3: failed to get comm status: -110`), while the owner may have been recabling radio1. Both need replugging. The Heltec was last seen running the heap-print build on the bench settings.
 
