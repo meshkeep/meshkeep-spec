@@ -15,7 +15,9 @@ An event is one channel and its plan:
 | Retired depots | depot IDs dropped from the invite, kept so a visit can remove the channel from them |
 | Replaced | set when the event is replaced under a new secret; the plan is then read-only |
 
-**Depot state.** Planned (a label and area paths, no ID yet), Provisioned (an ID pinned in the invite), Retired (dropped by a reissue). A depot is provisioned from its entry, through the flow in [depot provisioning](wire-format.md#sequences), and the console reissues the invite with the new ID.
+**Depot state.** Planned (a label and area paths, no ID yet), Provisioned (an ID pinned in the invite), Retired (dropped by a reissue). A depot is provisioned from its entry, through the flow in [depot provisioning](wire-format.md#sequences), and the console reissues the invite with the new ID. Organisers never type depot IDs: an ID comes from a provisioning visit, or from an invite reissued elsewhere (by `mkhost` for a host depot) that the console takes in. Only those make a depot Provisioned.
+
+**Region.** A new invite has no region unless the organiser asks for one (the console offers a name generated from the event name). Repeaters without the region drop the event's scoped floods, and public repeaters do not opt in to event regions ([ADR 0021](adr/0021-public-repeaters.md)), so a default region would silence the event wherever the organiser has no repeaters of their own.
 
 **Last visit.** Each provisioning visit stores what the depot returned: the time by the device's clock, `DEPOT_INFO`, the `DEPOT_CHANNEL` entry for this event's depot ID and its `DEPOT_ANNOUNCEMENTS`. An area paths digest that differs from the plan's is shown as "Area paths differ from the plan."
 
@@ -25,8 +27,8 @@ An event is one channel and its plan:
 
 | Action | Effect |
 |---|---|
-| Create | a new channel secret, region generated from the event name, invite version 1 |
-| Reissue | the same secret, version + 1, with the current pinned depots and window |
+| Create | a new channel secret, no pinned depots, no region unless the organiser asks for one, invite version 1 |
+| Reissue | the same secret, version + 1, with the current pinned depots and window; the app calls it Update invite, and each provisioning visit does it too |
 | Retire depot | reissue without it; the depot moves to Retired |
 | New secret | a new event with a new secret, copying labels and area paths; the old plan becomes Replaced. Each depot then needs a visit to remove the old channel and add the new one. Used to lock out a lost radio or depot |
 | Remove after the event | per depot, a visit that sends `CONFIGURE` kind 4 for this event's depot ID. An event ends when its validity window runs out and its depots are cleared this way |
