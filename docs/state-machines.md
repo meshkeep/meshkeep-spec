@@ -250,7 +250,7 @@ Write, sync, then announce: a prefix is never announced before the packet is dur
 |---|---|---|
 | `QUIET` | prefix queued | start `HOLD` -> `HOLDING` |
 | `HOLDING` | `HOLD` expires | send one announcement zero-hop and one along the reverse of each queued prefix's arrival path, merging paths that share a chain; each carries up to 16 queued prefixes in arrival order; requeue each prefix once for a second announcement at least `ANN_GAP` later -> `QUIET` or `HOLDING` |
-| `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order (no peer suppression in v1, ADR 0032) |
+| `QUIET` | `IDLE_ANN` | announcement zero-hop and along each provisioned area path, listing the newest prefixes in arrival order (no peer suppression in v1, [ADR 0006](adr/0006-depot-announcements.md)) |
 
 Every depot announces on its own timers, whatever other depots of the channel announce: a depot holds only its own link keys, so it cannot authenticate a peer's announcement. A packet obtained by depot sync is never queued as new; one a member puts over ESP-NOW is, with an empty arrival path, so it is announced zero-hop ([ESP-NOW sync](wire-format.md#10-esp-now-sync)). A queued prefix whose packet is evicted before it is announced is dropped from the queue.
 

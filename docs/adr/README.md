@@ -35,11 +35,11 @@ Current means the record describes the design as it stands. Proposed records are
 | 0027 | [Licences](0027-licences.md) | Accepted | Yes |
 | 0028 | [RaptorQ licensing: full RFC 6330 only, risk accepted](0028-raptorq-licensing.md) | Accepted | Yes |
 | 0029 | [Early field test on stock companions](0029-early-field-test.md) | Accepted | Yes |
-| 0030 | [The core boundary: one facade, a C ABI and two bridges](0030-core-boundary.md) | Proposed | Yes |
+| 0030 | [The core boundary: one facade, a C ABI and two bridges](0030-core-boundary.md) | Accepted | Yes |
 | 0031 | [The app talks to Meshkeep firmware through one companion sub-protocol](0031-companion-sub-protocol.md) | Proposed | Yes |
 | 0032 | [Packets are named by content, without the outer MAC](0032-content-hash.md) | Accepted | Yes |
 | 0033 | [Depots are provisioned through the companion sub-protocol, behind a password](0033-depot-provisioning.md) | Accepted; PBKDF2 iterations open | Yes |
 | 0034 | [The radio's web page is a small page on the WASM core, over one WebSocket](0034-web-interface.md) | Proposed | Yes |
 | 0035 | [The organiser console is a section of the app, and its web build is hosted with the website](0035-organiser-console.md) | Accepted | Yes |
-| 0036 | [Sharing the channel: turnaround, spaced replies, one request at a time, retry on the member's own timer](0036-sharing-the-channel.md) | Accepted; timing constants wait on bench tests 5 and 6 | Yes |
+| 0036 | [Sharing the channel: turnaround, spaced replies, one request at a time, retry on the member's own timer](0036-sharing-the-channel.md) | Accepted; timing constants wait on bench test 5 | Yes |
 | 0037 | [The outbox makes room for new messages, and its not-storing mark lapses](0037-outbox-room-and-the-not-storing-mark.md) | Accepted | Yes |

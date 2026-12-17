@@ -32,7 +32,7 @@ Firmware tags are annotated, with the release notes as the tag message. They fol
 
 1. Core: CI green on `main`. Tag `fieldtest-core-vN` (or `vX.Y.Z` once [#177](https://github.com/meshkeep/meshkeep-spec/issues/177) lands) on that commit.
 2. App: set `rev` and the tag comment in `rust/Cargo.toml` to the core tag's full SHA, update `lib/meshkeep/ui/core_version.dart` to match and the version note in `docs/meshkeep/bridge.md` (the `Cargo.toml` pin changes only together with it), and merge with `meshkeep-ci` green.
-3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight. Android to GitHub Releases and Play internal ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174)). Manual iOS runs export without uploading.
+3. App: tag `fieldtest-v*` on the merge commit. iOS goes to TestFlight. Android to GitHub Releases and Play internal (`meshkeep-android-release`). Manual iOS runs export without uploading.
 4. Depot: release the package from the same core tag (not yet, [#177](https://github.com/meshkeep/meshkeep-spec/issues/177)). Until then, build `mkhost` from the tag.
 5. Site: set `console.lock` in meshkeep.github.io to the app tag and the SHA-256 of its `meshkeep-console-<tag>.tar.gz`, update `status.html`, and push to `main`.
 6. Firmware, when it changed: follow UPSTREAM.md, tag last.
