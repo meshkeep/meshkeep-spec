@@ -1,6 +1,6 @@
 # 0035. The organiser console is a section of the app, and its web build is hosted with the website
 
-- Status: Proposed
+- Status: Accepted (2026-12-17)
 - Date: 2026-12-16
 
 ## Context
