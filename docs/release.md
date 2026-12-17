@@ -14,10 +14,11 @@ Internal, for maintainers. How a Meshkeep release is cut across repos so the app
 | meshkeep-app | `v*` | `meshkeep-ci` | CI only; no signing, no store |
 | meshkeep-app | `meshkeep-v*` | none | Release builds, not yet ([#174](https://github.com/meshkeep/meshkeep-spec/issues/174) names it for Play) |
 | meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep builds` | Firmware for every env, labelled `vX.Y.Z-upstream-A.B.C` |
+| meshkeep-firmware | `meshkeep-vX.Y.Z-upstream-A.B.C` | `Meshkeep release` | Pre-release with flashable images per board, licence notices and `SHA256SUMS`; needs an annotated tag and a tested-commit record in `meshkeep/COMPAT.md` (the tag may differ from it only in that file); the bundle includes `THIRD-PARTY-NOTICES.txt` ([RELEASE.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/RELEASE.md)) |
 | meshkeep-proxy | `v*` | `ci` | apt package, renamed from `meshkeep` to `meshkeep-proxy` with a transitional `meshkeep` package ([#159](https://github.com/meshkeep/meshkeep-spec/issues/159)) |
 | meshkeep.github.io | push to `main` | GitHub Pages | The site, including `status.html` |
 
-Firmware tags follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/UPSTREAM.md): take the upstream `companion-vX.Y.Z` tag, pass the compatibility test, merge, then tag `main`.
+Firmware tags are annotated, with the release notes as the tag message. They follow [meshkeep/UPSTREAM.md](https://github.com/meshkeep/meshkeep-firmware/blob/main/meshkeep/UPSTREAM.md): take the upstream `companion-vX.Y.Z` tag, pass the compatibility test, merge, then tag `main`.
 
 ## Versions
 
