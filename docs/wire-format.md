@@ -472,7 +472,7 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 ### Order and feedback
 
 1. On a push, the depot sends the batch packet, then `lacking + 2` repair symbols (ESI K upwards), with lacking capped at K.
-2. Listeners in the area that still lack packets, the requester included, wait until nothing of the batch has been heard for `PUSH_QUIET` (15 s, longer than the depot's widest [spacing](state-machines.md#sharing-the-channel) as it arrives through two repeaters), then a random 2 to 10 seconds more, then send their own need. Each symbol heard and kept starts the wait again. A listener cancels its need only on hearing a need for the same batch that will also serve it: one with an empty bitmap and a count at least its own, or one whose bitmap names every source symbol it is missing. A need naming other source symbols does not cancel it, since the depot sends only those.
+2. Listeners in the area that still lack packets, the requester included, wait until nothing of the batch has been heard for `PUSH_QUIET` (20 s, longer than the widest gap between two packets of a reply as they arrive through two repeaters, 14.6 s: [shared timers](state-machines.md#shared-timers)), then a random 2 to 10 seconds more, then send their own need. Each symbol heard and kept starts the wait again. A listener cancels its need only on hearing a need for the same batch that will also serve it: one with an empty bitmap and a count at least its own, or one whose bitmap names every source symbol it is missing. A need naming other source symbols does not cancel it, since the depot sends only those.
 3. The depot answers each need on its own, at most 3 rounds per batch. A need with a non-empty missing bitmap gets exactly the source symbols it names, as push symbols (link kind 7) with ESI below K. A need with an empty bitmap gets `count + 1` more repair symbols, with count capped at K + 2.
 4. A failed decode falls back to gets.
 
@@ -917,7 +917,7 @@ All Proposed.
 | Stale-request allowance | 1 status per path per 10 minutes, 6 per hour, 24-hour horizon |
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
 | Push batch | at most 32 packets; at most 3 need rounds; repair ESIs below K + 256 |
-| `TURNAROUND`, `BURST_GAP`, `PUSH_QUIET` | 200 ms, 400 ms, 15 s ([sharing the channel](state-machines.md#sharing-the-channel)) |
+| `TURNAROUND`, `BURST_GAP`, `PUSH_QUIET` | 200 ms, 400 ms, 20 s ([sharing the channel](state-machines.md#sharing-the-channel)) |
 | Push listener | at most 96 unchecked symbols per batch; at most 4 decoders without the batch packet; at most K + 3 decodes per search and 256 per push round across its decoders, then gets |
 | Invite format, max depots | 1, 8 |
 | Depot channels per depot | 9 |

@@ -21,7 +21,7 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
 | `RETRY` | 10 to 20 s, random | member sync: wait before asking again after an unanswered request; doubles per request after `PATH_STALE` in a row |
 | `RETRY_MAX` | 10 min | member sync: ceiling of `RETRY` |
 | `FETCH_BACKOFF` | 2 to 10 s, random | member: wait before a get, cancelled if the packet is overheard, and before a list prompted by an announcement |
-| `PUSH_QUIET` | 15 s | member: a push round is over when nothing of its batch has been heard for this long |
+| `PUSH_QUIET` | 20 s | member: a push round is over when nothing of its batch has been heard for this long. Above the widest gap between two packets of a reply as they arrive through two repeaters: the depot's spacing of 6 airtimes plus both forwarding delays at their longest, 9 airtimes of the longest packet a companion sends (174 bytes, 1.62 s): 14.6 s |
 | `RECONNECT_WAIT` | 2 min | member: wait after reconnect for an announcement before listing |
 | `CATCHUP_LORA` | 64 packets | member: most a late joiner pulls over LoRa without being asked |
 | `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
@@ -42,7 +42,19 @@ A stock companion sends a raw packet the moment the app hands it over and the ra
 4. **An announcement is answered after `FETCH_BACKOFF`.** A list or get prompted by an announcement waits a random `FETCH_BACKOFF`, so the members that heard it spread out.
 5. **A member that is behind asks again on its own timer.** A request that goes unanswered is sent again after `REQ_WAIT` and a random `RETRY` (10 to 20 s; the wide draw parts two hidden members whose requests collided). `RETRY` holds for the first `PATH_STALE` unanswered requests in a row, since a few lost packets say little, then doubles per request to `RETRY_MAX`; any answer resets it. This covers the confirming list of a new epoch too. When `PATH_STALE` has dropped every path, member sync goes on asking along the last one dropped, and an answer restores it for the outbox as well. So a member that knows it is behind never waits for the depot's next announcement, and one out of reach sends at most one request per `RETRY_MAX`.
 
-Measured in the simulator at realistic carrier sense and host latency, seeds 0 to 200 each ([core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/timing.rs)): on clean links a member back in range has what it missed (up to 12 packets) within 5 minutes of reconnecting, 2 of them `RECONNECT_WAIT`, directly or through one or two repeaters; four members hidden from one another that return together, within 15 minutes. With one packet in ten lost on every link: within 15 minutes directly, 30 minutes through one repeater, 1 hour through two. With one in five lost: within 15 minutes directly and 2 hours through one repeater (9 in 10 within 16 minutes). No bound is claimed for heavier loss or for one in five through two repeaters, where a request and its reply both arrive about one time in four; every such run still ends, on the member's own timers.
+Simulated, not measured on air, at carrier sense that hears a signal after 20 ms and a 10 ms host round trip ([core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/timing.rs)). The figures are the worst of 201 runs (seeds 0 to 200), from a member's reconnect until it has what it missed; 120 s of each is `RECONNECT_WAIT`. They are not bounds: under loss the time has a long tail, and a review run of 4001 seeds found the slower cases given in brackets.
+
+| Scenario | Worst of 201 | p99 | Worst of 4001 |
+|---|---|---|---|
+| Clean links, up to 12 missed, direct or through one or two repeaters | 212 s | 211 s | 213 s |
+| Clean links, 5 missed, four members hidden from one another returning together | 647 s | 635 s | 983 s |
+| 1 in 10 lost per link, 12 missed: direct | 341 s | 328 s | |
+| 1 in 10 lost, 12 missed: one repeater | 875 s | 813 s | 2287 s |
+| 1 in 10 lost, 12 missed: two repeaters | 2907 s | 1614 s | 5772 s |
+| 1 in 5 lost, 12 missed: direct | 482 s | 466 s | 1029 s |
+| 1 in 5 lost, 12 missed: one repeater | 6034 s | 2957 s | 13204 s |
+
+More missed packets take longer: 24 missed at 1 in 5 lost, direct, reached 1555 s in 201 runs and 4405 s in 4001, most of it waiting on the depot's reply limits. Through two repeaters at 1 in 5 lost, and at 3 in 10 lost on any path but the direct one, a request and its reply both arrive about one time in four or less, and some runs were not done in 4 hours. Every run keeps a deadline of its own throughout: none waits on an announcement.
 
 ## 1. Outbox (sender, per message)
 
@@ -169,7 +181,8 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | `FETCHING` | `FETCH_BACKOFF` expires, packet not overheard | `FETCHING` | get everything lacking, up to 16 prefixes |
 | `FETCHING` | status code 0 to a get | `FETCHING` or `IDLE` | drop the prefixes it says are not held; replays for the rest are still to come, so the get stays in flight and `REQ_WAIT` runs from the status |
 | `FETCHING` | replay or overheard packet | `FETCHING` or `IDLE` | verify and store; `REQ_WAIT` runs from each replay of the get in flight; done when nothing lacks |
-| `FETCHING` | `REQ_WAIT` with part of a get's reply missing | `FETCHING` | get what still lacks, together, after one `FETCH_BACKOFF`. A packet the depot's status said it holds and did not replay is given up after 3 such gets (it does not fit the path); one that may only have been lost never is |
+| `FETCHING` | `REQ_WAIT` with part of a get's reply missing | `FETCHING` | get what still lacks, together, after one `FETCH_BACKOFF`. A replay lost on air is never counted against a packet, however often |
+| `FETCHING` | `REQ_WAIT` after a status that marked every prefix of the get held | `FETCHING` | a depot sends a status to a get only when something asked for is not replayed, so a replay does not fit the path: ask for each packet still lacking in a get of its own, after the rest; a packet whose own get is answered that way 3 times is given up. A get for one packet that fits is answered by the replay with no status, so loss cannot look like this |
 | `PUSHING` | batch heard (own or another member's) | `PUSHING` | fill held source symbols; once nothing of the batch has been heard for `PUSH_QUIET`, send need after random 2 to 10 s unless a need that serves it is heard: an empty bitmap with a count at least its own, or a bitmap naming every source symbol it misses ([wire format](wire-format.md#order-and-feedback)) |
 | `PUSHING` | decoded, or 3 rounds done | `IDLE` or `FETCHING` | verify each packet; get what is still missing |
 | any request state | no answer after `REQ_WAIT` | `BACKOFF` | count towards `PATH_STALE`; ask again after `RETRY` |

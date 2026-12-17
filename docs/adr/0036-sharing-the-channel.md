@@ -29,9 +29,9 @@ Rejected: an acknowledgement or a transmit report from the companion (needs firm
 
 ## Consequences
 
-- Recovery at realistic settings went from 0 of 100 seeds to 201 of 201 in every setting tried, and the bounds in [sharing the channel](../state-machines.md#sharing-the-channel) hold in the simulator. They are simulated, not measured: bench tests 5 and 6 must confirm the carrier sense delay and the repeater's forwarding delay.
+- Recovery at realistic settings went from 0 of 100 seeds to 201 of 201 in every setting tried. [Sharing the channel](../state-machines.md#sharing-the-channel) tabulates how long it takes as the worst and the 99th percentile of 201 runs. Those are not bounds: under loss the time has a long tail (12 packets missed with 1 in 5 lost through one repeater: 99 in 100 within 50 minutes, the worst of 4001 runs 3 hours 40 minutes). All of it is simulated, not measured: bench tests 5 and 6 must confirm the carrier sense delay and the repeater's forwarding delay.
 - Replies take longer to arrive, most through two or more repeaters: about six airtimes per packet. Airtime is unchanged.
 - A member out of reach of its depot goes on sending one request per `RETRY_MAX` instead of falling silent after three. Twelve such members cost a repeater on their path about 1% of its hour.
 - A depot holds up to 64 packets waiting for the radio, about 10 kB.
-- `TURNAROUND`, the spacing and `PUSH_QUIET` are sized for UK/EU Narrow. A slower radio setting needs them scaled with its symbol time; the core takes the radio settings for the spacing, and the two fixed values are Proposed.
+- The depot's spacing follows the radio: a host depot takes the spreading factor, bandwidth and coding rate its companion reports at `app_start`, with the firmware's preamble for that spreading factor. A depot built into firmware does not pass them yet and spaces for UK/EU Narrow ([issue 237](https://github.com/meshkeep/meshkeep-spec/issues/237)). `TURNAROUND` and `PUSH_QUIET` are fixed values sized for UK/EU Narrow; a slower setting needs them scaled with its symbol time, and both are Proposed.
 - The reply limits (32 packets per path in 10 minutes, 17 per request) now set the pace of a large catch-up, and a push of more than 14 lacking cannot complete in one round. Both are left as they are and tracked separately.
