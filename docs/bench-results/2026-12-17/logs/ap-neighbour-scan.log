@@ -1,0 +1,34 @@
+# Neighbour-AP scan entries for Meshkeep-8690, as reported by the house Wi-Fi access points' scan
+# (read-only account). Columns: query time (UTC), SSID, BSSID, channel, signal dBm, last seen (UTC),
+# seconds since last seen, security. The scan refreshes about every 30 to 40 s.
+# first query, different format (house AP MAC removed):
+Meshkeep-8690 36:b7:da:54:86:90 ch 1 rssi 21 signal -75 seen_by [house AP] last_seen 2026-12-17 20:34:02 security WPA2-Personal (AES/CCMP)
+# AP on (boot window)
+20:35:36 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:35:26 age_s 10 WPA2-Personal (AES/CCMP)
+20:36:06 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:36:01 age_s 5 WPA2-Personal (AES/CCMP)
+20:36:37 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:36:17 age_s 20 WPA2-Personal (AES/CCMP)
+20:37:07 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -75 last_seen 20:36:53 age_s 14 WPA2-Personal (AES/CCMP)
+20:37:38 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:37:31 age_s 7 WPA2-Personal (AES/CCMP)
+20:38:08 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:05 age_s 3 WPA2-Personal (AES/CCMP)
+# 20:38:44.076 `wifi off`
+20:39:16 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:44 age_s 32 WPA2-Personal (AES/CCMP)
+20:39:47 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:44 age_s 63 WPA2-Personal (AES/CCMP)
+20:40:17 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:44 age_s 93 WPA2-Personal (AES/CCMP)
+20:40:48 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:44 age_s 124 WPA2-Personal (AES/CCMP)
+20:41:19 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:38:44 age_s 155 WPA2-Personal (AES/CCMP)
+# 20:41:20.409 `wifi on 2`
+20:41:52 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -53 last_seen 20:41:49 age_s 3 WPA2-Personal (AES/CCMP)
+20:42:23 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:42:08 age_s 15 WPA2-Personal (AES/CCMP)
+20:42:53 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -75 last_seen 20:42:43 age_s 10 WPA2-Personal (AES/CCMP)
+20:43:24 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -73 last_seen 20:43:13 age_s 11 WPA2-Personal (AES/CCMP)
+# 20:43:20.427 serial: access point off (2 min after `wifi on 2`)
+20:43:54 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 33 WPA2-Personal (AES/CCMP)
+20:44:25 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 64 WPA2-Personal (AES/CCMP)
+20:44:55 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 94 WPA2-Personal (AES/CCMP)
+20:45:26 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 125 WPA2-Personal (AES/CCMP)
+20:45:57 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 156 WPA2-Personal (AES/CCMP)
+20:46:27 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 20:43:21 age_s 186 WPA2-Personal (AES/CCMP)
+# boot window on 6108fda4 heap-print build (AP on 20:51:06.892)
+21:00:21 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -77 last_seen 21:00:11 age_s 10 WPA2-Personal (AES/CCMP)
+21:00:57 Meshkeep-8690 36:b7:da:54:86:90 ch 1 signal -76 last_seen 21:00:46 age_s 11 WPA2-Personal (AES/CCMP)
+# 21:01:05.880 serial: access point off (window end)

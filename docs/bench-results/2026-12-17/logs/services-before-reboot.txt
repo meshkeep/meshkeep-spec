@@ -1,0 +1,16 @@
+avahi-daemon.service
+bluetooth.service
+cron.service
+dbus.service
+getty@tty1.service
+NetworkManager.service
+sdrplay.service
+ssh.service
+systemd-journal-upload.service
+systemd-journald.service
+systemd-logind.service
+systemd-timesyncd.service
+systemd-udevd.service
+unattended-upgrades.service
+user@1000.service
+wpa_supplicant.service
