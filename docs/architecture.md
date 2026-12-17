@@ -58,6 +58,8 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. It never floods again.
 5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days. If a depot's epoch changes or it is retired, the message goes back to step 4.
 
+Stock companions send the moment they are handed a packet, so every Meshkeep node shares the channel by rule: it waits a turnaround after anything it hears, a depot spaces the packets of a reply so the repeaters on the path can pass each one on, a member makes one request at a time, and a member that is behind asks again on its own timer instead of waiting for an announcement ([ADR 0036](adr/0036-sharing-the-channel.md), [state machines](state-machines.md#sharing-the-channel)).
+
 ### States
 
 | State | Meaning |

@@ -396,7 +396,7 @@ A cached tag stays until its time stamp is 2 hours old, so a replay of an answer
 | 1 | n | entries the bitmap covers |
 | 2 | bitmap | bit i set: entry i of the request is held |
 
-Size 28. A check is always answered with a status; a get with replays for what is held and a status if anything is not. A depot whose store is full and cannot evict, or that is otherwise unable to store, answers checks with code 3, so senders stop resending to it.
+Size 28. A check is always answered with a status; a get with replays for what is held and a status if anything is not. The status goes first ([transmit order](state-machines.md#transmit-order)), so the member treats its held bits as replays still to come. A depot whose store is full and cannot evict, or that is otherwise unable to store, answers checks with code 3, so senders stop resending to it.
 
 **Known property: statuses to one tag share a keystream.** A status's counter block holds the request's tag N, kind and index 0, so every status a depot sends for one tag uses the same keystream: a replayed request can draw several (code 1 from the stale allowance, code 3 while stuck, code 2 over a limit). Someone who records two of them learns the XOR of their bodies, and with a guess at one, the depot running time, code, n and bitmap of the other. Nothing else leaks: the body holds no packet content, and the link MAC covers the ciphertext, so no status can be altered or forged. A fix (the depot time sent in the clear and placed in the counter block) is a wire change, proposed for decision before version 1 is frozen ([issue 185](https://github.com/meshkeep/meshkeep-spec/issues/185)).
 
@@ -421,7 +421,7 @@ Why raw replays and not the original `GRP_DATA` sent along the path: a depot hol
 
 ### Reply limits
 
-A request is cheap and its replies are not, so a depot bounds what any requester, genuine or replaying, can make it send: at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests. Over a limit it sends one status with code 2 per path per 10 minutes and at most 20 an hour in total, then nothing. These are abuse bounds, not airtime limits. They apply per depot ID, so a radio serving several channels applies them to each channel separately: only members of a channel can make requests to its depot ID. A radio's worst-case reply airtime therefore grows with its channel count; the firmware airtime factor, not these limits, bounds its total.
+A depot spaces the packets of a reply and never sends them back to back ([sharing the channel](state-machines.md#sharing-the-channel)). A request is cheap and its replies are not, so a depot bounds what any requester, genuine or replaying, can make it send: at most 17 packets per request, at most 32 per reply path in 10 minutes, and at most 120 in any hour across all requests. Over a limit it sends one status with code 2 per path per 10 minutes and at most 20 an hour in total, then nothing. These are abuse bounds, not airtime limits. They apply per depot ID, so a radio serving several channels applies them to each channel separately: only members of a channel can make requests to its depot ID. A radio's worst-case reply airtime therefore grows with its channel count; the firmware airtime factor, not these limits, bounds its total.
 
 ## 6. Area push
 
@@ -472,7 +472,7 @@ Carrying K and T in every symbol lets a listener that missed the batch packet at
 ### Order and feedback
 
 1. On a push, the depot sends the batch packet, then `lacking + 2` repair symbols (ESI K upwards), with lacking capped at K.
-2. Other listeners in the area that still lack packets wait a random 2 to 10 seconds, then send their own need. A listener cancels its need only on hearing a need for the same batch that will also serve it: one with an empty bitmap and a count at least its own, or one whose bitmap names every source symbol it is missing. A need naming other source symbols does not cancel it, since the depot sends only those.
+2. Listeners in the area that still lack packets, the requester included, wait until nothing of the batch has been heard for `PUSH_QUIET` (20 s, longer than the widest gap between two packets of a reply as they arrive through two repeaters, 14.6 s: [shared timers](state-machines.md#shared-timers)), then a random 2 to 10 seconds more, then send their own need. Each symbol heard and kept starts the wait again. A listener cancels its need only on hearing a need for the same batch that will also serve it: one with an empty bitmap and a count at least its own, or one whose bitmap names every source symbol it is missing. A need naming other source symbols does not cancel it, since the depot sends only those.
 3. The depot answers each need on its own, at most 3 rounds per batch. A need with a non-empty missing bitmap gets exactly the source symbols it names, as push symbols (link kind 7) with ESI below K. A need with an empty bitmap gets `count + 1` more repair symbols, with count capped at K + 2.
 4. A failed decode falls back to gets.
 
@@ -917,6 +917,7 @@ All Proposed.
 | Stale-request allowance | 1 status per path per 10 minutes, 6 per hour, 24-hour horizon |
 | Reply limits | 17 per request; 32 per reply path per 10 minutes; 120 per hour |
 | Push batch | at most 32 packets; at most 3 need rounds; repair ESIs below K + 256 |
+| `TURNAROUND`, `BURST_GAP`, `PUSH_QUIET` | 200 ms, 400 ms, 20 s ([sharing the channel](state-machines.md#sharing-the-channel)) |
 | Push listener | at most 96 unchecked symbols per batch; at most 4 decoders without the batch packet; at most K + 3 decodes per search and 256 per push round across its decoders, then gets |
 | Invite format, max depots | 1, 8 |
 | Depot channels per depot | 9 |
