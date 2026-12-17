@@ -232,7 +232,7 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 |---|---|---|---|
 | `UNPROVISIONED` | provisioned | `RUNNING(E)` | new random epoch E; counters and running time 0 |
 | any | store lost or unreadable at boot, including a lost head segment ([depot store](depot-store.md#losing-the-head)) | `RUNNING(E')` | new random epoch; never reuse E; counters restart |
-| `RUNNING` | storage over 95%: the first eviction ([depot store](depot-store.md#eviction)) | `FULL` | |
+| `RUNNING` | storage over 95%: the first eviction of one of the channel's records ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
 | `RUNNING`, `FULL` | `GRP_DATA` heard, provisioned channel hash, length valid, trailer verifies, [content hash](wire-format.md#4-packet-identity) not held | same | **append the canonical form, flush to storage, then queue the prefix** with its arrival path |
