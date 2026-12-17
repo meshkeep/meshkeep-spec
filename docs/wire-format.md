@@ -705,7 +705,7 @@ The invite is how an organiser puts a station inside an event channel. **Anyone 
 
 Two depots, a 12-character region and a 24-character name make 74 bytes. The ESP-NOW channel is the last byte, present only when the event's depots use a channel other than 1; readers take its presence from the length. A reissued invite, including the one the depot web page shows after provisioning, keeps it. An invite update never carries it, so changing the channel means a new invite version scanned again.
 
-**Region names.** `#` followed by 1 to 29 characters from `a-z`, `0-9` and `-`, so at most 30 in all. Repeaters refuse most punctuation, cut longer names silently (which changes the key), and the key is case-sensitive ([firmware facts](firmware-facts.md#regions-flood-scopes)). The app generates the name when it creates an invite, from the event name in lower case with other characters dropped and a short random suffix, for example `#reading-half-k3f9`, and refuses any name outside these rules.
+**Region names.** `#` followed by 1 to 29 characters from `a-z`, `0-9` and `-`, so at most 30 in all. Repeaters refuse most punctuation, cut longer names silently (which changes the key), and the key is case-sensitive ([firmware facts](firmware-facts.md#regions-flood-scopes)). A new invite has no region unless the organiser asks for one ([web console](web-console.md)); the app then generates the name from the event name in lower case with other characters dropped and a short random suffix, for example `#reading-half-k3f9`, and refuses any name outside these rules.
 
 ### Encoding
 
