@@ -56,7 +56,7 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 2. Depots that hear it check the trailer, write it, then announce its hash prefix zero-hop and back along the path it arrived by ([ADR 0006](adr/0006-depot-announcements.md)). The hash leaves out the 2-byte MeshCore MAC, which a depot cannot check, so copies that differ only there are one packet ([ADR 0032](adr/0032-content-hash.md)).
 3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
 4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. It never floods again.
-5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days. If a depot's epoch changes or it is retired, the message goes back to step 4.
+5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days, or until its outbox of 32 messages needs the room for a new one, oldest Stored first ([ADR 0037](adr/0037-outbox-room-and-the-not-storing-mark.md)). If a depot's epoch changes or it is retired, the message goes back to step 4.
 
 Stock companions send the moment they are handed a packet, so every Meshkeep node shares the channel by rule: it waits a turnaround after anything it hears, a depot spaces the packets of a reply so the repeaters on the path can pass each one on, a member makes one request at a time, and a member that is behind asks again on its own timer instead of waiting for an announcement ([ADR 0036](adr/0036-sharing-the-channel.md), [state machines](state-machines.md#sharing-the-channel)).
 

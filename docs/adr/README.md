@@ -42,3 +42,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0034 | [The radio's web page is a small page on the WASM core, over one WebSocket](0034-web-interface.md) | Proposed | Yes |
 | 0035 | [The organiser console is a section of the app, and its web build is hosted with the website](0035-organiser-console.md) | Accepted | Yes |
 | 0036 | [Sharing the channel: turnaround, spaced replies, one request at a time, retry on the member's own timer](0036-sharing-the-channel.md) | Proposed | Yes |
+| 0037 | [The outbox makes room for new messages, and its not-storing mark lapses](0037-outbox-room-and-the-not-storing-mark.md) | Proposed | Yes |
