@@ -21,6 +21,6 @@ As specified in [companion protocol](../companion-protocol.md):
 
 - The fork needs no upstream file change for the companion: `meshkeep/companion/main.cpp` is a marked copy of upstream's, each interface is registered through a tap and the mesh object is `MkCompanionMesh`.
 - Firmware needs no knowledge of command or event contents, so new core features need no protocol change.
-- The journal costs flash (32 to 64 KB) and one synced write per event; a journal write fault stops the radio's Meshkeep transmissions until it clears.
+- The journal costs flash (16 to 64 KB) and one synced write per event; a journal write fault stops the radio's Meshkeep transmissions until it clears.
 - An app older than the radio's event encoding cannot use the radio's capabilities and falls back to the stock path until updated.
 - Until upstream reserves the values, a later upstream command on 0xD0 would be run by the probe on a newer stock radio; each upstream merge checks the code tables, and if upstream assigns a value the fork moves and the protocol version goes up.
