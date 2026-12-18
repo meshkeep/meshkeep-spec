@@ -1,0 +1,73 @@
+0 bench compat: start
+3919 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4329 wio2: cli "get tx" -> > -9
+4746 wio2: cli "get repeat" -> > on
+5159 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+5568 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+8985 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+9391 heltec: cli "get tx" -> > -9
+9801 heltec: cli "get repeat" -> > on
+10214 heltec: cli "get public.key" -> > 08279E414036C5D75F8CACC0A73A35AF1715B24E7DACC23041B809327DB82988
+10622 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+10622 guard: all radios on the bench settings; transmit armed
+10622 run 1797600430
+10622 depot: v1.19.0 (Build: 3 Dec 2026), repeat on; stock repeater: v1.19.0 (Build: 3 Dec 2026)
+10626 receiver: channel mk-compat already in slot 2
+11040 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+11451 wio2: cli "get tx" -> > -9
+11868 wio2: cli "advert" -> OK - Advert sent
+31870 companion heard at 14177 ms: type 4 flood path [] payload 108 bytes: 1100c85897c82410d8cb20c47ce9a8c6b4ca34e2d92199768effd19850c9aa809490509444668168fca0726db3ad9cc74af14dcb5150372ec0f810f11bbf9331722339debd917ca93f1cbb1e29a4e657d908509a8690d5c95dbc860be771ef1a83ec1fc6d40d82546f6d4c544532
+31870 companion heard at 16600 ms: type 4 flood path [08] payload 108 bytes: 110108c85897c82410d8cb20c47ce9a8c6b4ca34e2d92199768effd19850c9aa809490509444668168fca0726db3ad9cc74af14dcb5150372ec0f810f11bbf9331722339debd917ca93f1cbb1e29a4e657d908509a8690d5c95dbc860be771ef1a83ec1fc6d40d82546f6d4c544532
+31870 stock repeater flood advert heard: pass, baseline
+32279 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+32685 heltec: cli "get tx" -> > -9
+33110 heltec: cli "advert" -> OK - Advert sent
+53111 companion heard at 35484 ms: type 4 flood path [] payload 116 bytes: 110008279e414036c5d75f8cacc0a73a35af1715b24e7dacc23041b809327db82988c581a3697cf46db3dc50e65d480781bb018fae28106e26678b44a71ba773d9091c78aa6aef781c72f516890597bd5fe7849d6c37a2c506d48cb08ad7348012296622a2018248656c746563205265706561746572
+53111 companion heard at 36875 ms: type 4 flood path [c8] payload 116 bytes: 1101c808279e414036c5d75f8cacc0a73a35af1715b24e7dacc23041b809327db82988c581a3697cf46db3dc50e65d480781bb018fae28106e26678b44a71ba773d9091c78aa6aef781c72f516890597bd5fe7849d6c37a2c506d48cb08ad7348012296622a2018248656c746563205265706561746572
+53111 depot flood advert heard: pass, flood, no path
+53111 depot flood advert matches stock: pass, header, path, flags, location and name form equal
+53111 stock repeater relays the depot advert: pass, same packet, one hash added
+53111 companion accepts the depot advert: pass, advert push naming the depot's key
+53525 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+53934 wio2: cli "get tx" -> > -9
+54359 wio2: cli "advert.zerohop" -> OK - zerohop advert sent
+74769 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+75175 heltec: cli "get tx" -> > -9
+75602 heltec: cli "advert.zerohop" -> OK - zerohop advert sent
+95603 companion heard at 56668 ms: type 4 direct path [] payload 108 bytes: 1200c85897c82410d8cb20c47ce9a8c6b4ca34e2d92199768effd19850c9aa8094907b9444662fe0b8b6905c84567a700925b8a08ba9b3138f86f74a4631413643da4608b407a562cbde41ba23e3862fca94e2a3939d3b289e140b7f2e6461ca815c3ca2fe0982546f6d4c544532
+95603 companion heard at 77975 ms: type 4 direct path [] payload 116 bytes: 120008279e414036c5d75f8cacc0a73a35af1715b24e7dacc23041b809327db82988f081a369d50fdc5d42b18eb08011fa8bc8c19721931f8c1d3643bdf8379dcdcfcdc21394c9586c88a9c5de8d91279231d1b347d17473525b7553fa929100d9588b5718078248656c746563205265706561746572
+95603 zero-hop adverts match stock: pass, equal
+96010 heltec: cli "neighbors" -> C85897C8:39:51
+96421 wio2: cli "neighbors" -> 08279E41:18:49
+96421 repeaters list each other as neighbours: pass, both
+96837 heltec: cli "stats-packets" -> {"recv":3,"sent":3,"flood_tx":2,"direct_tx":1,"flood_rx":2,"direct_rx":1,"recv_errors":0}
+97247 wio2: cli "stats-packets" -> {"recv":3,"sent":3,"flood_tx":2,"direct_tx":1,"flood_rx":2,"direct_rx":1,"recv_errors":0}
+97259 companion: flood advert
+117261 companion: channel text "mk-compat run 1797600430"
+137262 companion heard at 99926 ms: type 4 flood path [c8] payload 109 bytes: 1101c82634f4dee91e1d2d1bdae2df084437180bc4ed6dbb68ea8916167f20f611f6210b6a4566cb13b035a6c73c589e4545247903213beccf6922a0ab4c7b3127e90e000dc18854e0d1228086afa8bcdeb0a9903ae460d58503ca40eb3e343e49daeb4a4be905813236333446344445
+137262 companion heard at 101945 ms: type 4 flood path [08] payload 109 bytes: 1101082634f4dee91e1d2d1bdae2df084437180bc4ed6dbb68ea8916167f20f611f6210b6a4566cb13b035a6c73c589e4545247903213beccf6922a0ab4c7b3127e90e000dc18854e0d1228086afa8bcdeb0a9903ae460d58503ca40eb3e343e49daeb4a4be905813236333446344445
+137262 companion heard at 118787 ms: type 5 flood path [c8] payload 51 bytes: 1501c871a73e615c19ed5325e323da3f02d6225cfa57c941335db32f0139b142e181eeb5738ef84bd6bcc24407c65946345f89fe6c56
+137262 companion heard at 119493 ms: type 5 flood path [08] payload 51 bytes: 15010871a73e615c19ed5325e323da3f02d6225cfa57c941335db32f0139b142e181eeb5738ef84bd6bcc24407c65946345f89fe6c56
+137262 stock repeater relays the companion flood advert: pass, one hop, its own hash
+137262 depot relay of the flood advert equals stock: pass, equal but for the last path hash
+137262 stock repeater relays the companion channel text: pass, one hop, its own hash
+137262 depot relay of the channel text equals stock: pass, equal but for the last path hash
+137676 heltec: cli "stats-packets" -> {"recv":7,"sent":5,"flood_tx":4,"direct_tx":1,"flood_rx":6,"direct_rx":1,"recv_errors":0}
+138086 wio2: cli "stats-packets" -> {"recv":7,"sent":5,"flood_tx":4,"direct_tx":1,"flood_rx":6,"direct_rx":1,"recv_errors":0}
+138086 both repeaters count the companion's packets: pass, depot recv 3 -> 7, stock repeater recv 3 -> 7
+138087 companion: trace tag 6b253576 via c8
+158087 trace through the stock repeater: pass, its hash and an SNR came back
+158088 companion: trace tag 6b2534b6 via 08
+178089 trace through the depot: pass, its hash and an SNR came back
+178090 wio1: send 70 bytes, airtime 0.77 s: 1901c8573fb7e533df125f6382c146994de2eed9188bb6aabc9f8101adca15c225495e31db986421042120ae80129bd35f5661821ef9002cd4c28889bab6176ddb58a0cccbda
+358092 companion heard at 180558 ms: type 6 flood path [c8c8] payload 67 bytes: 1902c8c8573fb7e533df125f6382c146994de2eed9188bb6aabc9f8101adca15c225495e31db986421042120ae80129bd35f5661821ef9002cd4c28889bab6176ddb58a0cccbda
+358092 companion heard at 181448 ms: type 6 flood path [c808] payload 67 bytes: 1902c808573fb7e533df125f6382c146994de2eed9188bb6aabc9f8101adca15c225495e31db986421042120ae80129bd35f5661821ef9002cd4c28889bab6176ddb58a0cccbda
+358092 companion heard at 199473 ms: type 15 direct path [] payload 42 bytes: 3e006b1144635f28897b01000000b936adc603fdd8cc0b92a85b49378a0e2c810ef5a6f0c2b8522f30e850dc
+358092 companion heard at 200438 ms: type 15 direct path [c8] payload 43 bytes: 3e01c86b1144635f28897b020000006e643d08b76406d9df78892019924997786e93a9862fb2f397582155bc9c12
+358092 companion heard at 201443 ms: type 15 direct path [] payload 43 bytes: 3e006b1144635f28897b020000006e643d08b76406d9df78892019924997786e93a9862fb2f397582155bc9c12
+358092 companion heard at 259472 ms: type 15 direct path [] payload 42 bytes: 3e006b1144635f28897b030000001a8edf7fa930ce15f59e7cae21736cba07a6bd07b4dfd06a2fbe5920cb20
+358092 companion heard at 260440 ms: type 15 direct path [c8] payload 43 bytes: 3e01c86b1144635f28897b04000000947ab13bb6845c4ba70207fdd49244998fdc62b7aa3215070b2d8bd773ce77
+358092 companion heard at 261088 ms: type 15 direct path [] payload 43 bytes: 3e006b1144635f28897b04000000947ab13bb6845c4ba70207fdd49244998fdc62b7aa3215070b2d8bd773ce77
+358092 depot announces: pass, 6 announcement packets from depot 44635f28 (the invite names no depot)
+358093 stock repeater forwards a depot announcement: pass, sent along the stock repeater's hash at 200438 ms, forwarded at 201443 ms
+358093 verdict: PASS
