@@ -2,7 +2,7 @@
 
 How the app drives a radio running Meshkeep firmware, which runs the outbox and member sync itself ([ADR 0007](adr/0007-firmware-fork-policy.md), [ADR 0031](adr/0031-companion-sub-protocol.md)). It adds one sub-protocol to the stock MeshCore companion protocol and changes nothing else: a stock app sees a Meshkeep radio as a stock companion, and the app sees a stock radio as one too and takes the stock-companion path ([core interface](core-interface.md#mixed-versions-of-app-and-radio)).
 
-Every value here is **Proposed** until the first firmware release. Facts about the stock protocol are in [firmware facts](firmware-facts.md#companion-protocol-codes).
+Every value here is **Proposed** until the first companion firmware release. Facts about the stock protocol are in [firmware facts](firmware-facts.md#companion-protocol-codes).
 
 ## Principles
 

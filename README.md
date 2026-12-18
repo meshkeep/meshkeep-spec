@@ -22,9 +22,9 @@ No mesh can deliver to a radio that never comes back into range. Meshkeep promis
 ## How it fits together
 
 - **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters relay an event's path-routed traffic without seeing anything and without any change by their owners; event floods stay on the organiser's own repeaters.
-- **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer.
+- **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer. Depot firmware 0.1.0 is released for ESP32 boards.
 - **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
-- **Companions.** Stock companion firmware works. A Meshkeep firmware build, in progress and not yet released, will add an outbox and sync that run on the radio without a phone, and will stay compatible with the main network.
+- **Companions.** Stock companion firmware works. Meshkeep companion firmware, in progress and not yet released, will add an outbox and sync that run on the radio without a phone, and will stay compatible with the main network.
 - **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
 
 Start at [docs/README.md](docs/README.md).
@@ -36,13 +36,13 @@ Start at [docs/README.md](docs/README.md).
 | meshkeep-spec | Architecture, decisions, wire format | This repo |
 | [meshkeep-core](https://github.com/meshkeep/meshkeep-core) | Protocol library and host depot (`mkhost`) | In progress |
 | [meshkeep-app](https://github.com/meshkeep/meshkeep-app) | Phone and desktop app: a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) | Test builds |
-| [meshkeep-firmware](https://github.com/meshkeep/meshkeep-firmware) | Companion and depot firmware: a fork of MeshCore | In progress, no build released |
+| [meshkeep-firmware](https://github.com/meshkeep/meshkeep-firmware) | Companion and depot firmware: a fork of MeshCore | Depot firmware 0.1.0 released; companion firmware in progress |
 | [meshkeep-proxy](https://github.com/meshkeep/meshkeep-proxy) | Always-on storing proxy and web client for a companion | Released |
 | [meshkeep.github.io](https://github.com/meshkeep/meshkeep.github.io) | Website and guides | Live |
 
 ## Status
 
-Design complete for version 1, which covers private channels only ([ADR 0018](docs/adr/0018-version-1-scope.md)). Bench tests and a host simulation still set some values; [open questions](docs/open-questions.md) lists them.
+Design complete for version 1, which covers private channels only ([ADR 0018](docs/adr/0018-version-1-scope.md)). ESP-NOW close-range sync is deferred past version 1 ([roadmap](docs/roadmap.md)). Bench tests and a host simulation still set some values; [open questions](docs/open-questions.md) lists them.
 
 ## Relationship to MeshCore
 

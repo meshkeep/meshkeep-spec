@@ -2,7 +2,7 @@
 
 The organiser console: the app's Organiser section, where an organiser plans an event, makes and reissues its invite, provisions its depots and watches its health. The same section runs on Android, iOS, desktop and in the app's web build, which is published as the web console ([ADR 0035](adr/0035-organiser-console.md)). It is not the radio's own page ([web interface](web-interface.md)).
 
-Every value here is **Proposed** until the first app release that ships it.
+The console is live at https://meshkeep.github.io/console/; its open parameters are listed below.
 
 ## Events
 

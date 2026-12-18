@@ -2,7 +2,7 @@
 
 Where the delivery guarantee ([ADR 0017](adr/0017-delivery-guarantee-v2.md)) actually lives. Three machines: the sender's outbox, a member's sync with each depot, and the depot. Packets are in the [wire format](wire-format.md); costs in [airtime](airtime.md). Every timer value is **Proposed** and needs a host simulation with lossy links before it is fixed.
 
-Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer.
+Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer. ESP-NOW sessions, transitions and summaries in this document are deferred past version 1.
 
 ## Shared timers
 

@@ -44,8 +44,6 @@ Firmware tags are annotated, with the release notes as the tag message. They fol
 - The depot's first log line and the app's About screen show the same core commit (the About screen shows a 7-character prefix of the 12-digit `CORE_COMMIT`; compare the prefix).
 - The app's pinned `rev` is a commit that carries a core tag.
 
-Known mismatch: the comment in the app's `core_version.dart` says the version becomes the tag name once the core is tagged. It stays a short SHA, as above.
-
 ## Who does what
 
 The owner holds every signing secret (App Store Connect key, Android upload key, Play service account, apt publishing keys) and approves store submissions, including TestFlight external review. Agents prepare the commits, give the tag commands and never see secrets.
