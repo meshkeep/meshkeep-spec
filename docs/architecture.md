@@ -66,7 +66,7 @@ Stock companions send the moment they are handed a packet, so every Meshkeep nod
 |---|---|
 | Queued | in the outbox, not yet confirmed transmitted |
 | Sent | heard repeated, listed by a depot, or reported transmitted by a Meshkeep radio |
-| Waiting for a depot | no path to a pinned depot yet, for up to 30 minutes |
+| Waiting for a depot | no path to a pinned depot yet, for up to 30 minutes; a sender that has never heard one resends zero-hop to find it ([ADR 0038](adr/0038-seeking-a-depot.md)) |
 | No depot in reach | copy held; sent again when a depot is reachable or the user asks |
 | Stored (n) | every piece held by at least n pinned depots |
 | Expired | every depot that held it has confirmed it evicted |
