@@ -432,13 +432,13 @@ What the bench cannot show, stated in the results: any nRF52 board other than th
 | S12 | [#319](https://github.com/meshkeep/meshkeep-spec/issues/319) | meshkeep-core | impl:deepseek | S11 |
 | S13 | [#320](https://github.com/meshkeep/meshkeep-spec/issues/320) | meshkeep-core | impl:sonnet | S06, S10 |
 | S14 | [#321](https://github.com/meshkeep/meshkeep-spec/issues/321) | meshkeep-firmware | impl:deepseek | none |
-| S15 | [#322](https://github.com/meshkeep/meshkeep-spec/issues/322) | meshkeep-firmware | impl:deepseek | S13 and the `fieldtest-core-v11` tag, S14 |
-| S16 | [#323](https://github.com/meshkeep/meshkeep-spec/issues/323) | meshkeep-firmware | impl:sonnet | S14, S15 |
+| S15 | [#322](https://github.com/meshkeep/meshkeep-spec/issues/322) | meshkeep-firmware | impl:deepseek | S11, S12, S13 and the `fieldtest-core-v11` tag that follows them, S14 |
+| S16 | [#323](https://github.com/meshkeep/meshkeep-spec/issues/323) | meshkeep-firmware | impl:sonnet | S14, S15, and #228 |
 | S17 | [#324](https://github.com/meshkeep/meshkeep-spec/issues/324) | meshkeep-firmware | impl:deepseek | S16 |
 | S18 | [#325](https://github.com/meshkeep/meshkeep-spec/issues/325) | meshkeep-core | impl:sonnet | S12 |
 | S19 | [#326](https://github.com/meshkeep/meshkeep-spec/issues/326) | meshkeep-spec | impl:sonnet | S16, S18 |
 | S20 | [#327](https://github.com/meshkeep/meshkeep-spec/issues/327) | meshkeep-firmware | impl:sonnet | S19, S17 |
-| S21 | [#328](https://github.com/meshkeep/meshkeep-spec/issues/328) | meshkeep-app | impl:deepseek | the `fieldtest-core-v11` tag (S13) |
+| S21 | [#328](https://github.com/meshkeep/meshkeep-spec/issues/328) | meshkeep-app | impl:deepseek | S11, S12, S13 and the `fieldtest-core-v11` tag that follows them |
 | S22 | [#329](https://github.com/meshkeep/meshkeep-spec/issues/329) | meshkeep-app | impl:sonnet | S21 |
 | S23 | [#330](https://github.com/meshkeep/meshkeep-spec/issues/330) | meshkeep-app | impl:sonnet | S22 |
 | S24 | [#331](https://github.com/meshkeep/meshkeep-spec/issues/331) | meshkeep-app | impl:sonnet | S23 |
