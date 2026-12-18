@@ -8,7 +8,7 @@ Every value here is **Proposed** until the first companion firmware release. Fac
 
 - **Three codes.** One command code, one response code and one push code, none used upstream. Everything Meshkeep sits behind them as sub-operations.
 - **Opt in per session.** The radio sends Meshkeep frames only in reply to Meshkeep commands, and pushes only to a client that has asked for them in its current session. A stock app never receives one.
-- **Bytes, not meanings.** Core commands and events cross as the opaque `postcard` encodings of [core interface, commands and events](core-interface.md#commands-and-events). The firmware stores and forwards them without decoding them; the app encodes and decodes them with `Session::encode_command` and `Session::decode_event`.
+- **Bytes, not meanings.** Core commands and events cross as opaque bytes in the core's encoding ([core interface, commands and events](core-interface.md#commands-and-events), [format 2 tables](#commands-and-events-format-2)). The firmware stores and forwards them without decoding them; the app encodes and decodes them with `Session::encode_command` and `Session::decode_event`.
 - **One reply per command.** Every Meshkeep command frame gets exactly one response frame. Pushes come between responses at any time.
 - **Durable before seen.** The radio pushes an event only once it is synced to flash, and acknowledges a command only once the core has taken it, so a power cut never loses something the app was told about.
 - **Same transports.** BLE, USB serial, WiFi TCP and Ethernet TCP (the RAK4631 Ethernet companion, [firmware facts](firmware-facts.md#storage)), with upstream's framing unchanged.
@@ -107,7 +107,7 @@ Response body, status `OK`:
 | 2 | max transfer | largest command or event, 1024 |
 | 1 | roles | bit 0 member, bit 1 depot |
 | 1 | faults | bit 0 storage fault, bit 1 journal fault |
-| 1 | clock | 0 unset, 1 set by the stock time command or GPS, 2 set by `SET_CLOCK` |
+| 1 | clock | 0 unset, 1 the last `unix_s` was not 0, 2 set by `SET_CLOCK` |
 | 4 | journal ID | random, chosen when the journal is created |
 | 4 | first sequence | oldest event the journal holds |
 | 4 | next sequence | sequence the next event will get |
@@ -139,9 +139,9 @@ Empty request. Response body, the matching `mk_status` fields in this order: sto
 
 Request body: Unix seconds (4). Response `OK`.
 
-The firmware keeps a Meshkeep wall clock as an offset over its 64-bit monotonic clock and passes it to the core as `unix_s`. `SET_CLOCK` sets it in either direction; it lasts until reboot. Before the first `SET_CLOCK` since boot, `unix_s` is the radio's RTC if the stock time command or GPS has set it since boot, else 0, and the core treats the [validity window](wire-format.md#validity-and-revocation) as advisory.
+The core keeps a Meshkeep wall clock as an offset over its 64-bit monotonic clock, and members get that time from it. `SET_CLOCK` stores the offset in the core in either direction; from then until reboot the members use that time whatever `unix_s` says. Before the first `SET_CLOCK` since boot, the firmware passes the radio's RTC as `unix_s` if it counts as set, else 0, and when `unix_s` is 0 the core treats the [validity window](wire-format.md#validity-and-revocation) as advisory. The RTC counts as set when a wrapper round the RTC saw `setCurrentTime` since boot, or when it reads later than the image's build time (which covers a hardware RTC chip and GPS).
 
-`SET_CLOCK` also sets MeshCore's RTC, but only forwards, the same rule as the stock `CMD_SET_DEVICE_TIME`, so MeshCore's own timestamps never go backwards. The app sends `SET_CLOCK` from the phone's clock in every session, straight after `HELLO`.
+After each `SET_CLOCK` the core returns the new time once through `mk_clock_take`, and the firmware then moves MeshCore's RTC forwards only, the same rule as the stock `CMD_SET_DEVICE_TIME`, so MeshCore's own timestamps never go backwards. `HELLO` reports clock 2 after `SET_CLOCK`, else 1 if the last `unix_s` was not 0, else 0. The app sends `SET_CLOCK` from the phone's clock in every session, straight after `HELLO`.
 
 ### CONFIGURE (0x04)
 
@@ -158,16 +158,7 @@ The invite carries the channel secret: the app sends it only to a radio that ans
 
 ### COMMAND (0x05)
 
-Chunked. Data: one core `Command` encoding at a version no higher than the radio's command version, passed to `mk_command`. Response: `OK` once the core has taken it, or a core error. What the command does shows up later as events.
-
-The core commands this protocol needs, named here for the outbox, member sync and channel view issues ([#52](https://github.com/meshkeep/meshkeep-spec/issues/52), [#53](https://github.com/meshkeep/meshkeep-spec/issues/53), [#54](https://github.com/meshkeep/meshkeep-spec/issues/54)) to define:
-
-| Command | Carries | Need |
-|---|---|---|
-| `Send` | channel hash, [client reference](#client-references), text | submit a message |
-| `TryAgain` | message identity | "Try again" on a held message |
-| `FetchHistory` | channel hash | older history from the depots, on request |
-| `ReportState` | channel hash, or all | re-emit current state as events |
+Chunked. Data: one core `Command` encoding at a version no higher than the radio's command version, passed to `mk_command`. Response: `OK` once the core has taken it, or a core error. What the command does shows up later as events. The format 2 commands are under [commands and events, format 2](#commands-and-events-format-2).
 
 ### READ_EVENTS (0x06)
 
@@ -178,11 +169,49 @@ Request body: journal ID (4), cursor (4): the journal ID and next sequence the a
 
 Either way the radio then goes on pushing new events as they are journaled, until the session ends. A second `READ_EVENTS` restarts the stream from its own cursor; the app discards any event it had only part of.
 
+## Commands and events, format 2
+
+The core's encoding lives in `meshkeep_core::api` as `Command` and `Event` with `encode` and `decode`. It is hand-written, as format 1 is, to keep flash small and checkable against vectors. Format 1, the existing encoding in the header, has first byte `0x81` (`MK_FORMAT`); format 2 has first byte `0x82`.
+
+A format 2 encoding is `format (1) || kind (1) || fields`, integers little-endian. `ch` is the channel hash (1). `id` is a message identity (18). `ref` is a client reference (12), zeros when there is none.
+
+The radio writes events at format 2 and reads commands at 1 and 2. A format 1 command acts on the only channel held, else `MK_ERR_INPUT`. `HELLO` reports command version and event version `0x82`. That is for a node with the member role ([channels on the radio](#channels-on-the-radio)). A node without it, which is every depot today, keeps writing format 1 events, so the released depot firmware needs no change.
+
+| Command | Kind | Fields |
+|---|---|---|
+| Send | 1 | `ch, ref, text` (UTF-8 to the end) |
+| Discard | 2 | `ch, id` |
+| TryAgain | 3 | `ch, id` |
+| FetchHistory | 4 | `ch, depot (4)`; depot zeros means every pinned depot showing "earlier messages" |
+| Transmitted | 5 | `handle (4)`; host only, refused with `MK_ERR_INPUT` when it arrives through `COMMAND` |
+| ReportState | 6 | `all (1), ch`; `all` 1 ignores `ch` |
+
+| Event | Kind | Fields |
+|---|---|---|
+| Queued | 1 | `ch, id, ref, sender_ts (4), text` |
+| State | 2 | `ch, id, state (1), arg (1)`, values as in format 1 |
+| Refused | 3 | `ch, ref, reason (1)` |
+| DepotNotStoring, DepotStoring | 4, 13 | `ch, depot (4)` |
+| Heard | 5 | `ch, received (4), payload` |
+| Message | 6 | `ch, id, sender_ts (4), source (1), has_rx (1), snr_x4 (1), rssi (1), text` |
+| Gap | 7 | `ch, sender prefix (4), epoch (2), sequence (4)` |
+| InviteUpdate | 8 | `ch, version (2), valid_until (4), n (1), n depots (4 each)` |
+| CheckedAt | 9 | `ch, depot (4), unix (4)` |
+| StorageFault, StorageRecovered | 10, 11 | none |
+| DepotState | 12 | `channel hash (1), state (1)`, the format 1 layout |
+| EarlierOnDepot | 14 | `ch, depot (4), earlier (1)` |
+| Channel | 15 | `ch, invite version (2), valid_from (4), valid_until (4), n (1), n depots (4 each), name` (UTF-8 to the end). Emitted on join, on an invite update and by `ReportState`. Never carries the secret. |
+| ChannelRemoved | 16 | `ch` |
+| References | 17 | `ch, n (1), n x (ref, id)`; at most 32 entries |
+| ReportDone | 18 | `all (1), ch`; closes one `ReportState` |
+
+Readers skip kinds they do not know, as now.
+
 ## Client references
 
 `Send` carries a client reference, so the app can recognise its own message among the radio's events and resend safely after a lost reply. It is 12 bytes: the **install ID** (8), random from the operating system's CSPRNG when the app is first started on a device and kept in its database, then a counter (4) that the install increases for every `Send`, to any radio. A reinstall, cleared storage or another phone has a new install ID, so references never repeat, like sender epochs ([wire format, message identity](wire-format.md#message-identity)).
 
-The core keeps the client reference with each outbox message and in a list of the last 64 references it queued per channel (Proposed), persisted with the outbox. A `Send` whose reference is on that list is not queued again: the core emits the `Queued` event for the existing message once more. `ReportState` includes the list.
+The core keeps the client reference with each outbox message and in a list of the last 32 references it queued per channel, persisted with the outbox in record class 9 ([channels on the radio](#channels-on-the-radio)). A `Send` whose reference is on that list queues nothing: the core emits `Queued` again if the message is still in the outbox, else `State` with its last state. `ReportState` includes the list.
 
 Resend rule: if a `Send` gets no `OK`, the app resends it with the same reference only to the radio it first sent it to (by public key), and only after `READ_EVENTS` has caught up to the next sequence that radio's `HELLO` reported and shown no `Queued` event for the reference.
 
@@ -194,22 +223,37 @@ Resend rule: if a `Send` gets no `OK`, the app resends it with the same referenc
 | Second phone on the same radio | each phone's messages are on the radio | each install matches only its own install ID |
 | User moves to another radio before `OK` | the message shows as "not confirmed by radio X" and the user may send it again on the new radio | the app never resends automatically to a different radio; a manual resend warns that X may also send it if it comes back |
 
+## Channels on the radio
+
+A radio holds up to 2 channels on a companion image: `mk_platform.max_member_channels` sets the limit from 0 to 4, and companion images pass 2. 0, which every image built before ABI 0.9 passes, means no member role: the node behaves exactly as at ABI 0.8, so a depot never takes a member op ([ADR 0033](adr/0033-depot-provisioning.md)). Each channel is a whole `Member` with its outbox and one sync per pinned depot, so the limit is RAM and record files. A join past the limit is `MK_ERR_FULL`, and so is a join whose channel hash equals a held channel's with a different secret, because one byte of hash names the channel everywhere in the protocol.
+
+Member records gain the channel hash in id byte 15 (classes 1 to 3), which no key uses today, so no stored data moves. Two more classes hold per-channel state:
+
+| Class | Name | Id | Value |
+|---|---|---|---|
+| 8 | `MK_CLASS_INVITE` | zeros with the channel hash in byte 15 | version 1, then the invite text |
+| 9 | `MK_CLASS_REFS` | zeros with the channel hash in byte 15 | version 1, count, then `ref, id` per entry, oldest first; at most 32 entries |
+
+Class 8 holds the invite as a keyed record: written through `mk_poll_output` before `CONFIGURE` is answered, restored by `mk_restore`, applied by `mk_start`. Leaving a channel deletes it and every class 1 to 3 and 9 record of that channel. The record holds the channel secret in flash, as a stock companion's channel slot does; the firmware never logs it.
+
+Class 9 holds the client reference list, written with the message record on each `Send` ([client references](#client-references)).
+
 ## Events
 
-The firmware writes every core event (`MK_OUT_EVENT`) to an **event journal** and pushes it only once it is durable. Sequence numbers are uint32, increase by one per event and carry across reboots. The journal ID changes whenever the journal is created afresh.
+The core writes every core event (`MK_OUT_EVENT`) to an **event journal** through the journal store the firmware provides, and the radio pushes it only once it is durable. Sequence numbers are uint32, increase by one per event and carry across reboots. The journal ID changes whenever the journal is created afresh.
 
 ### Journal format
 
-The journal is two files on the same filesystem as the core's records, each up to half the journal size. Each file starts with a header: magic `MKJ` (3), format version 1 (1), journal ID (4), first sequence in the file (4), CRC-32 of the 12 bytes before it. Records follow: length L of the whole record (2), sequence (4), event bytes, CRC-32 of journal ID (4) and bytes 0 to L - 5. CRC-32 is as in the [depot store](depot-store.md).
+The core runs the journal over a four-call store that the firmware provides ([core interface](core-interface.md#firmware-the-c-abi), `mk_journal_ops`): `len` and `read` over two files on the same filesystem as the core's records, each up to half the journal size, and `append` and `reset` durable on return. With a store set, the core journals every event before `mk_poll_output` returns it and before any later record is offered, serves `READ_EVENTS` from it and reports it in `HELLO`. Without one (repeater-based depots) nothing changes: `READ_EVENTS` stays `UNKNOWN_OP`. The format on flash is unchanged. Each file starts with a header: magic `MKJ` (3), format version 1 (1), journal ID (4), first sequence in the file (4), CRC-32 of the 12 bytes before it. Records follow: length L of the whole record (2), sequence (4), event bytes, CRC-32 of journal ID (4) and bytes 0 to L - 5. CRC-32 is as in the [depot store](depot-store.md).
 
-- **Append.** One write of the whole record, then a sync (on LittleFS and SPIFFS, a flush that the firmware issue checks is durable). Only then is the event pushed. The sequence is the previous record's plus one.
-- **Rotation.** When the current file cannot take the next record, the firmware deletes the older file, creates a new current file with its header, syncs it, then appends. First sequence is the first record of the older file still held.
-- **Recovery at boot.** Both headers must validate with one journal ID, and every record must pass its CRC with sequences consecutive across the files. If anything fails, including a torn record at the end, the firmware starts a new journal: new random journal ID, sequences from 0. A torn last record was never pushed, but damage to synced records looks the same, so recovery never reuses a sequence number under the same ID. The app then gets `GAP`.
-- **Write failures.** A failed append is retried after 1 s, 10 s and 60 s, then every 10 minutes with the journal fault bit set, as for [failed record writes](core-interface.md#failed-writes). Until it succeeds the firmware takes no further output from the core, so the core sends nothing ("outputs before transmits").
+- **Append.** One write of the whole record through the store, durable on return (on LittleFS and SPIFFS, a flush that the firmware issue checks is durable). Only then is the event returned or pushed. The sequence is the previous record's plus one.
+- **Rotation.** When the current file cannot take the next record, the core resets the older file, writes its header, then appends. First sequence is the first record of the older file still held.
+- **Recovery at boot.** At open, both headers must validate with one journal ID, and every record must pass its CRC with sequences consecutive across the files. If anything fails, including a torn record at the end, the core starts a new journal: new random journal ID from the injected RNG, sequences from 0. A torn last record was never pushed, but damage to synced records looks the same, so recovery never reuses a sequence number under the same ID. The app then gets `GAP`.
+- **Write failures.** A failed append is retried after 1 s, 10 s and 60 s, then every 10 minutes with the journal fault bit set, as for [failed record writes](core-interface.md#failed-writes). Until it succeeds the core offers no further output, so nothing transmits ("outputs before transmits").
 
 ### Order with the core's records
 
-The firmware handles the core's outputs strictly in order: an `Event` is appended and synced before the firmware takes the next output, so before any later `Persist` is written. The core in turn emits the event reporting a change before any `Persist` that records the change. Together these mean a power cut can lose the record and the event together, or neither, but never the event alone: the core restarts without the change and redoes the work (member sync fetches the message again, for example).
+The core handles its outputs strictly in order: an `Event` is appended and synced through the store before `mk_poll_output` returns it and before any later output, so before any later `Persist` is offered. The core in turn emits the event reporting a change before any `Persist` that records the change. Together these mean a power cut can lose the record and the event together, or neither, but never the event alone: the core restarts without the change and redoes the work (member sync fetches the message again, for example).
 
 ### EVENT push (kind 0x01)
 
@@ -314,8 +358,9 @@ A channel joined on one side is joined on the other only by sending the invite a
 Per [ADR 0026](adr/0026-accept-with-open-parameters.md):
 
 - The three codes. Asking upstream to reserve them is deferred by the owner's decision. Until reserved, a later upstream release could assign 0xD0 as a command, which `HELLO` would then run on a newer stock radio; each upstream merge into the fork checks the code tables, and if upstream assigns a value the fork moves and the protocol version goes up.
-- Event journal size per build: 64 KB ESP32-S3, 32 KB nRF52840; checked against free filesystem space in the firmware issue ([#75](https://github.com/meshkeep/meshkeep-spec/issues/75)).
-- Client reference list length, 64 per channel.
+- Event journal size per build: 64 KB on ESP32-S3, 32 KB with QSPI flash, 16 KB on ExtraFS boards (provisional until such a board can be tested); each checked against measured free filesystem space in the firmware issue ([#75](https://github.com/meshkeep/meshkeep-spec/issues/75)).
+- Maximum member channels per radio: 2 on companion images, settled by the heap figures from the bench.
+- Client reference list length, 32 per channel.
 - `HELLO` timeout, 2 s.
 
 ## Bench checks

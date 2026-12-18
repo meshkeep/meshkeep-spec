@@ -2,7 +2,7 @@
 
 The page an ESP32 radio running Meshkeep firmware serves over local WiFi, so a phone or laptop can use it with no app installed ([ADR 0012](adr/0012-local-wifi-no-ip-links.md), [ADR 0034](adr/0034-web-interface.md)). nRF52 boards have no WiFi and no page: they are driven over BLE or USB only.
 
-The depot page ships in the ESP32 depot firmware 0.1.0 release; the companion page waits on companion firmware. Open parameters are listed below.
+The depot page ships in the ESP32 depot firmware 0.1.0 release; the companion page is not in the first companion build. Open parameters are listed below.
 
 ## Principles
 
