@@ -1,6 +1,6 @@
 # 0038. A sender that has never heard a depot seeks one zero-hop
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-18
 - Amends: [0017](0017-delivery-guarantee-v2.md)
 
