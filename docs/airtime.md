@@ -96,9 +96,11 @@ The depot sends about 2.8 s per message at q = 10%. Each station sends its own f
 
 ## A sender that has never heard a depot
 
-A message waiting with no depot path is resent zero-hop to find one ([seeking a depot](state-machines.md#transitions)): once at `CHECK0`, then at gaps doubling from 1 to 10 minutes, at most 6 times in the 30 minutes before it shows "No depot in reach", one message at a time per sender. That is up to 8.6 s of the sender's own airtime for a full message (6 x 1.43 s), 0.5% of that half hour, and none of any repeater's: nothing passes a zero-hop packet on. A sender in earshot of its depot usually needs one. Once a sender has heard a depot it never seeks again, so this is a cost per station per event, not per message.
+A message waiting with no depot path is resent zero-hop to find one ([seeking a depot](state-machines.md#transitions)): once at `CHECK0`, then at gaps doubling from 1 to 10 minutes, at most 6 times in the 30 minutes before it shows "No depot in reach", one packet at a time per sender: one piece of one message, however long the message and however many wait. That is up to 8.6 s of the sender's own airtime at the full packet size (6 x 1.43 s), 0.5% of that half hour, and none of any repeater's: nothing passes a zero-hop packet on. A sender in earshot of its depot usually needs one. Once a sender has heard a depot it does not seek again until it restarts, since paths are kept in memory only: a cost per station per start, not per message. A channel with no pinned depot never seeks.
 
-Simulated, one short message, 2001 runs of 40 minutes each ([core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/outbox.rs)), average airtime per run:
+The worst case buys nothing: the depot is down from the start, so no sender has ever heard it, and all of them keep sending. Each then seeks at the ceiling, one zero-hop packet per `ZERO_HOP_GAP`. With 20 senders in earshot of one another that is 20 x 1.43 s per 10 minutes at the full packet size, 4.8% of the channel they share (2.1% for short messages, 20 x 0.64 s), on top of their floods, and still nothing at any repeater. It ends for each sender about half an hour after its last message, when that message is held, or when a depot is heard.
+
+Simulated, one short message, 2001 runs of 40 minutes each (seeds 0 to 2000: `seek_evidence` in the [core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/outbox.rs) with `MK_SEEDS=2000`), average airtime per run:
 
 | Sender | Lost per link | Sender, before to after | Repeaters | Depot |
 |---|---|---|---|---|
