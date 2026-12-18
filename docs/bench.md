@@ -29,7 +29,7 @@ All boards hang off `pi@radio1` (Debian 13 arm64), which also carries other kit:
 | Seeed Wio Tracker L1 Pro (nRF52840, UF2 bootloader 0.9.2, S140 7.3.0) | Stock companion | 2886:1667, `96C541B5A173E1AE` | `/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00` | meshcore-dev `a2921870`, `WioTrackerL1_companion_radio_usb`, built by `meshkeep/bench/build-stock-companion.sh` |
 | To find | ESP32 boards | | | Second repeater, ESP-NOW tests |
 
-meshkeep-firmware has no Wio Tracker L1 env; the Wio runs stock firmware. The live companion that serves meshkeep-proxy stays on the UK network and is not used. Run logs: [2026-12-17](bench-results/2026-12-17/README.md), [2026-12-17 round 3](bench-results/2026-12-17-r3/README.md).
+meshkeep-firmware has no Wio Tracker L1 env; the Wio runs stock firmware. The live companion that serves meshkeep-proxy stays on the UK network and is not used. Run logs: [2026-12-17](bench-results/2026-12-17/README.md), [2026-12-17 round 3](bench-results/2026-12-17-r3/README.md), [2026-12-18](bench-results/2026-12-18/README.md).
 
 ### Flashing
 

@@ -1,0 +1,5 @@
+1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343  depot/bootloader.bin
+7eebfe4ef3ce73ed895a3fcd638ffae62adff66adc066e4853090fb038356559  depot/firmware.bin
+3946a1c00ed144193de1ae0f4a609426feaac7311cf34fe1b26d8ffdd7c1069c  depot/partitions.bin
+d45c5e3d429e77d3136536ca94fd4c8333b74b584d162f9df4ea0526e6b10513  mkhost
+6666cd7e8686d91e04fba6262a1bc046d93125a214b5a98a0fc3802f9af35e18  diagnostic firmware.bin (main 999a3d74 + tools/mkbench-loop-stack-16k.patch, not committed)
