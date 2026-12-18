@@ -1,0 +1,16 @@
+password length 10
+Fri 18 Dec 09:03:09 UTC 2026
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/12)
+wlan0            UP             192.168.4.2/24 
+default via 10.45.0.1 dev eth0 proto dhcp src 10.45.0.60 metric 100 
+10.45.0.0/24 dev eth0 proto kernel scope link src 10.45.0.60 metric 100 
+192.168.4.0/24 dev wlan0 proto kernel scope link src 192.168.4.2 metric 600 
+/ 200 2505 text/html; charset=utf-8
+/mk.js 200 18513 text/javascript
+/mk.wasm 200 43936 application/wasm
+/qr.js 404 23 text/html
+/index.html 404 23 text/html
+HTTP/1.1 405 Method Not Allowed
+Content-Type: text/html
+Content-Length: 52
+

@@ -1,0 +1,79 @@
+2026-12-18T09:10:09.997 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T09:10:10.953 > reboot
+2026-12-18T09:10:11.236 < E (1163) SPIFFS: mount failed, -10025
+2026-12-18T09:10:22.729 < Repeater ID: A1CFF149B107F88AF18257974DF00B3C10005B3FD4307B820162CF6EF77AE878
+2026-12-18T09:10:28.313 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:10:28.704 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 275816
+2026-12-18T09:10:28.710 < [ 18899][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+2026-12-18T09:10:29.769 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:10:29.770 < reboot
+2026-12-18T09:10:29.778 < ESP-ROM:esp32s3-20210327
+2026-12-18T09:10:29.780 < Build:Mar 27 2021
+2026-12-18T09:10:29.785 < rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-18T09:10:29.786 < Saved PC:0x420fbc16
+2026-12-18T09:10:29.787 < SPIWP:0xee
+2026-12-18T09:10:29.789 < mode:DIO, clock div:1
+2026-12-18T09:10:29.792 < load:0x3fce3808,len:0x4bc
+2026-12-18T09:10:29.794 < load:0x403c9700,len:0xbd8
+2026-12-18T09:10:29.797 < load:0x403cc700,len:0x2a0c
+2026-12-18T09:10:29.798 < entry 0x403c98d0
+2026-12-18T09:10:31.394 < Repeater ID: A1CFF149B107F88AF18257974DF00B3C10005B3FD4307B820162CF6EF77AE878
+2026-12-18T09:10:35.968 > get radio
+2026-12-18T09:10:36.980 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:10:37.828 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 275692
+2026-12-18T09:10:37.984 > get tx
+2026-12-18T09:10:38.871 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:10:38.872 < get radio
+2026-12-18T09:10:38.874 <   -> > 869.461975,62.5,8,8
+2026-12-18T09:10:38.910 < get tx
+2026-12-18T09:10:38.912 <   -> > -9
+2026-12-18T09:10:40.000 > get repeat
+2026-12-18T09:10:40.004 < get repeat
+2026-12-18T09:10:40.006 <   -> > off
+2026-12-18T09:10:42.017 > stats-packets
+2026-12-18T09:10:42.021 < stats-packets
+2026-12-18T09:10:42.030 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-18T09:10:44.033 > meshkeep status
+2026-12-18T09:10:44.037 < meshkeep status
+2026-12-18T09:10:44.046 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T09:10:44.052 <   -> heap free 208988, largest 200692, min 208640, at start 275692
+2026-12-18T09:10:44.054 <   -> no channels
+2026-12-18T09:10:44.776 < mkbench: loop stack free min 9708 of 16384
+2026-12-18T09:10:46.050 > wifi on 60
+2026-12-18T09:10:46.054 < wifi on 60
+2026-12-18T09:10:46.057 <   -> OK - WiFi on for 60 min
+2026-12-18T09:10:59.778 < mkbench: loop stack free min 9708 of 16384
+2026-12-18T09:11:01.949 > get wifi.ap.pwd
+2026-12-18T09:11:01.954 < get wifi.ap.pwd
+2026-12-18T09:11:01.955 <   -> > [redacted]
+2026-12-18T09:11:15.417 < mkbench: loop stack free min 9708 of 16384
+2026-12-18T09:11:30.416 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:11:45.417 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:12:00.418 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:12:04.926 > meshkeep status
+2026-12-18T09:12:04.930 < meshkeep status
+2026-12-18T09:12:04.939 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 4018 of 131072
+2026-12-18T09:12:04.945 <   -> heap free 200340, largest 188404, min 174216, at start 275692
+2026-12-18T09:12:04.951 <   -> channel 6E depot AE33251B epoch 0E50 held 0 oldest 0s running
+2026-12-18T09:12:15.420 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:12:30.421 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:12:31.945 > meshkeep status
+2026-12-18T09:12:31.949 < meshkeep status
+2026-12-18T09:12:31.958 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 4018 of 131072
+2026-12-18T09:12:31.964 <   -> heap free 200800, largest 188404, min 174216, at start 275692
+2026-12-18T09:12:31.970 <   -> channel 6E depot AE33251B epoch 0E50 held 0 oldest 0s running
+2026-12-18T09:12:39.469 > meshkeep status
+2026-12-18T09:12:39.474 < meshkeep status
+2026-12-18T09:12:39.483 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 4018 of 131072
+2026-12-18T09:12:39.488 <   -> heap free 200800, largest 188404, min 174216, at start 275692
+2026-12-18T09:12:39.494 <   -> channel 6E depot AE33251B epoch 0E50 held 0 oldest 0s running
+2026-12-18T09:12:41.476 > stats-core
+2026-12-18T09:12:41.481 < stats-core
+2026-12-18T09:12:41.489 <   -> {"battery_mv":4139,"uptime_secs":131,"errors":0,"queue_len":0}
+2026-12-18T09:12:45.422 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:13:00.424 < mkbench: loop stack free min 5132 of 16384
+2026-12-18T09:13:03.772 > meshkeep status
+2026-12-18T09:13:03.777 < meshkeep status
+2026-12-18T09:13:03.786 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 3932 of 131072
+2026-12-18T09:13:03.792 <   -> heap free 200008, largest 188404, min 174216, at start 275692
+2026-12-18T09:13:03.793 <   -> no channels

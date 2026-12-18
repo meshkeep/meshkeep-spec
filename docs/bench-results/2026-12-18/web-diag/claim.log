@@ -1,0 +1,17 @@
+09:11:12.430 http 200 http://192.168.4.1/ 2505
+09:11:12.680 http 200 http://192.168.4.1/mk.js 18513
+09:11:12.797 http 200 http://192.168.4.1/mk.wasm 43936
+09:11:12.833 secure context false
+09:11:12.897 console error Failed to load resource: the server responded with a status of 404 (Not Found)
+09:11:12.901 websocket open ws://192.168.4.1/mk
+09:11:13.255 conn: Connected
+09:11:13.529 depot view {"d-version":"8.0.0","d-running":"0 s","d-store":"running","d-used":"4.0 KB of 384 KB (1%)","d-faults":"none","d-channels":"0 of 9","d-espnow":"not fitted","d-password":"not set: depot is unclaimed"}
+09:11:14.249 lock visible true title: Claim this depot
+09:11:15.530 lock msg:  lock hidden: true
+09:11:16.652 add msg: Channel added as depot ae33251b.
+09:11:16.659 reissue shown true
+09:11:16.667 reissue text: Version 2, with this depot pinned. Import it into the app and share it with members.
+09:11:16.676 reissued invite: MESHKEEP:AEBAATYHSQJV7M6H43GLEGB3L7XK62MAO4SGW7Y2E5VQDLRTEUNQACCCMVXGG2BAKI2A
+09:11:16.988 qr decodes: MESHKEEP:AEBAATYHSQJV7M6H43GLEGB3L7XK62MAO4SGW7Y2E5VQDLRTEUNQACCCMVXGG2BAKI2A equal: true
+09:11:17.708 lock visible false title: 
+09:11:19.219 channels: 6eae33251b366400Remove

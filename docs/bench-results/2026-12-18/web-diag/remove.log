@@ -1,0 +1,14 @@
+09:12:54.148 http 200 http://192.168.4.1/ 2505
+09:12:54.359 http 200 http://192.168.4.1/mk.js 18513
+09:12:54.517 http 200 http://192.168.4.1/mk.wasm 43936
+09:12:54.553 secure context false
+09:12:54.593 console error Failed to load resource: the server responded with a status of 404 (Not Found)
+09:12:54.613 websocket open ws://192.168.4.1/mk
+09:12:54.890 conn: Connected
+09:12:55.195 depot view {"d-version":"8.0.0","d-running":"0 s","d-store":"running","d-used":"4.0 KB of 384 KB (1%)","d-faults":"none","d-channels":"1 of 9","d-espnow":"not fitted","d-password":"set, locked"}
+09:12:55.915 lock visible true title: Unlock
+09:12:57.457 lock msg:  lock hidden: true
+09:12:59.046 channels: 6eae33251b366400Remove
+09:13:02.314 ch msg: Removed ae33251b.
+09:13:03.432 depot channels: 0 of 9
+09:13:03.439 channels after: No channels. Add one under Provisioning.

@@ -1,0 +1,19 @@
+diff --git a/meshkeep/depot/main.cpp b/meshkeep/depot/main.cpp
+index da1ed0b8..1e7d5d0c 100644
+--- a/meshkeep/depot/main.cpp
++++ b/meshkeep/depot/main.cpp
+@@ -1,3 +1,6 @@
++// mkbench diagnostic build only: 16 KB loop stack and a stack high-water print.
++#include <Arduino.h>
++SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+ // Meshkeep depot (meshkeep-spec#72): a copy of examples/simple_repeater/main.cpp
+ // with the depot role added. Every change is marked "Meshkeep:"; keep the
+ // rest identical to upstream (meshkeep/UPSTREAM.md, taking a release).
+@@ -237,6 +240,7 @@ void loop() {
+   the_mesh.loop();
+   mk_depot_loop();        // Meshkeep
+   mkw_loop();             // Meshkeep
++  { static uint32_t mkb = 0; if (millis() - mkb > 15000) { mkb = millis(); Serial.printf("mkbench: loop stack free min %u of 16384\r\n", (unsigned)uxTaskGetStackHighWaterMark(NULL)); } }
+   mkweb_loop();           // Meshkeep
+   the_mesh.feedDepot();   // Meshkeep
+   sensors.loop();

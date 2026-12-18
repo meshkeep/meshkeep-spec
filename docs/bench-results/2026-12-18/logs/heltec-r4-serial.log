@@ -1,0 +1,129 @@
+2026-12-18T09:02:28.289 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T09:02:29.241 > reboot
+2026-12-18T09:02:29.534 < E (1163) SPIFFS: mount failed, -10025
+2026-12-18T09:02:41.011 < Repeater ID: 698FB447057494BA92B5194DE505A481A1716B214A1F4C88412F6DE86758F203
+2026-12-18T09:02:46.595 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:02:46.986 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 284028
+2026-12-18T09:02:46.992 < [ 18883][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+2026-12-18T09:02:48.055 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:02:48.056 < reboot
+2026-12-18T09:02:48.064 < ESP-ROM:esp32s3-20210327
+2026-12-18T09:02:48.066 < Build:Mar 27 2021
+2026-12-18T09:02:48.071 < rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-18T09:02:48.073 < Saved PC:0x420fbbde
+2026-12-18T09:02:48.074 < SPIWP:0xee
+2026-12-18T09:02:48.076 < mode:DIO, clock div:1
+2026-12-18T09:02:48.078 < load:0x3fce3808,len:0x4bc
+2026-12-18T09:02:48.080 < load:0x403c9700,len:0xbd8
+2026-12-18T09:02:48.083 < load:0x403cc700,len:0x2a0c
+2026-12-18T09:02:48.084 < entry 0x403c98d0
+2026-12-18T09:02:49.680 < Repeater ID: 698FB447057494BA92B5194DE505A481A1716B214A1F4C88412F6DE86758F203
+2026-12-18T09:02:51.256 > get radio
+2026-12-18T09:02:53.272 > get tx
+2026-12-18T09:02:55.265 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:02:55.288 > get repeat
+2026-12-18T09:02:56.114 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 283920
+2026-12-18T09:02:57.151 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:02:57.152 < get radio
+2026-12-18T09:02:57.154 <   -> > 869.461975,62.5,8,8
+2026-12-18T09:02:57.191 < get tx
+2026-12-18T09:02:57.192 <   -> > -9
+2026-12-18T09:02:57.193 < get repeat
+2026-12-18T09:02:57.194 <   -> > off
+2026-12-18T09:02:57.304 > stats-packets
+2026-12-18T09:02:57.309 < stats-packets
+2026-12-18T09:02:57.317 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-18T09:02:59.320 > meshkeep status
+2026-12-18T09:02:59.325 < meshkeep status
+2026-12-18T09:02:59.334 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T09:02:59.340 <   -> heap free 217200, largest 208884, min 217160, at start 283920
+2026-12-18T09:02:59.341 <   -> no channels
+2026-12-18T09:03:01.336 > wifi on 60
+2026-12-18T09:03:01.340 < wifi on 60
+2026-12-18T09:03:01.342 <   -> OK - WiFi on for 60 min
+2026-12-18T09:03:07.554 > get wifi.ap.pwd
+2026-12-18T09:03:07.558 < get wifi.ap.pwd
+2026-12-18T09:03:07.560 <   -> > [redacted]
+2026-12-18T09:07:30.260 < Guru Meditation Error: Core  1 panic'ed (Unhandled debug exception). 
+2026-12-18T09:07:30.267 < Debug exception reason: Stack canary watchpoint triggered (loopTask) 
+2026-12-18T09:07:30.269 < Core  1 register dump:
+2026-12-18T09:07:30.276 < PC      : 0x40056fcc  PS      : 0x00060136  A0      : 0x820474e3  A1      : 0x3fce9d90  
+2026-12-18T09:07:30.285 < A2      : 0x3fce9f04  A3      : 0x3fcb7a00  A4      : 0x0000001c  A5      : 0x3fce9f04  
+2026-12-18T09:07:30.292 < A6      : 0xf798423a  A7      : 0xb809f798  A8      : 0xb0ae5d97  A9      : 0x3fceb880  
+2026-12-18T09:07:30.300 < A10     : 0x3fcb79f8  A11     : 0x00000002  A12     : 0x00000057  A13     : 0x3fcb7a4e  
+2026-12-18T09:07:30.308 < A14     : 0x00000000  A15     : 0x00000036  SAR     : 0x00000010  EXCCAUSE: 0x00000001  
+2026-12-18T09:07:30.315 < EXCVADDR: 0x00000000  LBEG    : 0x40056fc5  LEND    : 0x40056fe7  LCOUNT  : 0x00000000  
+2026-12-18T09:07:30.316 < 
+2026-12-18T09:07:30.316 < 
+2026-12-18T09:07:30.336 < Backtrace: 0x40056fc9:0x3fce9d90 0x420474e0:0x3fce9da0 0x4203fdf4:0x3fceb910 0x42053527:0x3fceb9b0 0x42007313:0x3fceba70 0x42007e6e:0x3fcebac0 0x420f6dfe:0x3fcebbb0 0x420084ea:0x3fcebbd0 0x42007d17:0x3fcebcb0 0x420325d1:0x3fcebd90
+2026-12-18T09:07:30.337 < 
+2026-12-18T09:07:30.337 < 
+2026-12-18T09:07:30.337 < 
+2026-12-18T09:07:30.337 < 
+2026-12-18T09:07:30.340 < ELF file SHA256: 42f380b37ab15f27
+2026-12-18T09:07:30.340 < 
+2026-12-18T09:07:30.542 < Rebooting...
+2026-12-18T09:07:30.550 < ESP-ROM:esp32s3-20210327
+2026-12-18T09:07:30.552 < Build:Mar 27 2021
+2026-12-18T09:07:30.557 < rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-18T09:07:30.559 < Saved PC:0x420fbbde
+2026-12-18T09:07:30.560 < SPIWP:0xee
+2026-12-18T09:07:30.562 < mode:DIO, clock div:1
+2026-12-18T09:07:30.564 < load:0x3fce3808,len:0x4bc
+2026-12-18T09:07:30.567 < load:0x403c9700,len:0xbd8
+2026-12-18T09:07:30.569 < load:0x403cc700,len:0x2a0c
+2026-12-18T09:07:30.571 < entry 0x403c98d0
+2026-12-18T09:07:32.189 < Repeater ID: 698FB447057494BA92B5194DE505A481A1716B214A1F4C88412F6DE86758F203
+2026-12-18T09:07:37.779 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:07:38.636 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 283920
+2026-12-18T09:07:39.670 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:08:20.632 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T09:08:52.870 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T09:08:55.780 > meshkeep status
+2026-12-18T09:08:55.785 < meshkeep status
+2026-12-18T09:08:55.794 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 644 of 131072
+2026-12-18T09:08:55.800 <   -> heap free 216940, largest 208884, min 216592, at start 283920
+2026-12-18T09:08:55.801 <   -> no channels
+2026-12-18T09:09:01.048 > stats-core
+2026-12-18T09:09:01.052 < stats-core
+2026-12-18T09:09:01.060 <   -> {"battery_mv":4139,"uptime_secs":17,"errors":0,"queue_len":0}
+2026-12-18T09:13:55.336 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T09:13:56.292 > reboot
+2026-12-18T09:13:56.580 < E (1163) SPIFFS: mount failed, -10025
+2026-12-18T09:14:08.090 < Repeater ID: E48E785ECE542AB7CB39A25B2939D22933953E17C736E16E7F280C0539E5D6F3
+2026-12-18T09:14:13.675 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:14:14.066 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 284028
+2026-12-18T09:14:14.072 < [ 18916][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+2026-12-18T09:14:15.134 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:14:15.135 < reboot
+2026-12-18T09:14:15.161 < ESP-ROM:esp32s3-20210327
+2026-12-18T09:14:15.162 < Build:Mar 27 2021
+2026-12-18T09:14:15.167 < rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-18T09:14:15.169 < Saved PC:0x420fbbde
+2026-12-18T09:14:15.170 < SPIWP:0xee
+2026-12-18T09:14:15.172 < mode:DIO, clock div:1
+2026-12-18T09:14:15.175 < load:0x3fce3808,len:0x4bc
+2026-12-18T09:14:15.177 < load:0x403c9700,len:0xbd8
+2026-12-18T09:14:15.179 < load:0x403cc700,len:0x2a0c
+2026-12-18T09:14:15.181 < entry 0x403c98d0
+2026-12-18T09:14:16.775 < Repeater ID: E48E785ECE542AB7CB39A25B2939D22933953E17C736E16E7F280C0539E5D6F3
+2026-12-18T09:14:18.307 > get radio
+2026-12-18T09:14:20.323 > get tx
+2026-12-18T09:14:22.339 > get repeat
+2026-12-18T09:14:22.362 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:14:23.209 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 283920
+2026-12-18T09:14:24.245 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:14:24.246 < get radio
+2026-12-18T09:14:24.249 <   -> > 869.461975,62.5,8,8
+2026-12-18T09:14:24.286 < get tx
+2026-12-18T09:14:24.287 <   -> > -9
+2026-12-18T09:14:24.288 < get repeat
+2026-12-18T09:14:24.289 <   -> > off
+2026-12-18T09:14:24.355 > stats-packets
+2026-12-18T09:14:24.360 < stats-packets
+2026-12-18T09:14:24.368 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-18T09:14:26.371 > meshkeep status
+2026-12-18T09:14:26.376 < meshkeep status
+2026-12-18T09:14:26.385 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T09:14:26.391 <   -> heap free 217200, largest 208884, min 217160, at start 283920
+2026-12-18T09:14:26.392 <   -> no channels

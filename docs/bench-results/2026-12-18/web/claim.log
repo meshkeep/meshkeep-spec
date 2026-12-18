@@ -1,0 +1,15 @@
+09:07:26.890 http 200 http://192.168.4.1/ 2505
+09:07:27.090 http 200 http://192.168.4.1/mk.js 18513
+09:07:27.191 http 200 http://192.168.4.1/mk.wasm 43936
+09:07:27.247 secure context false
+09:07:27.286 console error Failed to load resource: the server responded with a status of 404 (Not Found)
+09:07:27.306 websocket open ws://192.168.4.1/mk
+09:07:27.601 conn: Connected
+09:07:27.888 depot view {"d-version":"8.0.0","d-running":"0 s","d-store":"running","d-used":"4.0 KB of 384 KB (1%)","d-faults":"none","d-channels":"0 of 9","d-espnow":"not fitted","d-password":"not set: depot is unclaimed"}
+09:07:28.671 lock visible true title: Claim this depot
+09:07:29.956 lock msg:  lock hidden: true
+09:07:47.727 websocket closed
+09:08:00.205 add msg: No reply from the depot. Try again.
+09:08:00.212 reissue shown false
+09:08:00.944 lock visible false title: 
+09:08:02.468 channels: 

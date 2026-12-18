@@ -1,0 +1,15 @@
+Fri 18 Dec 09:13:31 UTC 2026
+flash rc=0
+2026-12-18T09:14:13.675 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T09:14:14.066 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 284028
+2026-12-18T09:14:15.134 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T09:14:24.249 <   -> > 869.461975,62.5,8,8
+2026-12-18T09:14:24.287 <   -> > -9
+2026-12-18T09:14:24.289 <   -> > off
+2026-12-18T09:14:24.368 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-18T09:14:26.385 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T09:14:26.391 <   -> heap free 217200, largest 208884, min 217160, at start 283920
+2026-12-18T09:14:26.392 <   -> no channels
+== restore wlan0
+Connection 'mkbench-tmp' (71951825-280f-4bd3-b3fd-aef1854252b5) successfully deleted.
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/18)
