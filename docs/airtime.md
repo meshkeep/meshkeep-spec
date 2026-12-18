@@ -74,7 +74,7 @@ O = c x S x f x s x T_list  +  j x T_catchup
 | j | late joiners catching up over LoRa per hour | 0.25 |
 | T_catchup | the last 64 packets as two pushes of 32, plus two lists | 113 s |
 
-Reconnect lists cost about 18 s an hour at R1 and catch-up about 28 s: O = 47 s an hour. A late joiner who syncs over ESP-NOW at a depot costs nothing on LoRa.
+Reconnect lists cost about 18 s an hour at R1 and catch-up about 28 s: O = 47 s an hour. A late joiner who syncs over ESP-NOW at a depot would cost nothing on LoRa; ESP-NOW sync is deferred past version 1.
 
 ## Event example
 
@@ -88,7 +88,7 @@ Meshkeep's share of R1's hour, `O + n x A_msg`, by station miss rate q and messa
 | **10%** | **3.61 s** | **3.3%** | **6.3%** | **11.3%** |
 | 20% | 4.64 s | 3.9% | 7.8% | 14.2% |
 
-R1 also carries participants' public traffic. A busy channel raises the miss rate through collisions, which raises repairs in turn. On a crowded site, batch more numbers per report, have late joiners sync at net control over ESP-NOW, and put a second depot at the far end of the route, which halves the repairs crossing R1.
+R1 also carries participants' public traffic. A busy channel raises the miss rate through collisions, which raises repairs in turn. On a crowded site, batch more numbers per report, have late joiners catch up at net control, and put a second depot at the far end of the route, which halves the repairs crossing R1.
 
 A depot spaces what it sends ([sharing the channel](state-machines.md#sharing-the-channel)): that adds time, not airtime. A replay of a full message along two or more hops goes about every 9 s (its airtime and five more for the two repeaters), so a push of 16 packets takes about two and a half minutes to arrive.
 
@@ -127,4 +127,4 @@ An organiser group keeping a channel on the national network, at 10 short messag
 - Miss rate q dominates. Measure it on the bench and at a first event.
 - Reconnect rate c: phones that hold BLE steadily make reconnect lists negligible.
 - 2-byte path hashes add under 0.03 s per path-routed packet.
-- ESP-NOW at checkpoints moves repairs and catch-up off LoRa for stations that pass a depot.
+- ESP-NOW at checkpoints, deferred past version 1, would move repairs and catch-up off LoRa for stations that pass a depot.

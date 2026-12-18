@@ -29,14 +29,14 @@ Event organisers: a RAYNET group or similar marshalling a walk or run. Net contr
 ```
   app <--BLE/USB/WiFi--> companion ~~LoRa~~ repeaters ~~LoRa~~ depot
                               |                                 |
-                              +------ ESP-NOW (close range) ----+
+                              +--- close-range sync (deferred) --+
 ```
 
 - **Repeaters** run stock firmware. The organiser's own may carry an event region; public ones are used as they are.
 - **Companions** run stock firmware, with the outbox and sync in the app while it is connected, or the Meshkeep build, which runs both on the radio.
 - **Depots** are ESP32-S3 or nRF52 LoRa boards that store channel ciphertext they cannot read and hand it back ([ADR 0008](adr/0008-depot-hardware.md)). A depot can also be a repeater.
 - **The app** is a fork of MeshCore Open (below).
-- **ESP-NOW** links an ESP32 companion or depot to a depot within tens of metres, for bulk sync: depots beacon, a session authenticated with the channel's depot keys lists by arrival index and exchanges by content hash, and a companion stores its outbox first. Depots listen whenever on, unless the organiser turns it off; companions only when the member turns it on ([ADR 0011](adr/0011-esp-now.md), [wire format](wire-format.md#10-esp-now-sync)).
+- **Close-range sync (deferred).** ESP-NOW links an ESP32 companion or depot to a depot within tens of metres, for bulk sync: depots beacon, a session authenticated with the channel's depot keys lists by arrival index and exchanges by content hash, and a companion stores its outbox first. Depots listen whenever on, unless the organiser turns it off; companions only when the member turns it on ([ADR 0011](adr/0011-esp-now.md), [wire format](wire-format.md#10-esp-now-sync)). Deferred past version 1.
 
 ## Trust and provisioning
 
@@ -75,14 +75,14 @@ No visible progress state comes from a timer: the outbox keeps checking in the b
 
 ### Catching up
 
-On every reconnect a member checks each pinned depot before showing the channel as up to date (an announcement showing nothing new will do, otherwise a list), and shows when it last checked. It also notices gaps from sequence jumps and announcements listing something it lacks. It fetches what it lacks along a path after a short random wait, in case another member's fetch brings it first. A member far behind asks for an area push: the depot sends a RaptorQ-coded batch through the area's repeater and everyone nearby fills their own gaps. A late joiner pulls the last 64 packets over LoRa; older history on request, or over ESP-NOW at a depot.
+On every reconnect a member checks each pinned depot before showing the channel as up to date (an announcement showing nothing new will do, otherwise a list), and shows when it last checked. It also notices gaps from sequence jumps and announcements listing something it lacks. It fetches what it lacks along a path after a short random wait, in case another member's fetch brings it first. A member far behind asks for an area push: the depot sends a RaptorQ-coded batch through the area's repeater and everyone nearby fills their own gaps. A late joiner pulls the last 64 packets over LoRa; older history on request. Close-range sync at a depot is deferred past version 1.
 
 ## Depots
 
 - Store each admitted packet once, by hash, in an append-only log shared by all channels, evicting oldest first ([depot store](depot-store.md)). Write, sync, then announce.
 - Announce with a store epoch, send counter and running time instead of a clock, the age of the oldest packet held, and a fingerprint of the set. Each depot announces on its own timers, whatever the channel's other depots do.
 - Answer list, get, check, need and push requests, within reply limits and a replay cache that bound abuse; requests are stamped with the depot's running time, so a recorded one goes stale whatever the depot sends.
-- Sync with other depots over ESP-NOW when close; packets taken from another depot are not announced. LoRa reconciliation is deferred.
+- Sync with other depots (close-range over ESP-NOW and LoRa reconciliation) is deferred from version 1; packets taken from another depot are not announced.
 - ESP32 depots serve a status and provisioning page on their own WiFi access point, switched on for a while after boot, a button press or a CLI command ([web interface](web-interface.md)); nRF52 depots have no WiFi.
 
 ## Keeping traffic local

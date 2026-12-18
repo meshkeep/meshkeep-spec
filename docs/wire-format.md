@@ -1,6 +1,6 @@
 # Wire format
 
-Byte-level layout of everything Meshkeep version 1 puts on air and on ESP-NOW, plus the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
+Byte-level layout of everything Meshkeep version 1 puts on air, plus the deferred ESP-NOW sync design and the invite. It follows the [architecture](architecture.md), the [decision records](adr/) and the [state machines](state-machines.md). Facts about MeshCore are checked against meshcore-dev/MeshCore commit [`a292187`](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) and collected in [firmware facts](firmware-facts.md).
 
 Every value chosen here is **Proposed** until the wire format is frozen with test vectors. The [constants table](#constants) collects them. Values taken from MeshCore are marked as such and are not ours to change.
 
@@ -733,7 +733,7 @@ Members apply it if the version is higher than theirs and show who sent it. Any 
 
 ## 10. ESP-NOW sync
 
-Bulk sync between radios a few tens of metres apart, over ESP-NOW instead of LoRa ([ADR 0011](adr/0011-esp-now.md)). It serves three cases: depot to depot at one site or event HQ, a member's ESP32 companion passing a depot (checkpoint sync), and older history for a member at a depot. Only ESP32 radios with Meshkeep firmware take part: depots and Meshkeep companions. nRF52 boards, stock companions and phones do not; they sync over LoRa.
+**Deferred past version 1.** Bulk sync between radios a few tens of metres apart, over ESP-NOW instead of LoRa ([ADR 0011](adr/0011-esp-now.md)). It serves three cases: depot to depot at one site or event HQ, a member's ESP32 companion passing a depot (checkpoint sync), and older history for a member at a depot. Only ESP32 radios with Meshkeep firmware take part: depots and Meshkeep companions. nRF52 boards, stock companions and phones do not; they sync over LoRa.
 
 Upstream's stock ESP-NOW bridge is out of scope for version 1. Meshkeep never uses the bridge secret and does not parse bridge frames, which start `C0 3E` ([firmware facts](firmware-facts.md#esp-now)); Meshkeep frames start 0x6B, and a radio drops any frame it cannot parse and authenticate. A depot beside a bridging repeater uses a different channel from the bridge.
 

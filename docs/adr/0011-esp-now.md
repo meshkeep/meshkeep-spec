@@ -1,6 +1,6 @@
 # 0011. ESP-NOW for close-range links
 
-- Status: Proposed
+- Status: Proposed; deferred past version 1
 - Date: 2026-12-07; sync format 2026-12-16
 
 ## Context

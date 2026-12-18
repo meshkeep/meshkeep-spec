@@ -9,6 +9,10 @@ What version 1 leaves out ([ADR 0018](adr/0018-version-1-scope.md)), with the de
 
 Everything below is deferred.
 
+## Close-range sync (ESP-NOW)
+
+Checkpoint sync, depot-to-depot sync and older history at a depot over ESP-NOW, with the design in [ADR 0011](adr/0011-esp-now.md) and [wire format section 10](wire-format.md#10-esp-now-sync). Deferred past version 1.
+
 ## Direct messages
 
 Meshkeep direct messages, with the guarantee. Ordinary MeshCore direct messages already work in the app, best effort.
@@ -31,11 +35,11 @@ Blocked on the carrier. A stock companion passes to its app only `TXT_MSG` that 
 
 ## Longer messages and files
 
-Version 1 caps a long message at 4 source symbols. Longer objects, and content types other than text, should travel by ESP-NOW or along a path to a depot, never as floods. A 65 KB object would be 575 floods.
+Version 1 caps a long message at 4 source symbols. Longer objects, and content types other than text, should travel by close-range sync or along a path to a depot, never as floods. A 65 KB object would be 575 floods.
 
 ## LoRa depot-to-depot reconciliation
 
-Version 1 depots only compare fingerprints. Resolution would use sets keyed by content hash in coarse arrival buckets, with per-bucket counts and XOR fingerprints, and a one-shot sketch (PinSketch or IBLT style, about 8 bytes per differing packet) exchanged in one packet each way, not a multi-round range protocol: on a half-duplex link a round trip costs seconds. Same-site depots sync over ESP-NOW now.
+Version 1 depots only compare fingerprints. Resolution would use sets keyed by content hash in coarse arrival buckets, with per-bucket counts and XOR fingerprints, and a one-shot sketch (PinSketch or IBLT style, about 8 bytes per differing packet) exchanged in one packet each way, not a multi-round range protocol: on a half-duplex link a round trip costs seconds. Same-site depots would use the deferred close-range sync above.
 
 ## Sender authentication
 

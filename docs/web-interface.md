@@ -2,15 +2,13 @@
 
 The page an ESP32 radio running Meshkeep firmware serves over local WiFi, so a phone or laptop can use it with no app installed ([ADR 0012](adr/0012-local-wifi-no-ip-links.md), [ADR 0034](adr/0034-web-interface.md)). nRF52 boards have no WiFi and no page: they are driven over BLE or USB only.
 
-The web interface is not on the critical path for the first group demo ([ADR 0022](adr/0022-firmware-first-demo.md)), which provisions depots from the app over USB or BLE ([wire format, depot provisioning](wire-format.md#8-depot-provisioning)).
-
-Every value here is **Proposed** until the first firmware release.
+The depot page ships in the ESP32 depot firmware 0.1.0 release; the companion page waits on companion firmware. Open parameters are listed below.
 
 ## Principles
 
 - **One page per radio, from flash.** The firmware image carries the page; nothing is fetched from the internet (no fonts, scripts or CDNs).
 - **The companion protocol over WiFi.** The page is a client of the [companion protocol](companion-protocol.md), carried over one WebSocket, on companions and depots alike: a depot is provisioned through the same sub-protocol ([wire format, transport](wire-format.md#transport)). The page has no protocol of its own.
-- **WiFi is for people, not nodes.** WiFi carries the page, its WebSocket and, on companions, upstream's TCP companion server. Nodes never exchange Meshkeep traffic over IP; radio to radio is ESP-NOW ([wire format, ESP-NOW sync](wire-format.md#10-esp-now-sync)).
+- **WiFi is for people, not nodes.** WiFi carries the page, its WebSocket and, on companions, upstream's TCP companion server. Nodes never exchange Meshkeep traffic over IP; radio to radio close-range sync is ESP-NOW, deferred past version 1 ([wire format, ESP-NOW sync](wire-format.md#10-esp-now-sync)).
 - **Plain HTTP.** A radio has no certificate a browser would trust, so the page runs in an insecure context and uses nothing that needs a secure one ([browser limits](#browser-limits)).
 
 ## WiFi
@@ -23,7 +21,7 @@ Every value here is **Proposed** until the first firmware release.
 
 The radio shows its SSID, AP password and address on its display, where it has one, while the access point is on. `get wifi.ip` (upstream) gives a companion's station address.
 
-**ESP-NOW is separate.** What follows switches the access point and the web server only. ESP-NOW runs on the WiFi radio in station mode, unassociated, under its own rule: on depots whenever the depot setting `espnow` is on (default on), on companions only when the member turns it on ([ESP-NOW sync](wire-format.md#10-esp-now-sync)). Turning the access point off leaves ESP-NOW as it was.
+**ESP-NOW is separate and deferred.** ESP-NOW sync is deferred past version 1 ([ADR 0011](adr/0011-esp-now.md)); the channel setting stays on the page and in the depot settings. What follows switches the access point and the web server only. When built, ESP-NOW will run on the WiFi radio in station mode, unassociated, under its own rule: on depots whenever the depot setting `espnow` is on (default on), on companions only when the member turns it on ([ESP-NOW sync](wire-format.md#10-esp-now-sync)). Turning the access point off leaves ESP-NOW as it was.
 
 ## When the access point is on
 
