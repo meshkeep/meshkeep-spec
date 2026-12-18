@@ -1,0 +1,31 @@
+0 bench b1: start
+3915 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4323 wio2: cli "get tx" -> > -9
+4731 wio2: cli "get repeat" -> > on
+5140 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+5561 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+8978 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+9393 heltec: cli "get tx" -> > -9
+9800 heltec: cli "get repeat" -> > on
+10212 heltec: cli "get public.key" -> > 6028AEA9B006F00ECF7ADAF920D4C82B25F0B2DCDBFD87F0CAFBDDECBDCEA6B9
+10619 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+10619 guard: all radios on the bench settings; transmit armed
+10619 run 1797602962
+10619 companion: firmware v1.19.0 (3 Dec 2026, v14), key 2634f4de
+10619 stock repeater A: v1.19.0 (Build: 3 Dec 2026), key c85897c8, repeat on
+10619 depot B (stands in for a second repeater): v1.19.0 (Build: 3 Dec 2026), key 6028aea9, repeat on
+10619 A must hold region #mk-bench-region and B none (set by the owner, not by this run)
+10619 companion: unscoped flood GRP_DATA
+10619 wio1: send 85 bytes, airtime 0.90 s: 1900d7e723e11528548cf792e9a6e50e6535aaa670636dfbcee30fd306c41e722df7a21f57f10dd5f0c43f25d25db51ac82a6aac44db061ff408a52a9de67be321d8ca4e41fbe89e06a0e9a87f395fb12390ce927c
+30622 companion heard at 13038 ms: type 6 flood path [c8] payload 83 bytes: 1901c8d7e723e11528548cf792e9a6e50e6535aaa670636dfbcee30fd306c41e722df7a21f57f10dd5f0c43f25d25db51ac82a6aac44db061ff408a52a9de67be321d8ca4e41fbe89e06a0e9a87f395fb12390ce927c
+30622 companion heard at 14098 ms: type 6 flood path [60] payload 83 bytes: 190160d7e723e11528548cf792e9a6e50e6535aaa670636dfbcee30fd306c41e722df7a21f57f10dd5f0c43f25d25db51ac82a6aac44db061ff408a52a9de67be321d8ca4e41fbe89e06a0e9a87f395fb12390ce927c
+30622 unscoped flood relayed by A and B: pass, A path_len 0x01 [c8], B path_len 0x01 [60]
+30622 companion: flood scoped to #mk-bench-region
+30623 wio1: send 89 bytes, airtime 0.93 s: 1837e5000000d738d39068073141b0419530afe30198526b3bfa0cca6938503555897e9e298539f0efb92e1d4fe88870b5560051ff6473d27db3ac4b78ec71372fb6c74bc12c4994461a80febdbaa51bde4a2d21e621242903
+50626 companion heard at 34633 ms: type 6 scoped flood path [c8] payload 83 bytes: 1837e5000001c8d738d39068073141b0419530afe30198526b3bfa0cca6938503555897e9e298539f0efb92e1d4fe88870b5560051ff6473d27db3ac4b78ec71372fb6c74bc12c4994461a80febdbaa51bde4a2d21e621242903
+50626 scoped flood relayed by A, not by B: pass, A path_len 0x01 [c8], B silent
+50626 companion: flood scoped to #mk-bench-other
+50627 wio1: send 89 bytes, airtime 0.93 s: 181bbb000000d7684242b484f5cde8e34a54cb2249ca920707c595c1725755c046cf3d9e12d349b73e463cc5c88e82847884abef9af42d6a66c3b5819e61f793b490344256f2a70f5a3da92c0e6df82c2eede713da09a2fa5f
+70630 companion heard nothing
+70630 flood of another region relayed by neither: pass, both silent
+70630 verdict: PASS

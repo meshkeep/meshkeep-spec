@@ -1,0 +1,49 @@
+0 bench b3: start
+3936 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4358 wio2: cli "get tx" -> > -9
+4768 wio2: cli "get repeat" -> > on
+5177 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+5596 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+9012 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+9417 heltec: cli "get tx" -> > -9
+9823 heltec: cli "get repeat" -> > on
+10236 heltec: cli "get public.key" -> > 6028AEA9B006F00ECF7ADAF920D4C82B25F0B2DCDBFD87F0CAFBDDECBDCEA6B9
+10644 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+10644 guard: all radios on the bench settings; transmit armed
+10644 run 1797603242
+10644 companion: firmware v1.19.0 (3 Dec 2026, v14), key 2634f4de
+10644 stock repeater A: v1.19.0 (Build: 3 Dec 2026), key c85897c8, repeat on
+10644 depot B (stands in for a second repeater): v1.19.0 (Build: 3 Dec 2026), key 6028aea9, repeat on
+10644 companion: flood GRP_DATA
+10645 wio1: send 85 bytes, airtime 0.90 s: 1900cfae29d06bf2203e53de9fa1761b5e00268f3d352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539dec4cce632557d8fe0ad23cc927d4cfa79
+30647 companion heard at 13997 ms: type 6 flood path [c8] payload 83 bytes: 1901c8cfae29d06bf2203e53de9fa1761b5e00268f3d352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539dec4cce632557d8fe0ad23cc927d4cfa79
+30647 companion heard at 14985 ms: type 6 flood path [60] payload 83 bytes: 190160cfae29d06bf2203e53de9fa1761b5e00268f3d352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539dec4cce632557d8fe0ad23cc927d4cfa79
+30647 each repeater relays once and drops the other's relay: pass, A path_len 0x01 [c8], B path_len 0x01 [60]
+30647 companion: the same flood again
+30648 wio1: send 85 bytes, airtime 0.90 s: 1900cfae29d06bf2203e53de9fa1761b5e00268f3d352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539dec4cce632557d8fe0ad23cc927d4cfa79
+50650 companion heard nothing
+50650 exact repeat dropped by both: pass, no relay heard
+50650 companion: attempt-1 resend
+50651 wio1: send 85 bytes, airtime 0.90 s: 1900cf88bda2910ef196d467459f6b73d2f33bc689352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539decd3788b0d8d85b3c5d3abfc1671fcdf7
+70654 companion heard at 52786 ms: type 6 flood path [60] payload 83 bytes: 190160cf88bda2910ef196d467459f6b73d2f33bc689352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539decd3788b0d8d85b3c5d3abfc1671fcdf7
+70654 companion heard at 53944 ms: type 6 flood path [c8] payload 83 bytes: 1901c8cf88bda2910ef196d467459f6b73d2f33bc689352e8c26f95468809afccc14dc865a8bb1ff6e1c43aed001d9273597317e6dd7e66745489a2ecb0f547301cbb7c539decd3788b0d8d85b3c5d3abfc1671fcdf7
+70654 attempt-1 resend relayed by both: pass, A path_len 0x01 [c8], B path_len 0x01 [60]
+70655 companion: push symbol ESI 0 along A
+70656 wio1: send 101 bytes, airtime 1.03 s: 3e01c86b17b3b3b3b3b3b3aa3f00001f272a004505a518289c8fd18aa7982b5365e5e768da4c4a0f3d5208a071cbab806b3a446eba1a76906eafb4bb4837d4ed54657af5e4cea67aed926e24325d1a9a82f32b6a5d2c5fc71e8b89630cc659250f7afd4031
+85659 companion heard at 73382 ms: type 15 direct path [] payload 98 bytes: 3e006b17b3b3b3b3b3b3aa3f00001f272a004505a518289c8fd18aa7982b5365e5e768da4c4a0f3d5208a071cbab806b3a446eba1a76906eafb4bb4837d4ed54657af5e4cea67aed926e24325d1a9a82f32b6a5d2c5fc71e8b89630cc659250f7afd4031
+85659 companion: push symbol ESI 1 along A
+85660 wio1: send 101 bytes, airtime 1.03 s: 3e01c86b17b3b3b3b3b3b3aa3f01002cac9d69a1b854cc0b50944f3d493a9bb0ec21df6fcfdb6f2afcb3c652aa5c113979d8a78a83ce8418f66db9470cebeda7bc157d0875b15189083b7e0f200433ec0b777ffdcf3ee8d6cb2161495931a117830543244a
+100663 companion heard at 88774 ms: type 15 direct path [] payload 98 bytes: 3e006b17b3b3b3b3b3b3aa3f01002cac9d69a1b854cc0b50944f3d493a9bb0ec21df6fcfdb6f2afcb3c652aa5c113979d8a78a83ce8418f66db9470cebeda7bc157d0875b15189083b7e0f200433ec0b777ffdcf3ee8d6cb2161495931a117830543244a
+100663 both push symbols pass A: pass, ESI 0 and ESI 1 forwarded
+100663 companion: push symbol ESI 0 along B
+100664 wio1: send 101 bytes, airtime 1.03 s: 3e01606b17b3b3b3b3b3b3ab3f000053a02d63d70911a7303bfeec9ca7f18fc05b6a9b1f59fdfac24ab7571320eab14de93c8c06fa4248e4411845067e7c1189ea2d39c67faa387934e445e73f6776f59480f73c24b5c031862b1073a187ad4073cbee3822
+115667 companion heard at 102823 ms: type 15 direct path [] payload 98 bytes: 3e006b17b3b3b3b3b3b3ab3f000053a02d63d70911a7303bfeec9ca7f18fc05b6a9b1f59fdfac24ab7571320eab14de93c8c06fa4248e4411845067e7c1189ea2d39c67faa387934e445e73f6776f59480f73c24b5c031862b1073a187ad4073cbee3822
+115667 companion: push symbol ESI 1 along B
+115667 wio1: send 101 bytes, airtime 1.03 s: 3e01606b17b3b3b3b3b3b3ab3f01003a4e661f3a9412c309e67662749158168c4e088d732b132da87ae2d6192f686a40e038adb09994ef6f855aca9e4bb5288f09c75f37cf9edff6ab8148bda4a5c8cd8f533c86cd3d5469f0143d57b7eda3586d551838bb
+130670 companion heard at 117844 ms: type 15 direct path [] payload 98 bytes: 3e006b17b3b3b3b3b3b3ab3f01003a4e661f3a9412c309e67662749158168c4e088d732b132da87ae2d6192f686a40e038adb09994ef6f855aca9e4bb5288f09c75f37cf9edff6ab8148bda4a5c8cd8f533c86cd3d5469f0143d57b7eda3586d551838bb
+130670 both push symbols pass B: pass, ESI 0 and ESI 1 forwarded
+130670 companion: push symbol ESI 0 along A again (not judged)
+130671 wio1: send 101 bytes, airtime 1.03 s: 3e01c86b17b3b3b3b3b3b3aa3f00001f272a004505a518289c8fd18aa7982b5365e5e768da4c4a0f3d5208a071cbab806b3a446eba1a76906eafb4bb4837d4ed54657af5e4cea67aed926e24325d1a9a82f32b6a5d2c5fc71e8b89630cc659250f7afd4031
+145674 companion heard nothing
+145674 A forwards an identical direct packet again: false
+145674 verdict: PASS

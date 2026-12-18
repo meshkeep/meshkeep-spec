@@ -1,0 +1,22 @@
+2026-12-18T14:07:44.916 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T14:07:46.157 < E (1163) SPIFFS: mount failed, -10025
+2026-12-18T14:07:57.677 < Repeater ID: 6028AEA9B006F00ECF7ADAF920D4C82B25F0B2DCDBFD87F0CAFBDDECBDCEA6B9
+2026-12-18T14:08:03.261 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat on, no adverts
+2026-12-18T14:08:03.652 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 283096
+2026-12-18T14:08:03.658 < [ 18922][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+2026-12-18T14:08:04.720 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T14:08:09.865 > get radio
+2026-12-18T14:08:09.869 < get radio
+2026-12-18T14:08:09.872 <   -> > 869.461975,62.5,8,8
+2026-12-18T14:08:11.370 > get tx
+2026-12-18T14:08:11.373 < get tx
+2026-12-18T14:08:11.375 <   -> > -9
+2026-12-18T14:08:12.875 > get repeat
+2026-12-18T14:08:12.879 < get repeat
+2026-12-18T14:08:12.880 <   -> > on
+2026-12-18T14:08:14.380 > ver
+2026-12-18T14:08:14.382 < ver
+2026-12-18T14:08:14.385 <   -> v1.19.0 (Build: 3 Dec 2026)
+2026-12-18T14:08:15.885 > get name
+2026-12-18T14:08:15.889 < get name
+2026-12-18T14:08:15.891 <   -> > Heltec Repeater

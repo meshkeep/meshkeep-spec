@@ -1,0 +1,30 @@
+0 bench b7: start
+3915 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4324 wio2: cli "get tx" -> > -9
+4729 wio2: cli "get repeat" -> > on
+5140 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+5549 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+8963 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+9368 heltec: cli "get tx" -> > -9
+9775 heltec: cli "get repeat" -> > on
+10188 heltec: cli "get public.key" -> > 6028AEA9B006F00ECF7ADAF920D4C82B25F0B2DCDBFD87F0CAFBDDECBDCEA6B9
+10595 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+10595 guard: all radios on the bench settings; transmit armed
+10595 run 1797603619
+10595 companion: firmware v1.19.0 (3 Dec 2026, v14), key 2634f4de
+10595 stock repeater A: v1.19.0 (Build: 3 Dec 2026), key c85897c8, repeat on
+10595 depot B (stands in for a second repeater): v1.19.0 (Build: 3 Dec 2026), key 6028aea9, repeat on
+10595 companion: flood, path_len 0x40
+10595 wio1: send 85 bytes, airtime 0.90 s: 19402529b416a268b75e336f2cd010cb8cc81b2002ec4110fa460d4c25ce92b856c4385bd6ae75c280a12a15864121e41c3980cb7bc323fd656428aa258438e91a2f9de9159cdbddee72b20723b2ddcb823773bf03
+30598 companion heard at 14114 ms: type 6 flood path [c858] payload 83 bytes: 1941c8582529b416a268b75e336f2cd010cb8cc81b2002ec4110fa460d4c25ce92b856c4385bd6ae75c280a12a15864121e41c3980cb7bc323fd656428aa258438e91a2f9de9159cdbddee72b20723b2ddcb823773bf03
+30598 companion heard at 15094 ms: type 6 flood path [6028] payload 83 bytes: 194160282529b416a268b75e336f2cd010cb8cc81b2002ec4110fa460d4c25ce92b856c4385bd6ae75c280a12a15864121e41c3980cb7bc323fd656428aa258438e91a2f9de9159cdbddee72b20723b2ddcb823773bf03
+30598 stock repeater relays the first flood: pass, path_len 0x41 [c858]
+30598 depot relays the first flood: pass, path_len 0x41 [6028]
+30598 companion: flood, path_len 0x41 (one hop already)
+30599 wio1: send 87 bytes, airtime 0.93 s: 1941eeee25fa4e16e42604b203fe6f8a2fa89600801262dfd5c5ae7ef5efd5220684d4f77b353f5346102ce6c64aa78c17aacd2a4691f1bf4a2fec593b22d5f70670c75e4f104a322b12bee2aa4c26644106abb2274b43
+50602 companion heard at 33759 ms: type 6 flood path [eeee6028] payload 83 bytes: 1942eeee602825fa4e16e42604b203fe6f8a2fa89600801262dfd5c5ae7ef5efd5220684d4f77b353f5346102ce6c64aa78c17aacd2a4691f1bf4a2fec593b22d5f70670c75e4f104a322b12bee2aa4c26644106abb2274b43
+50602 companion heard at 34735 ms: type 6 flood path [eeeec858] payload 83 bytes: 1942eeeec85825fa4e16e42604b203fe6f8a2fa89600801262dfd5c5ae7ef5efd5220684d4f77b353f5346102ce6c64aa78c17aacd2a4691f1bf4a2fec593b22d5f70670c75e4f104a322b12bee2aa4c26644106abb2274b43
+50602 stock repeater relays the one-hop flood: pass, path_len 0x42 [eeeec858]
+50602 depot relays the one-hop flood: pass, path_len 0x42 [eeee6028]
+50602 the second hop is a made-up first hop in the path, not a second repeater
+50602 verdict: PASS

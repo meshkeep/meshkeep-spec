@@ -1,0 +1,7 @@
+test b3
+bench settings 869.462 MHz, 62500 Hz, SF 8, CR 4/8, -9 dBm
+node wio1 role companion port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00 firmware v1.19.0 (3 Dec 2026, v14) Seeed Wio Tracker L1 name "2634F4DE" freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm max -9 dBm repeat off
+airtime wio1 sent 8 packets 7.87 s heard 8 packets 7.74 s
+node wio2 role repeater port 127.0.0.1:7002 cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on key c85897c82410d8cb20c47ce9a8c6b4ca34e2d92199768effd19850c9aa809490
+node heltec role depot port /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0 cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on key 6028aea9b006f00ecf7adaf920d4c82b25f0b2dcdbfd87f0cafbddecbdcea6b9
+verdict PASS

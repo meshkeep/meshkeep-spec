@@ -1,0 +1,63 @@
+0 bench b2: start
+3913 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4331 wio2: cli "get tx" -> > -9
+4756 wio2: cli "get repeat" -> > on
+5165 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+5579 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+8995 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+9402 heltec: cli "get tx" -> > -9
+9809 heltec: cli "get repeat" -> > on
+10223 heltec: cli "get public.key" -> > 6028AEA9B006F00ECF7ADAF920D4C82B25F0B2DCDBFD87F0CAFBDDECBDCEA6B9
+10631 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+10631 guard: all radios on the bench settings; transmit armed
+10631 run 1797603042
+10631 companion: firmware v1.19.0 (3 Dec 2026, v14), key 2634f4de
+10631 stock repeater A: v1.19.0 (Build: 3 Dec 2026), key c85897c8, repeat on
+10631 depot B (stands in for a second repeater): v1.19.0 (Build: 3 Dec 2026), key 6028aea9, repeat on
+11050 wio2: cli "stats-packets" -> {"recv":20,"sent":11,"flood_tx":7,"direct_tx":4,"flood_rx":12,"direct_rx":8,"recv_errors":0}
+11464 heltec: cli "stats-packets" -> {"recv":5,"sent":1,"flood_tx":1,"direct_tx":0,"flood_rx":5,"direct_rx":0,"recv_errors":0}
+11464 companion: direct GRP_DATA along B
+11465 wio1: send 87 bytes, airtime 0.93 s: 1a4160280789cf5804cbcc7fdb86027707f7adc1b8f6e39517e69fe3684caca50bae18e00ecfdc2a6b4a924010627e4fe780adf9f6b9878a71d33c97bd76cd6807d0e6f747882dc5784b8e78ac662ca6bd911409bd1a51
+26468 companion heard at 13896 ms: type 6 direct path [] payload 83 bytes: 1a400789cf5804cbcc7fdb86027707f7adc1b8f6e39517e69fe3684caca50bae18e00ecfdc2a6b4a924010627e4fe780adf9f6b9878a71d33c97bd76cd6807d0e6f747882dc5784b8e78ac662ca6bd911409bd1a51
+26878 wio2: cli "stats-packets" -> {"recv":22,"sent":11,"flood_tx":7,"direct_tx":4,"flood_rx":12,"direct_rx":10,"recv_errors":0}
+27293 heltec: cli "stats-packets" -> {"recv":6,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":1,"recv_errors":0}
+27293 direct GRP_DATA along B: A recv +2 sent +0, B recv +1 sent +1
+27293 direct GRP_DATA along B: pass, B transmitted once, hop heard with path_len 0x40 []
+27701 wio2: cli "stats-packets" -> {"recv":22,"sent":11,"flood_tx":7,"direct_tx":4,"flood_rx":12,"direct_rx":10,"recv_errors":0}
+28116 heltec: cli "stats-packets" -> {"recv":6,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":1,"recv_errors":0}
+28116 companion: direct RAW_CUSTOM along B
+28117 wio1: send 52 bytes, airtime 0.64 s: 3e4160286b11b5b5b5b5b5b5e43e256b116c1aa7d12113da5a515b8f910ff93544152ca256fd2d96c525291626871c71f9b78bb2
+43119 companion heard nothing
+43528 wio2: cli "stats-packets" -> {"recv":23,"sent":11,"flood_tx":7,"direct_tx":4,"flood_rx":12,"direct_rx":11,"recv_errors":0}
+43944 heltec: cli "stats-packets" -> {"recv":6,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":1,"recv_errors":0}
+43944 direct RAW_CUSTOM along B: A recv +1 sent +0, B recv +0 sent +0
+43944 direct RAW_CUSTOM along B: FAIL, A sent +0, B sent +0, want +0 and +1
+44368 wio2: cli "stats-packets" -> {"recv":23,"sent":11,"flood_tx":7,"direct_tx":4,"flood_rx":12,"direct_rx":11,"recv_errors":0}
+44783 heltec: cli "stats-packets" -> {"recv":6,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":1,"recv_errors":0}
+44783 companion: direct GRP_DATA along A
+44784 wio1: send 87 bytes, airtime 0.93 s: 1a41c858072f0f5947407e673db67c1c68df56bef2f9a48b5965668fa5f4801ddafeab6f2d5aad1e07b159638743017d5523a27f1d377aeb35d497235752482b2fe6ffbce233cb00e81c176efa545f9db9866caa607a9b
+59786 companion heard at 46915 ms: type 6 direct path [] payload 83 bytes: 1a40072f0f5947407e673db67c1c68df56bef2f9a48b5965668fa5f4801ddafeab6f2d5aad1e07b159638743017d5523a27f1d377aeb35d497235752482b2fe6ffbce233cb00e81c176efa545f9db9866caa607a9b
+60197 wio2: cli "stats-packets" -> {"recv":24,"sent":12,"flood_tx":7,"direct_tx":5,"flood_rx":12,"direct_rx":12,"recv_errors":0}
+60613 heltec: cli "stats-packets" -> {"recv":8,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":3,"recv_errors":0}
+60613 direct GRP_DATA along A: A recv +1 sent +1, B recv +2 sent +0
+60613 direct GRP_DATA along A: pass, A transmitted once, hop heard with path_len 0x40 []
+61030 wio2: cli "stats-packets" -> {"recv":24,"sent":12,"flood_tx":7,"direct_tx":5,"flood_rx":12,"direct_rx":12,"recv_errors":0}
+61445 heltec: cli "stats-packets" -> {"recv":8,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":3,"recv_errors":0}
+61445 companion: zero-hop GRP_DATA
+61446 wio1: send 85 bytes, airtime 0.90 s: 1a000726d4e6e2bda6dcae23667335e64125b35fe8853b81b325e223f5e3a0b5d8d7e9c0276be142c689c327d92765e42349395c7303224d6d0f440799c400a340d96e2ed6272adc4ea8f8da7b19ad28012c28fa57
+76448 companion heard nothing
+76859 wio2: cli "stats-packets" -> {"recv":25,"sent":12,"flood_tx":7,"direct_tx":5,"flood_rx":12,"direct_rx":13,"recv_errors":0}
+77274 heltec: cli "stats-packets" -> {"recv":9,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":4,"recv_errors":0}
+77274 zero-hop GRP_DATA: A recv +1 sent +0, B recv +1 sent +0
+77274 zero-hop GRP_DATA: pass, neither repeater transmitted, nothing heard
+77684 wio2: cli "stats-packets" -> {"recv":25,"sent":12,"flood_tx":7,"direct_tx":5,"flood_rx":12,"direct_rx":13,"recv_errors":0}
+78098 heltec: cli "stats-packets" -> {"recv":9,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":4,"recv_errors":0}
+78098 companion: zero-hop RAW_CUSTOM
+78099 wio1: send 48 bytes, airtime 0.61 s: 3e006b11b5b5b5b5b5b5e73e256b9f0489f4c8dee3f470d8f19f6210f298e14ba8eb10c38493a979cb1c1b6a5bb93e09
+93101 companion heard nothing
+93519 wio2: cli "stats-packets" -> {"recv":26,"sent":12,"flood_tx":7,"direct_tx":5,"flood_rx":12,"direct_rx":14,"recv_errors":0}
+93935 heltec: cli "stats-packets" -> {"recv":10,"sent":2,"flood_tx":1,"direct_tx":1,"flood_rx":5,"direct_rx":5,"recv_errors":0}
+93935 zero-hop RAW_CUSTOM: A recv +1 sent +0, B recv +1 sent +0
+93935 zero-hop RAW_CUSTOM: pass, neither repeater transmitted, nothing heard
+93935 not run: a listener only near A hearing nothing of B's hop (every node is in earshot of every other; needs separation or attenuators)
+93935 verdict: FAIL: direct RAW_CUSTOM along B: A sent +0, B sent +0, want +0 and +1

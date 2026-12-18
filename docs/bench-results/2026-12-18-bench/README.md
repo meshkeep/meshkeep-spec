@@ -1,0 +1,30 @@
+# Bench tests b1, b2, b3, b5 and b7, 2026-12-18
+
+`mkhost bench` (meshkeep-core main 1819ea6, aarch64 build, PR #91 scenarios) on the bench in [bench.md](../../bench.md), run from `pi@radio1`, times UTC (about 14:05 to 14:25). Bench file: [bench.toml](bench.toml). Every run was a dry run first, then `--transmit`; all radios were on 869.462 MHz, 62.5 kHz, SF 8, CR 4/8, -9 dBm (the harness guard checks this before it transmits).
+
+Nodes: Wio #1 (radio1) stock companion on the bench settings, sender and listener. Wio #2 (radio2) stock repeater v1.19.0, bench settings, repeat on, role A, reached through a one-client loopback line bridge on radio2 and an ssh tunnel from radio1, both removed afterwards. Heltec V3 (radio1) `mk_depot_Heltec_v3_bench` from meshkeep-firmware main df7a31e9, erased then flashed at 0x0, 0x8000 and 0x10000, role B (repeat on, bench image forces 869.462 MHz, -9 dBm, no adverts); its boot log is [logs/heltec-bench-boot.log](logs/heltec-bench-boot.log). The Heltec's SPIFFS mount error and NVS `NOT_FOUND` lines in that log are the first boot after an erase.
+
+| Test | Issue | Verdict | Evidence |
+|---|---|---|---|
+| b1 region tagging | [#62](https://github.com/meshkeep/meshkeep-spec/issues/62) | PASS, 3 of 3 parts | [b1](b1/) |
+| b2 targeted local broadcast | [#43](https://github.com/meshkeep/meshkeep-spec/issues/43) | PASS on the second run; the first run failed one part (one lost packet, see below). The spatial half of the criterion was not run | [run1-loss-fail](b2/run1-loss-fail/), [run2](b2/run2/) |
+| b3 through A then B | [#44](https://github.com/meshkeep/meshkeep-spec/issues/44) | PASS, 5 of 5 parts (not a two-hop chain: both repeaters hear the companion) | [b3](b3/) |
+| b5 airtime | [#63](https://github.com/meshkeep/meshkeep-spec/issues/63) | PASS, 6 of 6 within the counter's accuracy | [b5](b5/) |
+| b7 path forwarding | [#45](https://github.com/meshkeep/meshkeep-spec/issues/45) | PASS, 2 of 2 (second hop is a made-up first hop) | [b7](b7/) |
+
+No scenario constant was changed: no timing window was too short on the real radios, so there is no core PR.
+
+## Notes per test
+
+- b1: the stock repeater held `#mk-bench-region` (`region put #mk-bench-region`, `region save`, response "OK - (flood allowed)"). The unscoped flood was relayed by both (A path `c8`, B `60`). The flood scoped to the region was relayed by A only, transport codes unchanged (`37e5 0000` in and out), B silent. The flood scoped to `#mk-bench-other` was relayed by neither, although A's wildcard region `*` stays flood-allowed: A drops a scoped flood whose code matches none of its regions.
+- b2, run 1: part 2, direct `RAW_CUSTOM` along B, failed: A sent +0, B sent +0, want +0 and +1. B's `recv` did not rise at all for that packet (B recv +0, A recv +1), so B never received the companion's packet: one packet lost on air, not a refusal to forward. Parts 1, 3, 4 and 5 passed in the same run. The check was not loosened. The whole scenario was re-run with the same bench and passed 5 of 5 (run 2); in it B sent +1 and A +0 for the same packet type. This is the only reception loss seen in the session, a single observation.
+- b2 not run: that a listener only near A hears nothing of B's hop. All nodes are in earshot of each other (every repeater's `recv` rises for every packet), so this needs separated nodes or attenuators ([#43](https://github.com/meshkeep/meshkeep-spec/issues/43)).
+- b3: stock repeater and depot each relayed the first flood once and dropped the other's relay; the identical flood sent again was dropped by both; the attempt-1 resend was relayed by both; push symbols ESI 0 and 1 were forwarded along A and along B.
+- b5: measured seconds per packet against the airtime formula (the counter truncates to 1 s, so each figure has the printed accuracy): full message relay A 1.50 s, B 1.38 s, formula 1.46 s; announcement forward A 0.62 s, B 0.69 s, formula 0.64 s; replay forward A 1.62 s, B 1.50 s, formula 1.56 s and 1.52 s. This catches gross errors only; a tighter figure needs a second radio or SDR timing the packets. The companion's own transmit time is not measured by this run. Airtime used: about 30 s of transmit per repeater and about 35 s from the companion in b5.
+- b7: both repeaters (v1.19.0 stock, depot build) relayed a `path_len` 0x40 flood as 0x41 with their own 2-byte hash (`c858`, `6028`), and a flood carrying one made-up hop `eeee` as 0x42 with the made-up hop first. Only v1.19.0 was on the bench, so the inventory of other UK-network versions in [#45](https://github.com/meshkeep/meshkeep-spec/issues/45) is not covered.
+
+## Restore afterwards
+
+- Wio #2: `region remove mk-bench-region`, `region save`; `region` reads `*^ F` and `region list allowed` reads `*`, as before. Radio settings and repeat unchanged (`get radio` 869.461975,62.5,8,8, `get tx` -9, `get repeat` on).
+- Heltec: erased, then flashed with `mk_depot_Heltec_v3` (not the bench env) from meshkeep-firmware main df7a31e9. As in the [UK trial](../2026-12-18-uk/README.md): `set radio 869.618,62.5,8,8`, `set tx 10`, `set repeat off`, `set name Meshkeep test depot`, reboot; then `mkhost depot reset --yes` (DEPOT_RESET over USB, "depot wiped, rebooting") and `wifi on 60` ("OK - WiFi on for 60 min", about 14:24). Final readings: `get radio` 869.6179809,62.5,8,8, `get tx` 10, `get repeat` off, `get name` Meshkeep test depot. Logs: [logs/heltec-restore.log](logs/heltec-restore.log), [logs/depot-reset.log](logs/depot-reset.log), [logs/heltec-final.log](logs/heltec-final.log) (the Wi-Fi password line is redacted). The `depot info` read after the reset in depot-reset.log got no reply because it ran while the board was rebooting; the reset itself answered.
+- As in the UK trial, the freshly flashed UK image ran about 45 s at its defaults (869.618 MHz, default power, repeat on) before the settings were applied and the reboot took effect. The firmware does not log adverts, so whether one went out in that window is not proven. The bridge, tunnel and the temporary line bridge script were removed.
