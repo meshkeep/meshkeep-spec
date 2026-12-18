@@ -1,0 +1,58 @@
+2026-12-18T10:38:07.118 # bridge open /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0
+2026-12-18T10:38:08.359 < E (1163) SPIFFS: mount failed, -10025
+2026-12-18T10:38:19.841 < Repeater ID: D7096F4B7DA45C6607EEF9378948133390599F53180368CB0F2F6D0B1F4126F6
+2026-12-18T10:38:25.425 < meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+2026-12-18T10:38:25.816 < meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 283096
+2026-12-18T10:38:25.822 < [ 18883][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+2026-12-18T10:38:26.488 > get radio
+2026-12-18T10:38:26.906 < meshkeep: access point on, Meshkeep-8690, channel 1
+2026-12-18T10:38:26.906 < get radio
+2026-12-18T10:38:26.909 <   -> > 869.461975,62.5,8,8
+2026-12-18T10:38:28.503 > get tx
+2026-12-18T10:38:28.506 < get tx
+2026-12-18T10:38:28.508 <   -> > -9
+2026-12-18T10:38:30.519 > get repeat
+2026-12-18T10:38:30.522 < get repeat
+2026-12-18T10:38:30.524 <   -> > off
+2026-12-18T10:38:32.534 > stats-packets
+2026-12-18T10:38:32.539 < stats-packets
+2026-12-18T10:38:32.548 <   -> {"recv":0,"sent":0,"flood_tx":0,"direct_tx":0,"flood_rx":0,"direct_rx":0,"recv_errors":0}
+2026-12-18T10:38:34.550 > meshkeep status
+2026-12-18T10:38:34.555 < meshkeep status
+2026-12-18T10:38:34.565 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T10:38:34.570 <   -> heap free 215784, largest 204788, min 215436, at start 283096
+2026-12-18T10:38:34.574 <   -> loop stack 12288 bytes, 9004 never used
+2026-12-18T10:38:34.576 <   -> no channels
+2026-12-18T10:38:43.166 > stats-core
+2026-12-18T10:38:43.169 < stats-core
+2026-12-18T10:38:43.177 <   -> {"battery_mv":4157,"uptime_secs":36,"errors":0,"queue_len":0}
+2026-12-18T10:38:45.172 > get wifi.ap.pwd
+2026-12-18T10:38:45.176 < get wifi.ap.pwd
+2026-12-18T10:38:45.178 <   -> > <redacted>
+2026-12-18T10:38:47.179 > wifi on 1800
+2026-12-18T10:38:47.183 < wifi on 1800
+2026-12-18T10:38:47.186 <   -> Err - minutes 1 to 60
+2026-12-18T10:38:53.884 > wifi on 60
+2026-12-18T10:38:53.887 < wifi on 60
+2026-12-18T10:38:53.890 <   -> OK - WiFi on for 60 min
+2026-12-18T10:39:08.600 > get wifi.ap.pwd
+2026-12-18T10:39:08.605 < get wifi.ap.pwd
+2026-12-18T10:39:08.606 <   -> > <redacted>
+2026-12-18T10:41:44.340 > stats-core
+2026-12-18T10:41:44.344 < stats-core
+2026-12-18T10:41:44.352 <   -> {"battery_mv":4192,"uptime_secs":217,"errors":0,"queue_len":0}
+2026-12-18T10:41:46.347 > meshkeep status
+2026-12-18T10:41:46.351 < meshkeep status
+2026-12-18T10:41:46.361 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 420 of 131072
+2026-12-18T10:41:46.367 <   -> heap free 213344, largest 200692, min 210268, at start 283096
+2026-12-18T10:41:46.371 <   -> loop stack 12288 bytes, 9004 never used
+2026-12-18T10:41:46.373 <   -> no channels
+2026-12-18T10:42:06.876 > stats-core
+2026-12-18T10:42:06.879 < stats-core
+2026-12-18T10:42:06.887 <   -> {"battery_mv":4192,"uptime_secs":239,"errors":0,"queue_len":0}
+2026-12-18T10:42:13.803 > meshkeep status
+2026-12-18T10:42:13.807 < meshkeep status
+2026-12-18T10:42:13.817 <   -> store flash mkstore 3072 KB, 4 of 384 KB used, running, running 0s, heap 3380 of 131072
+2026-12-18T10:42:13.823 <   -> heap free 209112, largest 196596, min 189588, at start 283096
+2026-12-18T10:42:13.827 <   -> loop stack 12288 bytes, 7980 never used
+2026-12-18T10:42:13.829 <   -> no channels

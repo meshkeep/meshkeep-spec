@@ -1,0 +1,16 @@
+10:41:51.989 websocket open ws://192.168.4.1/mk
+10:41:52.283 conn: Connected
+10:41:53.250 lock visible true title: Claim this depot
+10:41:54.572 lock msg:  lock hidden: true
+10:41:55.685 add msg: Channel added as depot 788fc5b6.
+10:41:55.700 reissue text: Version 2, with this depot pinned. Import it into the app and share it with members.
+10:41:55.712 reissued invite: MESHKEEP:AEBAB3FELG3KHCV2EDLAML7YBBTIIV4AO4SGW7YDF5VQC6EPYW3AACDCMVXGG2BNOI2Q
+10:41:56.048 qr decodes: MESHKEEP:AEBAB3FELG3KHCV2EDLAML7YBBTIIV4AO4SGW7YDF5VQC6EPYW3AACDCMVXGG2BNOI2Q equal: true
+10:41:56.380 websocket open ws://192.168.4.1/mk
+10:41:56.463 conn: Connected
+10:41:57.046 lock visible true title: Unlock
+10:41:58.574 lock msg:  lock hidden: true
+10:42:00.176 channels: f4788fc5b62226500Remove
+10:42:03.458 ch msg: Removed 788fc5b6.
+10:42:04.532 depot channels: 0 of 9
+10:42:04.538 channels after: No channels. Add one under Provisioning.
