@@ -94,6 +94,26 @@ A depot spaces what it sends ([sharing the channel](state-machines.md#sharing-th
 
 The depot sends about 2.8 s per message at q = 10%. Each station sends its own floods and a few requests: under 1% of its hour.
 
+## A sender that has never heard a depot
+
+A message waiting with no depot path is resent zero-hop to find one ([seeking a depot](state-machines.md#transitions)): once at `CHECK0`, then at gaps doubling from 1 to 10 minutes, at most 6 times in the 30 minutes before it shows "No depot in reach", one packet at a time per sender: one piece of one message, however long the message and however many wait. That is up to 8.6 s of the sender's own airtime at the full packet size (6 x 1.43 s), 0.5% of that half hour, and none of any repeater's: nothing passes a zero-hop packet on. A sender in earshot of its depot usually needs one. Once a sender has heard a depot it does not seek again until it restarts, since paths are kept in memory only: a cost per station per start, not per message. A channel with no pinned depot never seeks.
+
+The worst case buys nothing: the depot is down from the start, so no sender has ever heard it, and all of them keep sending. Each then seeks at the ceiling, one zero-hop packet per `ZERO_HOP_GAP`. With 20 senders in earshot of one another that is 20 x 1.43 s per 10 minutes at the full packet size, 4.8% of the channel they share (2.1% for short messages, 20 x 0.64 s), on top of their floods, and still nothing at any repeater. It ends for each sender about half an hour after its last message, when that message is held, or when a depot is heard.
+
+Simulated, one short message, 2001 runs of 40 minutes each (seeds 0 to 2000: `seek_evidence` in the [core tests](https://github.com/meshkeep/meshkeep-core/blob/main/crates/meshkeep-sim/tests/outbox.rs) with `MK_SEEDS=2000`), average airtime per run:
+
+| Sender | Lost per link | Sender, before to after | Repeaters | Depot |
+|---|---|---|---|---|
+| In earshot of the depot | none | 3.16 s, unchanged | | 5.14 s, unchanged |
+| In earshot | 1 in 10 | 3.33 s, unchanged | | 5.67 to 5.75 s |
+| In earshot | 1 in 5 | 3.71 to 3.80 s | | 5.97 to 6.41 s |
+| No depot anywhere | all | 0.77 to 5.38 s | | |
+| One repeater out | none | 2.68 s, unchanged | 6.49 s, unchanged | 5.63 s, unchanged |
+| One repeater out | 1 in 5 | 3.97 to 6.07 s | 7.93 to 8.11 s | 5.80 to 5.82 s |
+| Two repeaters out | 1 in 5 | 4.31 to 6.98 s | 14.49 to 14.61 s | 5.25 to 5.22 s |
+
+The depot's rise in earshot is announcements of messages it would otherwise not have held in that time. A sender beyond earshot gains nothing from seeking and spends about 2 to 3 s on it per message that finds no path; its repeaters carry slightly longer checks, since a check names every attempt sent.
+
 ## Without a region
 
 Without an event region, a flood goes as far as public hop limits allow (default 64 hops), and every public repeater that hears it spends 1.43 s on it: 72 s an hour at 50 messages, 2% of its hour, on every repeater reached. Path-routed traffic is unaffected: it crosses only the repeaters on its path. An event that cannot set a region on its own repeaters should talk to the local operators. Repeaters older than 1.10 forward scoped floods anyway, so a region reduces spread but may not end it.
