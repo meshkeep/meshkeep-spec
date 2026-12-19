@@ -1,0 +1,27 @@
+0 bench c2: start
+4491 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+4896 heltec: cli "get tx" -> > -9
+5302 heltec: cli "get repeat" -> > on
+5714 heltec: cli "get public.key" -> > 169D2A259F7B06E3813BACB0ED4DA5B8084652322B3E88E396718C992C2B12DB
+6122 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+9540 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+9949 wio2: cli "get tx" -> > -9
+10357 wio2: cli "get repeat" -> > on
+10767 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+11180 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+11180 guard: all radios on the bench settings; transmit armed
+11180 bench c2 run 1797671316
+14481 wio1: disconnected
+14481 mkcompanion: sent "mkhost c2 reset-after-flood run 1797671316" ref 9449266b0000000065000000, flood sent, reset after the flood, port closed
+14481 wio1: disconnected
+61634 reset-after-flood: READ_EVENTS replayed 22 events from cursor 61
+61634 run reset-after-flood: exactly one message announced: pass, one message queued, Sent seq 64 then Stored (1) seq 72
+61634 run reset-after-flood: announced on air once: not run, no observer companion on this bench
+62284 wio1: disconnected
+62284 mkcompanion: sent "mkhost c2 reset-before-ack run 1797671316" ref 9449266b0000000066000000 and reset before the reply, port closed
+68551 mkcompanion: reopened and resent "mkhost c2 reset-before-ack run 1797671316" with the same ref 9449266b0000000066000000
+68557 wio1: disconnected
+116463 reset-before-ack: READ_EVENTS replayed 21 events from cursor 83
+116463 run reset-before-ack: exactly one message announced: FAIL, one message queued but no Stored state
+116463 run reset-before-ack: announced on air once: not run, no observer companion on this bench
+116463 verdict: FAIL: run reset-before-ack: exactly one message announced: one message queued but no Stored state

@@ -1,0 +1,5 @@
+08:54:55.828 meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+08:55:03.839 meshkeep: heap free 241656, largest 229364, reserve 65536, budget 176120
+08:55:03.839 meshkeep: records restored 0 of 96, journal 65536 bytes, filesystem free 1437979, journal files 0
+08:55:03.839 meshkeep: loop stack 16384 bytes, 12956 never used
+08:55:03.839 meshkeep: companion on

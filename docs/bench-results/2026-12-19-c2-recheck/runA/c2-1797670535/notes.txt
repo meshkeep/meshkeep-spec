@@ -1,0 +1,33 @@
+0 bench c2: start
+4444 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4863 wio2: cli "get tx" -> > -9
+5274 wio2: cli "get repeat" -> > on
+5683 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6091 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6091 guard: all radios on the bench settings; transmit armed
+6091 bench c2 run 1797670535
+10232 heltec: disconnected
+10232 mkcompanion: sent "mkhost c2 reset-after-flood run 1797670535" ref 8746266b0000000065000000, flood sent, reset after the flood, port closed
+10232 heltec: disconnected
+32476 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4180601000000261fd5723580120c43d2af500ae9376cc5d50c3a6ba7010b5f876bb05585
+33452 wio1: send 48 bytes, airtime 0.61 s: 3e41c8586b11a1b2c3d4180602000000711b5be9d5e0d0d52d906216a4450d3bf4b929e144dc4f34ad0510812f6abe14
+40815 wio1: send 34 bytes, airtime 0.48 s: 3e41c8586b14a1b2c3d41806bd857bb0102ecf0b2979160b20790126c24a506271b7
+44031 wio1: send 32 bytes, airtime 0.48 s: 3e41c8586b13a1b2c3d4180688e45946226a7acaf46a0c56f46dfb4f2b6b2d39
+50130 wio1: send 115 bytes, airtime 1.16 s: 3e41c8586b15a1b2c3d418066ec817e75b5383a651803102a64647ef832885cd639a5adec639d76cc36c80d8c67bd5eafefa329c66b44124d93591dfba10debf7c1fd579484ff30ecb0e807702fdcbe9180c1625fd81291b5e567c016fdbc88a7052fb870676cf7301e04698471c0f6272f43b
+55826 reset-after-flood: READ_EVENTS replayed 8 events from cursor 0
+55826 run reset-after-flood: exactly one message announced: pass, one message queued, Sent seq 3 then Stored (1) seq 5
+55826 run reset-after-flood: announced on air once: pass, exactly one message with that text on air, named by an announcement
+57477 heltec: disconnected
+57477 mkcompanion: sent "mkhost c2 reset-before-ack run 1797670535" ref 8746266b0000000066000000 and reset before the reply, port closed
+66171 mkcompanion: reopened and resent "mkhost c2 reset-before-ack run 1797670535" with the same ref 8746266b0000000066000000
+66226 heltec: disconnected
+87146 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4180603000000634e0d9dadfa298658cb667267918b7747bc944e5be57771f381c240dd57
+89014 wio1: send 30 bytes, airtime 0.44 s: 3e006b13a1b2c3d418061a5e9ac36899544b29ef053d2f4dbd9373d8b45c
+91131 wio1: send 36 bytes, airtime 0.51 s: 3e006b14a1b2c3d418066948c5507725bfe1380c7b44f72bb430badf1a06b3eb9ad3ab15
+92476 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d41806040000000dae6bf8d082b918dcd7490fb4153b9c6f1992f08f2450d710c51d4d346a
+93452 wio1: send 48 bytes, airtime 0.61 s: 3e41c8586b11a1b2c3d418060500000061a38a9df69ac1b955dc3270c8581107462f1efc8db67c3e253e8d0bb591f7e1
+96818 wio1: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d41806c7e4eca70b39956f03e9a10230433479c000d142c870c7ed17022b33193c7bd18df28bee7dc5240c4c21c57ac32b3456618fe780fcbd28fde680741c2e952a3fb2b4a25005f8485e04215ab38c2f4102d2010d4f036ab401aab85afed00a44014ac1832244913a
+111853 reset-before-ack: READ_EVENTS replayed 11 events from cursor 8
+111853 run reset-before-ack: exactly one message announced: pass, one message queued, Sent seq 13 then Stored (1) seq 16
+111854 run reset-before-ack: announced on air once: pass, exactly one message with that text on air, named by an announcement
+111854 verdict: PASS

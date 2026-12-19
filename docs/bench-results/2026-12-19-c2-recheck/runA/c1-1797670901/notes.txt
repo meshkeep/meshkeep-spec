@@ -1,0 +1,24 @@
+0 bench c1: start
+4452 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4861 wio2: cli "get tx" -> > -9
+5269 wio2: cli "get repeat" -> > on
+5675 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6084 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6084 guard: all radios on the bench settings; transmit armed
+6084 bench c1 run 1797670901
+6095 settings heltec (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6095 settings wio1 (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6095 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+8176 mkcompanion: joined channel 33, sent ref f547266b0000000001000000, journal 760009b0 cursor 7
+8232 heltec: disconnected
+8232 mkcompanion: port closed
+8638 wio2: cli "stats-packets" -> {"recv":198,"sent":72,"flood_tx":30,"direct_tx":42,"flood_rx":51,"direct_rx":147,"recv_errors":4}
+29090 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4180601000000261fd5723580120c43d2af503ab53d07c5d53c6661ccad9ffc85f14af204
+54049 wio2: cli "stats-packets" -> {"recv":200,"sent":73,"flood_tx":31,"direct_tx":42,"flood_rx":52,"direct_rx":148,"recv_errors":4}
+54049 stock repeater stats-packets before "{\"recv\":198,\"sent\":72,\"flood_tx\":30,\"direct_tx\":42,\"flood_rx\":51,\"direct_rx\":147,\"recv_errors\":4}" after "{\"recv\":200,\"sent\":73,\"flood_tx\":31,\"direct_tx\":42,\"flood_rx\":52,\"direct_rx\":148,\"recv_errors\":4}"
+54049 observer: 3 raw packets heard while the port was closed
+54578 mkcompanion: port reopened
+54630 READ_EVENTS status 0 window 0..12 events 5 (journal 760009b0, now 760009b0)
+54630 journal shows Sent then Stored: FAIL, no Stored state for the message
+54630 depot announcement heard by the observer: pass, 1 announcement packet(s)
+54630 verdict: FAIL: journal shows Sent then Stored: no Stored state for the message
