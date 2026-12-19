@@ -1,4 +1,29 @@
-# Bench run 2026-12-19 (evening): companion compatibility, layouts C and D (S20, #327)
+# Bench run 2026-12-19: companion compatibility, layouts C and D (S20, #327)
+
+Second run, after the direct-message step fix (meshkeep-core PR #112, per [#348](https://github.com/meshkeep/meshkeep-spec/issues/348)): both layouts PASS. The first run, kept below as history, failed both on that step.
+
+- `mkhost` from meshkeep-core main `35f1c17`, cross-built for aarch64 (sha256 in [sha256.txt](sha256.txt)).
+- Firmware under test: meshkeep-firmware main `542d3f26b1a79212d2a460cbbc33daa3e88fdc82` (unchanged since the first run, same `_bench` images, same hashes), companion core `26b7dd2`.
+- Same bench as the first run: `pi@radio1` (Heltec V3, Wio 1), Wio 2 stock repeater on `pi@radio2` through the loopback bridge and tunnel on port 7002 only. The guard confirmed 869.462 MHz, 62.5 kHz, SF 8, CR 4/8, -9 dBm before each transmit.
+- Boards were reflashed for each layout (Heltec with an erase first, Wio 1 by serial DFU); the Wio 1 channel held from the earlier runs was not in the way this time.
+
+| Layout | Under test | Observer | Repeater | Run | Verdict |
+|---|---|---|---|---|---|
+| C | Heltec `mk_companion_Heltec_v3_usb_bench` | Wio 1 stock companion | Wio 2 | [run2/runC/compat-1797707770](run2/runC/compat-1797707770) | PASS |
+| C, first attempt | same | same | same | [run2/runC/compat-1797707717](run2/runC/compat-1797707717) | INCONCLUSIVE: Heltec did not answer, nothing transmitted (first boot after the erase was still running); not a result |
+| D | Wio 1 `mk_companion_WioTrackerL1_usb_bench` | Heltec stock companion | Wio 2 | [run2/runD/compat-1797708054](run2/runD/compat-1797708054) | PASS |
+
+Every step passes in both layouts: stock handshake and contact sync clear of Meshkeep frames; flood adverts; channel messages (53 bytes identical); direct messages as flood with an empty path (36 payload bytes identical apart from the swapped hashes); direct messages along the learned path (Direct route, 52 payload bytes identical apart from the swapped hashes); trace packets byte-identical; Meshkeep flood relayed by the stock repeater, path c858.
+
+Nothing was retried to reach a pass. The only repeat was layout C after a connect timeout before any transmission.
+
+### Restored afterwards
+
+- Heltec: plain UK depot (main bf6ad8ea image, erased and reflashed, `uk/go.sh`, then a reboot): 869.618 MHz, 62.5 kHz, SF 8, CR 4/8, tx 10, repeat off, name "Meshkeep test depot", read back after the reboot ([log](log/heltec-uk-serial-restore2.log)).
+- Wio 1: stock bench companion (`img/wio-companion-bench.zip`, sha256 f46cf794...) by DFU; `mkhost radio hello` reports stock firmware.
+- Wio 2 was not flashed; the radio2 bridge and the tunnel were stopped.
+
+## First run (2026-12-19 evening, harness before the #348 fix): both layouts FAIL
 
 Both layouts FAIL, on one step. The record in `COMPAT.md` is not written. Issue: [#348](https://github.com/meshkeep/meshkeep-spec/issues/348).
 

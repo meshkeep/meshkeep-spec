@@ -8,3 +8,4 @@ b50704236386248403d517e040def1ebac4cf8da1674b1ecc171e88c2675efb0  hc/firmware.bi
 320eed536265c38ca7fea1ac0f7f8d566b9dc42fcfdb3065220529673a4ffb3f  wc/firmware.zip
 b50704236386248403d517e040def1ebac4cf8da1674b1ecc171e88c2675efb0  mk_companion_Heltec_v3_usb_bench/firmware.bin  (main 542d3f26, CI run 50520564662; same as hc/firmware.bin)
 320eed536265c38ca7fea1ac0f7f8d566b9dc42fcfdb3065220529673a4ffb3f  mk_companion_WioTrackerL1_usb_bench/firmware.zip  (main 542d3f26, CI run 50520564662; same as wc/firmware.zip)
+05833577c03e8f31d77ca13970149c68d7925be431a0b1d1c17bbdb5fe00be4d  mkhost (second run, meshkeep-core main 35f1c17; the first-run mkhost above is from 26b7dd2)
