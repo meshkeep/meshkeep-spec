@@ -93,7 +93,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 of each piece |
 | `STORED` | user sends with `OUTBOX_MAX` messages held | `RETIRED` | the oldest Stored message gives up its copy for the new one (room for new messages, below). A message not yet Stored is never dropped for room: with none Stored the send is refused, and the user is told the outbox is full |
 | `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
-| `QUEUED` | never flooded, and the validity window ended | `HELD` | stop waiting for the window; copy kept |
+| `QUEUED` | not yet flooded, or due its second flood after a restart (above), and the validity window ended | `HELD` | stop waiting for the window; copy kept |
 | `QUEUED` | confirmed transmitted | `SENT` | start `CHECK0` |
 | `QUEUED` | no confirmation after `CHECK0` | `SENT` | move on to checking; still shown Queued until confirmed transmitted |
 | `SENT`, `CHECKING`, `WAITING`, `HELD` | a piece confirmed transmitted, and now every piece is | same | persist the confirmation; show the state's own label from now on |
@@ -118,7 +118,9 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | `CHECKING` | `PATH_STALE` reached on every known path | `WAITING` | start `NO_DEPOT_WAIT`, unless one is already running since the last answer from a depot |
 | `CHECKING` | attempt values for a piece used up, or validity window ended, or `KEEP_MAX` | `HELD` | |
 | `HELD` | path to a pinned depot learned, or restored to a depot that had none by a reply to member sync, inside the validity window and before `KEEP_MAX` | `CHECKING` | as from `WAITING`; a message held with no attempt value left, or no resend that fits the path, keeps its backoff when an answer returns it to `HELD`, so it checks at most once per `CHECK_MAX` |
-| `HELD` | user taps "Try again" | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
+| `HELD` | not yet flooded, or due its second flood after a restart, and a clock re-check or tick finds the clock inside the validity window | `QUEUED` | flood each piece once as a new message would |
+| `HELD` | not yet flooded, or due its second flood after a restart, and the user taps "Try again" inside the validity window | `QUEUED` | flood each piece once as a new message would |
+| `HELD` | user taps "Try again", and the message has already flooded | `WAITING` | one zero-hop resend reusing an attempt value; restart `NO_DEPOT_WAIT` |
 | any but `STORED` | user discards the message | (removed) | drop the copy and its record; shown Discarded. Never automatic |
 | `STORED` | another pinned depot confirms a piece | `STORED` | add (D', epoch, attempt) |
 | `STORED` | a recorded depot confirms a new epoch, or an invite update drops it | `STORED` or `CHECKING` | drop those records; if any piece not marked evicted is left unheld, `CHECKING`, re-supplying by resending attempt values already used (they are new to the new store); a piece marked evicted is never re-supplied |
