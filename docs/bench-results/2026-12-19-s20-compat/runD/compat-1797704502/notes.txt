@@ -1,0 +1,19 @@
+1 bench compat: start
+4450 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4866 wio2: cli "get tx" -> > -9
+5275 wio2: cli "get repeat" -> > on
+5683 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6091 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6091 guard: all radios on the bench settings; transmit armed
+6091 run 1797704502
+6091 companion under test: v1.19.0, stock companion observer: v1.19.0, stock repeater: v1.19.0 (Build: 3 Dec 2026)
+6107 receiver: channel mk-compat already in slot 2
+6119 receiver: channel mk-compat already in slot 1
+8130 stock handshake and contact sync see no Meshkeep frame: pass, 20 stock frames seen, all clear
+8581 set both companions' advert name to "mkcompat" for the byte comparison (was "2634F4DE" and "EB6B06BC")
+28629 flood adverts match stock, both ways: pass, stock and ours match but for key, timestamp, signature and name
+48653 channel messages match stock, both ways: pass, 53 byte packet identical both ways
+68678 direct messages match stock, both ways: FAIL, stock observer heard no direct message from the companion under test
+108699 path discovery matches stock, both ways: pass, trace packets byte-identical and both responses returned the repeater hash
+119515 Meshkeep flood from our companion passes the stock repeater: pass, meshkeep flood 85 bytes relayed by stock repeater, path [c858]
+120054 verdict: FAIL: direct messages match stock, both ways: stock observer heard no direct message from the companion under test
