@@ -121,7 +121,7 @@ With it set, the library journals every event before `mk_poll_output` returns it
 
 ### D6. The Meshkeep clock is kept by the library
 
-**Recommendation:** the firmware passes `mk_now.unix_s` as the RTC if it counts as set, else 0. `SET_CLOCK` stores an offset inside the library; from then until reboot the members get that time whatever `unix_s` says. `HELLO` clock is 2 after `SET_CLOCK`, else 1 if the last `unix_s` was not 0, else 0. A new call `mk_clock_take(c, &unix_s)` returns 1 once after each `SET_CLOCK`, and the firmware then moves MeshCore's RTC forwards only. The RTC "counts as set" when a wrapper round the RTC saw `setCurrentTime` since boot, or when it reads later than the image's build time (which covers a hardware RTC chip and GPS).
+**Recommendation:** the firmware passes `mk_now.unix_s` as the RTC if it counts as set, else 0. `SET_CLOCK` stores an offset inside the library; from then until reboot the members get that time whatever `unix_s` says. `HELLO` clock is 2 after `SET_CLOCK`, else 1 if the last `unix_s` was not 0, else 0. A new call `mk_clock_take(c, &unix_s)` returns 1 once after each `SET_CLOCK`, and the firmware then moves MeshCore's RTC forwards only. The RTC "counts as set" only if it was set during this boot by the phone (`SET_CLOCK` or stock `CMD_SET_DEVICE_TIME`) or by a GPS fix. Any RTC value MeshCore restores or derives at boot, from contacts or any other source, is unknown whatever its date, until one of those sources sets the clock.
 
 ### D7. No upstream file changes at all
 
