@@ -93,6 +93,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 | (new) | user sends | `QUEUED` | assign epoch and sequence; build attempt 0 of each piece |
 | `STORED` | user sends with `OUTBOX_MAX` messages held | `RETIRED` | the oldest Stored message gives up its copy for the new one (room for new messages, below). A message not yet Stored is never dropped for room: with none Stored the send is refused, and the user is told the outbox is full |
 | `QUEUED` | inside the validity window | `QUEUED` | flood each piece once |
+| `QUEUED` | never flooded, and the validity window ended | `HELD` | stop waiting for the window; copy kept |
 | `QUEUED` | confirmed transmitted | `SENT` | start `CHECK0` |
 | `QUEUED` | no confirmation after `CHECK0` | `SENT` | move on to checking; still shown Queued until confirmed transmitted |
 | `SENT`, `CHECKING`, `WAITING`, `HELD` | a piece confirmed transmitted, and now every piece is | same | persist the confirmation; show the state's own label from now on |
