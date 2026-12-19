@@ -139,7 +139,7 @@ On a stock companion `CMD_SEND_RAW_PACKET` only says the radio accepted the pack
 
 **Scope.** When the invite names a region, the flood is scoped with its transport codes ([wire format](wire-format.md#raw-packet-as-sent)); otherwise it is unscoped.
 
-**Validity window.** Judged by the wall clock. A radio with no wall clock treats the window as advisory; the app sets the radio's clock from the phone. `KEEP_MAX` counts the larger of the wall-clock age and the running time since the outbox last started.
+**Validity window.** Judged by the wall clock. A radio with no wall clock treats the window as advisory; the app sets the radio's clock from the phone. A wall clock change from `SET_CLOCK`, the stock time-set command or a GPS fix re-checks waiting messages against the new clock straight away, without waiting for their existing timers. `KEEP_MAX` counts the larger of the wall-clock age and the running time since the outbox last started.
 
 "Confirmed sent" for a resend along a path means the app heard the first hop pass it on. A resend the radio never transmitted does not count against a depot.
 
