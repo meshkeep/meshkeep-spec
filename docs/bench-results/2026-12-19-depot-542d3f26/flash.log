@@ -1,0 +1,8 @@
+
+Hard resetting via RTS pin...
+Wrote 15104 bytes (10430 compressed) at 0x00000000 in 0.2 seconds (592.1 kbit/s).
+Hash of data verified.
+Wrote 3072 bytes (129 compressed) at 0x00008000 in 0.0 seconds (3514.3 kbit/s).
+Hash of data verified.
+Wrote 1490000 bytes (1023565 compressed) at 0x00010000 in 15.6 seconds (765.6 kbit/s).
+Hash of data verified.
