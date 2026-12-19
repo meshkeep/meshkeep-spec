@@ -236,6 +236,7 @@ Format, recovery, eviction and what persists: [depot store](depot-store.md).
 |---|---|---|---|
 | `UNPROVISIONED` | provisioned | `RUNNING(E)` | new random epoch E; counters and running time 0 |
 | any | store lost or unreadable at boot, including a lost head segment ([depot store](depot-store.md#losing-the-head)) | `RUNNING(E')` | new random epoch; never reuse E; counters restart |
+| `RUNNING`, `FULL` | request, MAC verifies, own epoch, time stamp more than 60 s ahead, and none of this kind within `ROLLBACK_GAP` | `RUNNING(E')` | the depot went back (restored, or wiped into its old epoch): new random epoch, never reuse E, counters restart; the request is not answered ([wire format](wire-format.md#a-depot-that-went-back)) |
 | `RUNNING` | storage over 95%: the first eviction of one of the channel's records ([depot store](depot-store.md#eviction)) | `FULL` | |
 | `RUNNING`, `FULL` | write fails | `STUCK` | |
 | `STUCK` | every 10 minutes, [recovery](depot-store.md#recovery) succeeds | `RUNNING` or `FULL`, same epoch if the log is intact, else `RUNNING(E')` | recovery writes nothing until it must |
@@ -267,7 +268,7 @@ Every depot announces on its own timers, whatever other depots of the channel an
 | request, MAC fails | ignore |
 | tag in the replay cache | ignore |
 | wrong epoch, whatever its time stamp | not answered; status code 1, naming the current epoch, from the stale allowance only (1 per path per 10 min, 6 per hour) |
-| time stamp more than 60 s ahead | ignore |
+| time stamp more than 60 s ahead, in the depot's own epoch (the depot went back, [wire format](wire-format.md#a-depot-that-went-back)) | not answered; new epoch, at most once per `ROLLBACK_GAP` |
 | time stamp other than 0 and over 24 h old | ignore |
 | at or after the restart point, from 2 h old to 60 s ahead, replay cache full | ignore; not cached |
 | at or after the restart point, from 2 h old to 60 s ahead | cache the tag (not for a code 3 answer), then answer as below |
