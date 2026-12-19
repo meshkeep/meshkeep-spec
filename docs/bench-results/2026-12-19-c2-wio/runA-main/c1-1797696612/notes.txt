@@ -1,0 +1,26 @@
+0 bench c1: start
+4447 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4856 wio2: cli "get tx" -> > -9
+5264 wio2: cli "get repeat" -> > on
+5672 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6084 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6084 guard: all radios on the bench settings; transmit armed
+6084 bench c1 run 1797696612
+6094 settings heltec (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6094 settings wio1 (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6094 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+8645 mkcompanion: joined channel 33, sent ref 64ac266b0000000001000000, journal c1f9fa7c cursor 0
+8701 heltec: disconnected
+8701 mkcompanion: port closed
+9106 wio2: cli "stats-packets" -> {"recv":1274,"sent":199,"flood_tx":135,"direct_tx":64,"flood_rx":216,"direct_rx":1058,"recv_errors":46}
+29583 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d484570100000059a2153612c0ef19b653fec16db5d1f5e60c71cdea7765f0e3df73f3e31c
+33839 wio1: send 32 bytes, airtime 0.48 s: 3e006b14a1b2c3d484576c819c82cb18fa8015550f3cbfb276d566cf93f69287
+36012 wio1: send 30 bytes, airtime 0.44 s: 3e006b13a1b2c3d48457ea3b4408611f9efd9e9ed8fb37dab08dd56feb46
+54518 wio2: cli "stats-packets" -> {"recv":1280,"sent":200,"flood_tx":136,"direct_tx":64,"flood_rx":217,"direct_rx":1063,"recv_errors":46}
+54518 stock repeater stats-packets before "{\"recv\":1274,\"sent\":199,\"flood_tx\":135,\"direct_tx\":64,\"flood_rx\":216,\"direct_rx\":1058,\"recv_errors\":46}" after "{\"recv\":1280,\"sent\":200,\"flood_tx\":136,\"direct_tx\":64,\"flood_rx\":217,\"direct_rx\":1063,\"recv_errors\":46}"
+54518 observer: 7 raw packets heard while the port was closed
+55047 mkcompanion: port reopened
+55100 READ_EVENTS status 0 window 0..7 events 7 (journal c1f9fa7c, now c1f9fa7c)
+55100 journal shows Sent then Stored: pass, Sent at seq 3, Stored (1) at seq 5, in order
+55100 depot announcement heard by the observer: pass, 1 announcement packet(s)
+55100 verdict: PASS

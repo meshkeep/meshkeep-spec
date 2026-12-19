@@ -1,0 +1,20 @@
+15:55:41.149 # reboot sent
+15:55:41.314 # port open
+15:56:24.587 mkdiag: journal append file 0 len 33 ok 1
+15:56:24.687 mkdiag: journal append file 0 len 33 ok 1
+15:56:24.787 mkdiag: journal append file 0 len 33 ok 1
+15:56:24.888 mkdiag: journal append file 0 len 33 ok 1
+15:56:24.888 meshkeep: heap free 47452, largest 47452, reserve 16384, budget 31068
+15:56:24.888 meshkeep: records restored 8 of 96, journal 32768 bytes, filesystem free 1896448, journal files 30675
+15:56:24.888 meshkeep: loop stack 16384 bytes, 7628 never used
+15:56:24.888 meshkeep: companion on
+15:56:24.888 mkdiag: t 43 unix 1715825145 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:29.897 mkdiag: t 48 unix 1715825193 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:34.906 mkdiag: t 53 unix 1715825198 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:39.914 mkdiag: t 58 unix 1715825203 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:44.925 mkdiag: t 63 unix 1715825208 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:49.936 mkdiag: t 68 unix 1715825213 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:54.945 mkdiag: t 73 unix 1715825218 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:56:59.854 mkdiag: t 78 unix 1715825223 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:57:04.863 mkdiag: t 83 unix 1715825228 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:57:09.872 mkdiag: t 88 unix 1715825233 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0

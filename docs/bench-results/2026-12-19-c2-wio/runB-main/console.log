@@ -1,0 +1,8 @@
+PASS. Evidence in runB/c1-1797694052
+PASS. Evidence in runB/c1-1797694113
+PASS. Evidence in runB/c1-1797694174
+FAIL: run reset-before-ack: exactly one message announced: one message queued but no Sent state. Evidence in runB/c2-1797694234
+FAIL: run reset-before-ack: exactly one message announced: one message queued but no Sent state. Evidence in runB/c2-1797694495
+FAIL: run reset-before-ack: exactly one message announced: one message queued but no Sent state. Evidence in runB/c2-1797694760
+FAIL: run reset-before-ack: exactly one message announced: one message queued but no Sent state. Evidence in runB/c2-1797695026
+FAIL: run reset-before-ack: exactly one message announced: one message queued but no Sent state. Evidence in runB/c2-1797695297

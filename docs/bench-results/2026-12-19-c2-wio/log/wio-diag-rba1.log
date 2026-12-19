@@ -1,0 +1,51 @@
+15:58:04.705 # send ref 89a9266b0000000077000000 then reboot, clock 1797695881
+15:58:05.700 # port open
+15:58:41.862 mkdiag: journal append file 0 len 33 ok 1
+15:58:41.963 mkdiag: journal append file 0 len 33 ok 1
+15:58:42.063 mkdiag: journal append file 0 len 33 ok 1
+15:58:42.163 mkdiag: journal append file 0 len 33 ok 1
+15:58:42.164 meshkeep: heap free 47452, largest 47452, reserve 16384, budget 31068
+15:58:42.164 meshkeep: records restored 8 of 96, journal 32768 bytes, filesystem free 1896448, journal files 30930
+15:58:42.164 meshkeep: loop stack 16384 bytes, 7528 never used
+15:58:42.164 meshkeep: companion on
+15:58:42.164 mkdiag: t 36 unix 1715825145 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:58:47.173 mkdiag: t 41 unix 1715825186 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:58:52.182 mkdiag: t 46 unix 1715825191 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:58:57.190 mkdiag: t 51 unix 1715825196 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:02.199 mkdiag: t 56 unix 1715825201 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:07.210 mkdiag: t 61 unix 1715825206 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:12.220 mkdiag: t 66 unix 1715825211 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:17.230 mkdiag: t 71 unix 1715825216 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:22.239 mkdiag: t 76 unix 1715825221 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:27.149 mkdiag: t 81 unix 1715825226 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:32.158 mkdiag: t 86 unix 1715825231 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:37.167 mkdiag: t 91 unix 1715825236 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:42.177 mkdiag: t 96 unix 1715825241 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:47.186 mkdiag: t 101 unix 1715825246 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:52.194 mkdiag: t 106 unix 1715825251 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+15:59:57.203 mkdiag: t 111 unix 1715825256 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:02.213 mkdiag: t 116 unix 1715825261 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:07.223 mkdiag: t 121 unix 1715825266 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:12.232 mkdiag: t 126 unix 1715825271 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:17.142 mkdiag: t 131 unix 1715825276 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:22.150 mkdiag: t 136 unix 1715825281 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:27.159 mkdiag: t 141 unix 1715825286 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:32.167 mkdiag: t 146 unix 1715825291 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:37.177 mkdiag: t 151 unix 1715825296 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:42.187 mkdiag: t 156 unix 1715825301 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:47.197 mkdiag: t 161 unix 1715825306 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:52.206 mkdiag: t 166 unix 1715825311 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:00:57.216 mkdiag: t 171 unix 1715825316 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:02.226 mkdiag: t 176 unix 1715825321 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:07.235 mkdiag: t 181 unix 1715825326 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:12.149 mkdiag: t 186 unix 1715825331 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:17.158 mkdiag: t 191 unix 1715825336 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:22.167 mkdiag: t 196 unix 1715825341 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:27.177 mkdiag: t 201 unix 1715825346 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:32.186 mkdiag: t 206 unix 1715825351 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:37.195 mkdiag: t 211 unix 1715825356 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:42.203 mkdiag: t 216 unix 1715825361 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:47.212 mkdiag: t 221 unix 1715825366 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:52.222 mkdiag: t 226 unix 1715825371 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:01:57.231 mkdiag: t 231 unix 1715825376 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0
+16:02:02.140 mkdiag: t 236 unix 1715825381 sr 0 outbox 4 out_wait 0 tx_wait 0 faults 00 err 0 tap_held 0

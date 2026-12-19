@@ -1,0 +1,7 @@
+13457cd5654b744a55ccb14fc65a224650e6d3def272da4c9d17d999feea7c1a  mkhost  (meshkeep-core c1d48638, aarch64)
+ab85913a597d2aa0fd799f65ad85859298bb171ed5ea90a134d818f862efeb11  mk_companion_WioTrackerL1_usb_bench/firmware.zip  (main eca7398d, CI run 50502596942)
+610442697220cb66d237140f5d6f8a6285249cff1a720a7e8defc22761f1f74d  mk_companion_Heltec_v3_usb_bench/firmware.bin  (main eca7398d, CI run 50502596942)
+4bc69f2177a70a1f98f950a59f4fb345d16174754caec2233763b30ff90d586f  mk_depot_Heltec_v3_bench/firmware.bin  (main eca7398d, CI run 50502596942)
+c3135312a2045dcc27df3088770bb18d7563786b874d6d75246544c5a89b818c  diag-wio/firmware.zip  (diag/343-wio-tx b17eb1c2, CI run 50504856611)
+9219357d173c50d7df184f96d7a25d01d3b9969f633854d562374fb304958a11  fix-wio/firmware.zip  (PR #43 bbf6a414, CI run 50509057643)
+f46cf794a17f36049c6f33d99091b473660a585015ea9a4d40bcbfa7dc04829e  wio-companion-bench.zip  (stock bench companion, restore and layout A depot radio)
