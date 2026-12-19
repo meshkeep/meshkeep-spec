@@ -19,6 +19,7 @@ Meshkeep guarantees:
 And it limits itself:
 
 - **A message is flooded once.** Every later attempt or check goes along a path to a pinned depot, or zero-hop. A sender with no depot path waits at most 30 minutes as "Waiting for a depot", then shows "No depot in reach, message held", keeps the copy, and sends again only when a depot becomes reachable or the user asks. A depot that keeps answering "not held" is marked faulty and not resent to.
+  - Note, 2026-12-19: only a flood confirmed transmitted counts. A flood restored unconfirmed after a restart is sent once more, at most once per message ([issue 339](https://github.com/meshkeep/meshkeep-spec/issues/339), [state machines](../state-machines.md#1-outbox-sender-per-message)).
 - Gaps older than retention are shown as expired, never hidden.
 
 The residual: a Stored mark taken from an announcement rests on a 4-byte prefix, so it is wrong if another admitted packet shares it, about 1 in 200 million for a depot listing 20 recent prefixes. Checks along a path use the full 8-byte hash.
