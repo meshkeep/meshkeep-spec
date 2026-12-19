@@ -1,0 +1,27 @@
+== hello
+protocol 1
+abi 9
+core 11.0.0
+capabilities 0x0000000000000003
+command version 0x82
+event version 0x82
+max transfer 1024
+roles 0x01
+faults 0x00
+clock 0
+journal aac1ad77
+first sequence 0
+next sequence 0
+== status
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 0
+rx taken 0
+rx ignored 0
+heap budget 176136
+heap used 372
+heap peak 456
+last error 0
+faults 0x00

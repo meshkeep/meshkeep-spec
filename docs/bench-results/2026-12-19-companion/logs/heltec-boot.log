@@ -1,0 +1,6 @@
+06:30:39.233 E (163) SPIFFS: mount failed, -10025
+06:30:58.256 meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+06:31:05.765 meshkeep: heap free 241672, largest 229364, reserve 65536, budget 176136
+06:31:05.766 meshkeep: records restored 0 of 96, journal 65536 bytes, filesystem free 1437979, journal files 0
+06:31:05.766 meshkeep: loop stack 16384 bytes, 13068 never used
+06:31:05.766 meshkeep: companion on

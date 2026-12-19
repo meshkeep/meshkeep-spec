@@ -1,0 +1,26 @@
+0 bench c1: start
+4444 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4850 wio2: cli "get tx" -> > -9
+5267 wio2: cli "get repeat" -> > on
+5673 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6085 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6086 guard: all radios on the bench settings; transmit armed
+6086 bench c1 run 1797661891
+6097 settings heltec (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6097 settings wio1 (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6097 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+8609 mkcompanion: joined channel 33, sent ref c324266b0000000001000000, journal aac1ad77 cursor 0
+8665 heltec: disconnected
+8665 mkcompanion: port closed
+9075 wio2: cli "stats-packets" -> {"recv":112,"sent":51,"flood_tx":19,"direct_tx":32,"flood_rx":37,"direct_rx":75,"recv_errors":0}
+29522 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4180601000000261fd5723580120c43d2af50dd56f806c5d5db85a4cd43d8aba7265a4d7c
+35039 wio1: send 32 bytes, airtime 0.48 s: 3e006b14a1b2c3d418061dad636356cc81cb86dd46e7b649def81cee5e37ad78
+37211 wio1: send 30 bytes, airtime 0.44 s: 3e006b13a1b2c3d41806a5bddfb3b7eadc464606bb2bde4ce45805b3e6f2
+54491 wio2: cli "stats-packets" -> {"recv":118,"sent":52,"flood_tx":20,"direct_tx":32,"flood_rx":38,"direct_rx":80,"recv_errors":0}
+54491 stock repeater stats-packets before "{\"recv\":112,\"sent\":51,\"flood_tx\":19,\"direct_tx\":32,\"flood_rx\":37,\"direct_rx\":75,\"recv_errors\":0}" after "{\"recv\":118,\"sent\":52,\"flood_tx\":20,\"direct_tx\":32,\"flood_rx\":38,\"direct_rx\":80,\"recv_errors\":0}"
+54491 observer: 7 raw packets heard while the port was closed
+55019 mkcompanion: port reopened
+55074 READ_EVENTS status 0 window 0..7 events 7 (journal aac1ad77, now aac1ad77)
+55074 journal shows Sent then Stored: pass, Sent at seq 3, Stored (1) at seq 5, in order
+55074 depot announcement heard by the observer: pass, 1 announcement packet(s)
+55074 verdict: PASS
