@@ -1,0 +1,28 @@
+0 bench c1: start
+4488 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+4893 heltec: cli "get tx" -> > -9
+5299 heltec: cli "get repeat" -> > on
+5712 heltec: cli "get public.key" -> > 169D2A259F7B06E3813BACB0ED4DA5B8084652322B3E88E396718C992C2B12DB
+6119 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+9529 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+9937 wio2: cli "get tx" -> > -9
+10349 wio2: cli "get repeat" -> > on
+10758 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+11174 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+11174 guard: all radios on the bench settings; transmit armed
+11174 bench c1 run 1797671255
+11175 settings wio1 (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+11175 settings heltec (depot): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+11175 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+13161 mkcompanion: joined channel 14, sent ref 5749266b0000000001000000, journal 67f67c18 cursor 39
+13167 wio1: disconnected
+13167 mkcompanion: port closed
+13582 wio2: cli "stats-packets" -> {"recv":219,"sent":77,"flood_tx":33,"direct_tx":44,"flood_rx":54,"direct_rx":165,"recv_errors":5}
+59001 wio2: cli "stats-packets" -> {"recv":236,"sent":79,"flood_tx":35,"direct_tx":44,"flood_rx":57,"direct_rx":179,"recv_errors":5}
+59001 stock repeater stats-packets before "{\"recv\":219,\"sent\":77,\"flood_tx\":33,\"direct_tx\":44,\"flood_rx\":54,\"direct_rx\":165,\"recv_errors\":5}" after "{\"recv\":236,\"sent\":79,\"flood_tx\":35,\"direct_tx\":44,\"flood_rx\":57,\"direct_rx\":179,\"recv_errors\":5}"
+59001 observer: 0 raw packets heard while the port was closed
+59505 mkcompanion: port reopened
+60794 READ_EVENTS status 0 window 0..59 events 20 (journal 67f67c18, now 67f67c18)
+60794 journal shows Sent then Stored: pass, Sent at seq 49, Stored (1) at seq 54, in order
+60794 depot announcement heard by the observer: not run, no observer companion on this bench
+60794 verdict: PASS
