@@ -1,0 +1,9 @@
+test compat
+bench settings 869.462 MHz, 62500 Hz, SF 8, CR 4/8, -9 dBm
+node heltec role mkcompanion port /dev/serial/by-path/platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.2:1.0-port0 not read
+airtime heltec sent 0 packets 0.00 s heard 0 packets 0.00 s
+node wio1 role companion port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00 not read
+airtime wio1 sent 0 packets 0.00 s heard 0 packets 0.00 s
+node wio2 role repeater port 127.0.0.1:7002 not read
+airtime wio2 sent 0 packets 0.00 s heard 0 packets 0.00 s
+verdict INCONCLUSIVE: heltec: command timed out
