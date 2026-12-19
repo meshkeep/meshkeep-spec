@@ -1,0 +1,12 @@
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 9
+rx taken 11
+rx ignored 1
+heap budget 174248
+heap used 32113
+heap peak 43230
+last error 0
+faults 0x00

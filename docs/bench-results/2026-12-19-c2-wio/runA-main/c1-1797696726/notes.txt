@@ -1,0 +1,25 @@
+0 bench c1: start
+4448 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4858 wio2: cli "get tx" -> > -9
+5268 wio2: cli "get repeat" -> > on
+5678 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6095 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6095 guard: all radios on the bench settings; transmit armed
+6095 bench c1 run 1797696726
+6106 settings heltec (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6106 settings wio1 (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6106 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+8198 mkcompanion: joined channel 33, sent ref d6ac266b0000000001000000, journal c1f9fa7c cursor 14
+8253 heltec: disconnected
+8253 mkcompanion: port closed
+8664 wio2: cli "stats-packets" -> {"recv":1284,"sent":201,"flood_tx":137,"direct_tx":64,"flood_rx":218,"direct_rx":1066,"recv_errors":46}
+29133 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4845701020000577339dddd2338560036d57e4c5a41fcb5d08e0c8a10b10064cf8bde8338
+34196 wio1: send 40 bytes, airtime 0.54 s: 3e006b14a1b2c3d4845766f3418724ad69ece4f05b1f98c4adb410d61d561a85f501a0503973fd0c
+54073 wio2: cli "stats-packets" -> {"recv":1288,"sent":202,"flood_tx":138,"direct_tx":64,"flood_rx":219,"direct_rx":1069,"recv_errors":46}
+54073 stock repeater stats-packets before "{\"recv\":1284,\"sent\":201,\"flood_tx\":137,\"direct_tx\":64,\"flood_rx\":218,\"direct_rx\":1066,\"recv_errors\":46}" after "{\"recv\":1288,\"sent\":202,\"flood_tx\":138,\"direct_tx\":64,\"flood_rx\":219,\"direct_rx\":1069,\"recv_errors\":46}"
+54073 observer: 5 raw packets heard while the port was closed
+54606 mkcompanion: port reopened
+54665 READ_EVENTS status 0 window 0..21 events 7 (journal c1f9fa7c, now c1f9fa7c)
+54665 journal shows Sent then Stored: pass, Sent at seq 17, Stored (1) at seq 19, in order
+54665 depot announcement heard by the observer: pass, 1 announcement packet(s)
+54665 verdict: PASS

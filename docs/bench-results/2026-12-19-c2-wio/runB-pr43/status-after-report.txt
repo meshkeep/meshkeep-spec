@@ -1,0 +1,2 @@
+last error 0
+faults 0x00
