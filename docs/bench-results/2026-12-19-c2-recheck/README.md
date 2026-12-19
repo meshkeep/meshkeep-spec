@@ -8,8 +8,8 @@ Layout A: Heltec `mk_companion_Heltec_v3_usb_bench` under test, stock bench Wio 
 
 | Run | Layout A (Heltec companion) | Layout B (Wio 1 companion) |
 |---|---|---|
-| c2 reset-before-ack, resend same ref (#339) | PASS twice: Sent then Stored (1), announced on air once | 2 of 5 pass; failures below |
-| c2 reset-after-flood | PASS twice | PASS in 4 of 5 (1 FAIL, no Stored) |
+| c2 reset-before-ack, resend same ref (#339) | PASS twice: Sent then Stored (1), announced on air once | 1 of 5 pass; failures below |
+| c2 reset-after-flood | PASS twice | 3 of 5 pass (2 FAIL: no message, then no Stored) |
 | c1 | PASS on a freshly flashed board; FAIL (Sent, no Stored) on 3 repeat runs on the same board | PASS on a freshly flashed board |
 
 Per run: A c2 [535](runA/c2-1797670535) PASS, [956](runA/c2-1797670956) PASS. A c1 [656](runA/c1-1797670656) FAIL, [726](runA/c1-1797670726) FAIL, [840](runA/c1-1797670840) PASS (fresh flash), [901](runA/c1-1797670901) FAIL. B c1 [255](runB/c1-1797671255) PASS. B c2 [316](runB/c2-1797671316) FAIL, [446](runB/c2-1797671446) PASS, [582](runB/c2-1797671582) INCONCLUSIVE (resend refused MK_ERR_INPUT), [668](runB/c2-1797671668) FAIL, [836](runB/c2-1797671836) FAIL (after a depot reset and re-add).
