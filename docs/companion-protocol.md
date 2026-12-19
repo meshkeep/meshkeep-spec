@@ -137,11 +137,11 @@ Empty request. Response body, the matching `mk_status` fields in this order: sto
 
 ### SET_CLOCK (0x03)
 
-Request body: Unix seconds (4). Response `OK`.
+Request body: Unix seconds (4), non-zero. Response `OK`; Unix time 0 is `BAD_FRAME`.
 
 The core keeps a Meshkeep wall clock as an offset over its 64-bit monotonic clock, and members get that time from it. `SET_CLOCK` stores the offset in the core in either direction; from then until reboot the members use that time whatever `unix_s` says. Before the first `SET_CLOCK` since boot, the firmware passes the radio's RTC as `unix_s` if it counts as set, else 0, and when `unix_s` is 0 the core treats the [validity window](wire-format.md#validity-and-revocation) as advisory. The RTC counts as set when a wrapper round the RTC saw `setCurrentTime` since boot, or when it reads later than the image's build time (which covers a hardware RTC chip and GPS).
 
-After each `SET_CLOCK` the core returns the new time once through `mk_clock_take`, and the firmware then moves MeshCore's RTC forwards only, the same rule as the stock `CMD_SET_DEVICE_TIME`, so MeshCore's own timestamps never go backwards. `HELLO` reports clock 2 after `SET_CLOCK`, else 1 if the last `unix_s` was not 0, else 0. The app sends `SET_CLOCK` from the phone's clock in every session, straight after `HELLO`.
+After each `SET_CLOCK` the core returns the new time through `mk_clock_take`, which keeps only the latest `SET_CLOCK` value (returning 1 with it once, then 0), and the firmware then moves MeshCore's RTC forwards only, the same rule as the stock `CMD_SET_DEVICE_TIME`, so MeshCore's own timestamps never go backwards. `HELLO` reports clock 2 after `SET_CLOCK`, else 1 if the last `unix_s` was not 0, else 0. The app sends `SET_CLOCK` from the phone's clock in every session, straight after `HELLO`.
 
 ### CONFIGURE (0x04)
 
