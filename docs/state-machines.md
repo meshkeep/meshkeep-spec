@@ -28,7 +28,8 @@ Notation: "jitter" means a uniformly random extra of 0 to 25% of the timer. ESP-
 | `IDLE_ANN` | 30 min | depot: idle announcement, zero-hop and along provisioned area paths |
 | `PATH_STALE` | 3 unanswered requests | member: path to a depot is dropped; member sync goes on asking along the last one dropped while it knows no other |
 | `REPLAY_CACHE` | 2 h, 512 tags | depot: tags of answered requests, each kept until its time stamp is 2 h old |
-| `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; dropped beyond 60 s ahead or 24 h old |
+| `FRESH` | 2 h, 60 s ahead, 24 h horizon | depot: request time stamps answered; not answered beyond 60 s ahead (the depot went back) and dropped over 24 h old |
+| `ROLLBACK_GAP` | 1 h, **Proposed** | depot: least running time between two changes of epoch forced by a request from the future |
 | `TIME_RESERVE` | 30 min | depot: step of a time ceiling raise |
 | `START_SKIP` | 2 min | depot: added to the highest time ceiling at each start |
 | `KEEP_MAX` | 30 days | outbox: longest a Stored message's copy is kept |
@@ -179,7 +180,7 @@ Keeps a member up to date with one depot. Per depot it holds: confirmed epochs (
 | any | announcement from an epoch not yet confirmed | same | at most once per depot per 10 minutes: after `FETCH_BACKOFF`, list with a fresh tag, stamped with the announcement's depot time; change nothing until the reply. Unanswered, the list is sent again after `RETRY`, whatever is announced meanwhile, until a reply comes |
 | any | MACed list or status, answering this member's tag, or an ESP-NOW summary, with a new epoch never seen before for D | `LISTING` | confirm the epoch; reset the cursor to 0; tell the outbox |
 | any | reply with an epoch confirmed earlier and since replaced | same | ignore; never go back |
-| any | announcement in the current confirmed epoch whose MAC verifies, a status answering this member's tag, or an ESP-NOW summary | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 2 h old by the local clock |
+| any | announcement in the current confirmed epoch whose MAC verifies, a status answering this member's tag, or an ESP-NOW summary | same | keep the larger of its depot time and the one held; on confirming a new epoch, take the reply's depot time instead; stamp 0 once the value is over 23 h old by the local clock |
 | `UNKNOWN` | accepted announcement from D | `IDLE` | store the path from its via path |
 | `IDLE` | companion connects or reboots | `RECONNECTING` | start `RECONNECT_WAIT` |
 | `RECONNECTING` | announcement whose newest index equals the cursor | `IDLE` | up to date; no list sent |
