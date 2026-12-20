@@ -44,3 +44,4 @@ Current means the record describes the design as it stands. Proposed records are
 | 0036 | [Sharing the channel: turnaround, spaced replies, one request at a time, retry on the member's own timer](0036-sharing-the-channel.md) | Accepted; timing constants wait on bench test 5 | Yes |
 | 0037 | [The outbox makes room for new messages, and its not-storing mark lapses](0037-outbox-room-and-the-not-storing-mark.md) | Accepted | Yes |
 | 0038 | [A sender that has never heard a depot seeks one zero-hop](0038-seeking-a-depot.md) | Accepted | Yes |
+| 0039 | [The ESP32 companion keeps its event journal on raw NOR flash](0039-journal-on-nor-flash.md) | Proposed | Yes |
