@@ -1,0 +1,14 @@
+0 bench c3: start
+529 guard: all radios on the bench settings; transmit armed
+529 bench c3 run 1797751936
+529 reset: hardware serial RTS seed 20261237, offset 2074 ms into the stream (before the run)
+3224 mkcompanion: joined channel d4, starting cursor 18c25fcc:6730 (first sequence 5281)
+3224 mkcompanion: hardware RTS stream sent 48 ReportState commands, companion pushed 144 events (seq 6730..6873)
+3224 mkcompanion: hardware RTS reset over the serial line after 2075 ms (seeded offset 2074 ms)
+3279 heltec: disconnected
+3279 mkcompanion: reset, port closed
+12198 mkcompanion: port reopened
+12525 HELLO after reset: journal 18c25fcc, first 5420, next 6874; READ_EVENTS old cursor 18c25fcc:6730 status OK, 144 events
+12526 journal after reset: pass, same journal 18c25fcc, 144 pushed events present in order from cursor 6730 to 6874
+12526 no faults after reset: pass, faults 0x00, last error 0
+12526 verdict: PASS
