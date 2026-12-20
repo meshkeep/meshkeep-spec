@@ -1,0 +1,37 @@
+0 bench c2: start
+4442 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4851 wio2: cli "get tx" -> > -9
+5259 wio2: cli "get repeat" -> > on
+5665 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6074 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6074 guard: all radios on the bench settings; transmit armed
+6074 bench c2 run 1797726404
+21774 mkcompanion: reboot frame: wio1: no stock reply code 5
+21779 wio1: disconnected
+21779 mkcompanion: sent "mkhost c2 reset-after-flood run 1797726404" ref c420276b0000000065000000, flood not seen sent, reset after the flood, port closed
+21779 wio1: disconnected
+41811 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e01050000ac1d1f4616af6ed14a0e247b9eede046a5a37e72d9ebd15b6d897afdbc02
+45401 heltec: send 60 bytes, airtime 0.71 s: 3e006b14a1b2c3d4309ed7d4cf296f7ce14fc049f2c315b417d4ac79d6abfa0e4577323dd8b08aefb9c443d5dcac4ddd21f87fa3327b11142fc7f6f1
+101791 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e020500005008a5427c41397cbfb8fa654815af7f578b8a52f47e39a3e67622158263
+126562 reset-after-flood: READ_EVENTS replayed 8 events from cursor 13466
+126562 run reset-after-flood: exactly one message announced: pass, one message queued, Sent seq 13470 then Stored (1) seq 13472
+126562 run reset-after-flood: announced on air once: pass, exactly one message with that text on air, named by an announcement
+127349 wio1: disconnected
+127349 mkcompanion: sent "mkhost c2 reset-before-ack run 1797726404" ref c420276b0000000066000000 and reset before the reply, port closed
+165534 mkcompanion: reopened and resent "mkhost c2 reset-before-ack run 1797726404" with the same ref c420276b0000000066000000
+165539 wio1: disconnected
+185550 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e03050000e4d1c7d45249463db3f2288c5866d065ff6564f1d2a9fa3216d316fce7ea
+192140 heltec: send 64 bytes, airtime 0.74 s: 3e006b14a1b2c3d4309ee5fd413adf4d4111485d06d8efac4d6aaca4876443406378f977982d3f8e1c7570ced3fabdfbfa4029def05b9cbe389ad4a1a44b1bc0
+201445 heltec: send 97 bytes, airtime 1.00 s: 3e006b15a1b2c3d4309eb303c8fb78b28b8fd641d32f198e9a0179fabf013cc75c42eb93bb7857ee501da929933f4e7db5a0d57b0626023dd83c1e2b257516a1970a90f3022c949d548d49c0da8037867dbe9012a4f51a758933b70dc79b5468b4
+202847 heltec: send 97 bytes, airtime 1.00 s: 3e006b15a1b2c3d4309eb303c8fb3d89bd940aefa539e52ff91233945bc63ec15e1e3f69c98ca35c990d5a666810daba68838a8c6c71fb4c95a22092e6da80ad4b18d12df317cba160dbdd758d2988bce7ac123f2d931830b4d7cd1d55b2d31ed4
+204254 heltec: send 97 bytes, airtime 1.00 s: 3e006b15a1b2c3d4309eb303c8fb0613b7b13bd5a73a09f370b93071f6ed835e0287fc9911be95e9d56a365ba274b43c709825a5f6e261d228eea827e1d0a6e66587eb50e954237b8c008e5161f2a92829080efc86308f39aa195cb4bed81f12dd
+205653 heltec: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d4309eb303c8fb0642b90bf15126af79ba8a32101cac84f6d5641e9233ce95284a4fc8c0ca334d7e6e9ade06a733473ca6bc0a9004945b7dbca4ed03daee5be392d9349634d1b996b351b04c3b37d34c86b8f229c6df6092e5d028f4294ce05260c2af9c76ad6bc77de2
+207186 heltec: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d4309eb303c8fb8c894a152db70f9da3caef0bbaca53b8ba55b06b6e33ee82c39e256d98cb3e910858c16bd8d24e35c7d559bd148cd5750b7a3f983551614d1c2725407391f461ae6b7b5a42600b63821bb8db1934f63630d3b658d097c89c8faede583ee1cac905a8aa
+208718 heltec: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d4309eb303c8fb66d0d0aa1f59612ae1438bc339572fd379d98401fee22fa41fc97ae2ad26f987b28fe77e439b9da45ab50dcc021537c053897e2b52751ae4fc41efc5d5c808d0a2f5f8c074a5f33c96c01e9f36abc969a4689d9ae54641298e9f7fad0252f55e6d7232
+210255 heltec: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d4309eb303c8fbce28d801d4e11cc30617c6604ed33f2cd8d79bde5a972d9e9310074066d4054a9fc2c0b1a9c5fae91aa2eb1056d526c95b172e6198084a933629f9797911a8cb72cb9b3e2c4807fb6f81471d6cba9a468645c0cf99be53ce121d56b79599530b9c836c
+211791 heltec: send 113 bytes, airtime 1.13 s: 3e006b15a1b2c3d4309eb303c8fb873d6057bd602c4a6dd96d2f92ee8be5a731216341cb9d8fc96723d59cb106bcc529ac44aec114e80791ca57365a027e264560d94669cb71eed458588320bf9501659a68233af3c5a286737d1078ab9a8baa5e993ed5d36bfda888f4ba165aab17020b
+245551 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e0405000069a02eca7738ecfbe44cae7b38761273a4f982ccb528dd6dc436f721884c
+271768 reset-before-ack: READ_EVENTS replayed 28 events from cursor 13474
+271768 run reset-before-ack: exactly one message announced: pass, one message queued, Sent seq 13481 then Stored (1) seq 13492
+271768 run reset-before-ack: announced on air once: pass, exactly one message with that text on air, named by an announcement
+271768 verdict: PASS

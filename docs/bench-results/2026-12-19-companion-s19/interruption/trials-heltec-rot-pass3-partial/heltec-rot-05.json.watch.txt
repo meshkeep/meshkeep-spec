@@ -1,0 +1,19 @@
+seq 9265 ch d4 channel invite 2 valid 1797638400 to 1798761599 depots a1b2c3d4 name s19b
+seq 9266 ch d4 queued 1a731d240d7b0000000086cf3ded98c4399d ref 010000000000000000000000 ts 1797716954: s19 seed message 1
+seq 9267 ch d4 state 1a731d240d7b0000000086cf3ded98c4399d: sent
+...
+seq 9275 ch d4 state 1a731d240d7b060000009b347b75c4658c6b: sent
+seq 9276 ch d4 state 1a731d240d7b070000004c8cc56f98700add: sent
+cursor 660dab23:9277
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 8
+rx taken 0
+rx ignored 0
+heap budget 174240
+heap used 26455
+heap peak 41775
+last error 0
+faults 0x00

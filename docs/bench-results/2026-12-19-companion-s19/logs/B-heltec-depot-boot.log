@@ -1,0 +1,15 @@
+22:57:29.229 ESP-ROM:esp32s3-20210327
+22:57:29.229 Build:Mar 27 2021
+22:57:29.229 rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+22:57:29.229 SPIWP:0xee
+22:57:29.229 mode:DIO, clock div:1
+22:57:29.229 load:0x3fce3808,len:0x4bc
+22:57:29.229 load:0x403c9700,len:0xbd8
+22:57:29.229 load:0x403cc700,len:0x2a0c
+22:57:29.229 entry 0x403c98d0
+22:57:30.631 E (1163) SPIFFS: mount failed, -10025
+22:57:42.047 Repeater ID: 8CA73067C82438B0308524919EEDB631040433975D3A328B47101935A13A3AE2
+22:57:47.655 meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat on, no adverts
+22:57:48.056 meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 282832
+22:57:48.056 [ 18948][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+22:57:49.258 meshkeep: access point on, Meshkeep-8690, channel 1

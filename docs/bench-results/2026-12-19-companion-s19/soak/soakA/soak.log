@@ -1,0 +1,22 @@
+00:33:30 start journal 1ad68d86 next 1 status {"outbox messages": "0", "heap budget": "174048", "heap used": "20964", "heap peak": "36552", "faults": "0x00", "last error": "0"}
+00:35:53 sent 10  events queued 20 sent 10 stored 8  status {"outbox messages": "10", "heap budget": "174048", "heap used": "31462", "heap peak": "36552", "faults": "0x00", "last error": "0"}
+00:38:23 sent 20  events queued 40 sent 20 stored 18  status {"outbox messages": "20", "heap budget": "174048", "heap used": "36846", "heap peak": "39099", "faults": "0x00", "last error": "0"}
+00:40:52 sent 30  events queued 60 sent 30 stored 28  status {"outbox messages": "30", "heap budget": "174048", "heap used": "41446", "heap peak": "43699", "faults": "0x00", "last error": "0"}
+00:43:23 sent 40  events queued 85 sent 40 stored 38  status {"outbox messages": "32", "heap budget": "174048", "heap used": "44542", "heap peak": "46923", "faults": "0x00", "last error": "0"}
+00:45:53 sent 50  events queued 112 sent 50 stored 48  status {"outbox messages": "32", "heap budget": "174048", "heap used": "44542", "heap peak": "46923", "faults": "0x00", "last error": "0"}
+00:48:23 sent 60  events queued 137 sent 60 stored 58  status {"outbox messages": "32", "heap budget": "174048", "heap used": "44542", "heap peak": "46923", "faults": "0x00", "last error": "0"}
+00:50:53 sent 70  events queued 162 sent 70 stored 68  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+00:53:23 sent 80  events queued 187 sent 80 stored 78  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+00:55:53 sent 90  events queued 212 sent 90 stored 88  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+00:58:23 sent 100  events queued 242 sent 100 stored 98  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+01:00:53 sent 110  events queued 272 sent 110 stored 108  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+01:03:23 sent 120  events queued 302 sent 120 stored 118  status {"outbox messages": "32", "heap budget": "174048", "heap used": "46846", "heap peak": "49227", "faults": "0x00", "last error": "0"}
+01:05:53 sent 130  events queued 332 sent 130 stored 128  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:08:23 sent 140  events queued 362 sent 140 stored 138  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:10:53 sent 150  events queued 391 sent 150 stored 148  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:13:23 sent 160  events queued 419 sent 160 stored 158  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:15:53 sent 170  events queued 449 sent 170 stored 168  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:18:23 sent 180  events queued 479 sent 180 stored 178  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:20:53 sent 190  events queued 509 sent 190 stored 188  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:23:24 sent 200  events queued 539 sent 200 stored 198  status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}
+01:23:30 done 200 sends, 0 send errors; final status {"outbox messages": "32", "heap budget": "174048", "heap used": "51454", "heap peak": "53835", "faults": "0x00", "last error": "0"}; peak seen 53835

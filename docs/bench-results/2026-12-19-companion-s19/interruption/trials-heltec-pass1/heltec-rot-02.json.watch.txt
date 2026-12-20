@@ -1,0 +1,19 @@
+seq 918 ch d4 channel invite 2 valid 1797638400 to 1798761599 depots a1b2c3d4 name s19b
+seq 919 ch d4 queued 3ff334a3e1e9040000004355bc3567ec005a ref 0cee266b0000000066000000 ts 1797713420: mkhost c2 reset-before-ack run 1797713420
+seq 920 ch d4 state 3ff334a3e1e9040000004355bc3567ec005a: stored 1
+...
+seq 981 ch d4 state 3ff334a3e1e90100000031dd753908e7d1c0: stored 1
+seq 982 ch d4 state 3ff334a3e1e902000000dcb70b98e7d47938: stored 1
+cursor df48550e:983
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 8
+rx taken 0
+rx ignored 0
+heap budget 174240
+heap used 26861
+heap peak 42380
+last error 0
+faults 0x00
