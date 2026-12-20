@@ -1,0 +1,43 @@
+Upgrading target on /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00 with DFU package /home/pi/meshkeep-bench/img/wio-companion-bench.zip. Flow control is disabled, Dual bank, Touch 1200
+
+Failed to upgrade target. Error is: Serial port could not be opened on /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00. Reason: [Errno 2] could not open port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00'
+Traceback (most recent call last):
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/serial/serialposix.py", line 322, in open
+    self.fd = os.open(self.portstr, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+              ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/nordicsemi/dfu/dfu_transport_serial.py", line 113, in open
+    self.serial_port = Serial(port=self.com_port, baudrate=self.baud_rate, rtscts=self.flow_control, timeout=self.timeout)
+                       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/serial/serialutil.py", line 244, in __init__
+    self.open()
+    ~~~~~~~~~^^
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/serial/serialposix.py", line 325, in open
+    raise SerialException(msg.errno, "could not open port {}: {}".format(self._port, msg))
+serial.serialutil.SerialException: [Errno 2] could not open port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/nordicsemi/__main__.py", line 296, in serial
+    dfu.dfu_send_images()
+    ~~~~~~~~~~~~~~~~~~~^^
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/nordicsemi/dfu/dfu.py", line 235, in dfu_send_images
+    self._dfu_send_image(HexType.APPLICATION, self.manifest.application)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/nordicsemi/dfu/dfu.py", line 157, in _dfu_send_image
+    self.dfu_transport.open()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/pi/meshkeep-bench/nrf-venv/lib/python3.13/site-packages/nordicsemi/dfu/dfu_transport_serial.py", line 115, in open
+    raise NordicSemiException("Serial port could not be opened on {0}. Reason: {1}".format(self.com_port, e))
+nordicsemi.exceptions.NordicSemiException: Serial port could not be opened on /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00. Reason: [Errno 2] could not open port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00'
+
+Possible causes:
+- Selected Bootloader version does not match the one on Bluefruit device.
+    Please upgrade the Bootloader or select correct version in Tools->Bootloader.
+- Baud rate must be 115200, Flow control must be off.
+- Target is not in DFU mode. Ground DFU pin and RESET and release both to enter DFU mode.
