@@ -18,3 +18,7 @@ Plan, committed before the first seeded trial. Results are added below after the
 5. Pass criteria are the harness's. A FAIL is not rerun until it passes; at most one rerun to separate a bench fault, both reported.
 
 Restore afterwards: Heltec to the UK depot with `uk/go.sh`, Wio 1 to the stock bench companion.
+
+## Amendment before trial 21 (switch trials), written after trials 1 to 20
+
+The plain trials showed the harness streams about 68 events per second (3 events per `ReportState`, not the 16 per second assumed above, which was from the older harness with a `HELLO` after every command), and that a block holds 219 events (measured: the first sequence moves 219 events after the boot hello). The positioning script therefore streams until the segment is `219 - round(0.0686 * offset_ms) + jitter` events in (counted from the boot's `HELLO` next sequence), so the predicted reset is `jitter` events after the switch (negative: before). Trials 21 to 40 are run exactly so, seeds and jitter as in [seeds.txt](seeds.txt). Whether a switch was reached is read afterwards from the evidence, not assumed.
