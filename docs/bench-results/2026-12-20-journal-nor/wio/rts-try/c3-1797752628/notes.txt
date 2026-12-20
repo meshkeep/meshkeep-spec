@@ -1,0 +1,11 @@
+0 bench c3: start
+504 guard: all radios on the bench settings; transmit armed
+504 bench c3 run 1797752628
+504 reset: hardware serial RTS seed 20261301, offset 1700 ms into the stream (before the run)
+2492 mkcompanion: joined channel d4, starting cursor 88ea54e2:13509 (first sequence 12875)
+2492 mkcompanion: hardware RTS stream sent 0 ReportState commands, companion pushed 0 events
+2492 mkcompanion: hardware RTS reset over the serial line after 1702 ms (seeded offset 1700 ms)
+2496 wio1: disconnected
+2496 mkcompanion: reset, port closed
+8069 mkcompanion: port reopened
+8071 verdict: INCONCLUSIVE: radio did not reset: HELLO after the reset still reports the clock set

@@ -1,0 +1,13 @@
+protocol 1
+abi 10
+core 6.0.0
+capabilities 0x0000000000000003
+command version 0x82
+event version 0x82
+max transfer 1024
+roles 0x01
+faults 0x00
+clock 0
+journal bdb2bcea
+first sequence 0
+next sequence 6

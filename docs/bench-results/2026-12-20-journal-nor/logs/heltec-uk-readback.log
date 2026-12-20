@@ -1,0 +1,10 @@
+meshkeep: depot on, flash mkstore 3072 KB, 96 of 768 blocks, heap budget 131072, free at start 282980
+meshkeep: access point on, Meshkeep-8690, channel 1
+get radio
+  -> > 869.6179809,62.5,8,8
+get tx
+  -> > 10
+get repeat
+  -> > off
+get name
+  -> > Meshkeep test depot

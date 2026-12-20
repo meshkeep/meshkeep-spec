@@ -1,0 +1,16 @@
+0 bench c3: start
+504 guard: all radios on the bench settings; transmit armed
+504 bench c3 run 1797753038
+504 reset: CMD_REBOOT after the stream (before the run)
+14007 mkcompanion: joined channel d4, starting cursor 88ea54e2:14062 (first sequence 13244)
+14007 mkcompanion: sent 20 ReportState commands, companion pushed 60 events (seq 14062..14121)
+14012 wio1: disconnected
+14012 mkcompanion: reset, port closed
+24526 mkcompanion: reconnect attempt 1 failed: wio1: command timed out
+35036 mkcompanion: reconnect attempt 2 failed: wio1: command timed out
+41247 mkcompanion: reconnect attempt 3 failed: wio1: unexpected response code 13
+46753 mkcompanion: port reopened
+51878 HELLO after reset: journal 88ea54e2, first 13244, next 14122; READ_EVENTS old cursor 88ea54e2:14062 status OK, 60 events
+51878 journal after reset: pass, same journal 88ea54e2, 60 pushed events present in order from cursor 14062 to 14122
+51878 no faults after reset: pass, faults 0x00, last error 0
+51878 verdict: PASS

@@ -1,0 +1,61 @@
+t21 target_idx 91
+pos boot_hello (415391692, 5738, 7039) cmds 29 hello (415391692, 5738, 7126) idx 87
+t21 exit 0
+t22 target_idx 95
+pos boot_hello (415391692, 5842, 7259) cmds 31 hello (415391692, 5842, 7352) idx 93
+t22 exit 0
+t23 target_idx 63
+pos boot_hello (415391692, 6075, 7482) cmds 20 hello (415391692, 6075, 7542) idx 60
+t23 exit 0
+t24 target_idx 131
+pos boot_hello (415391692, 6393, 7705) cmds 43 hello (415391692, 6393, 7834) idx 129
+t24 exit 0
+t25 target_idx 65
+pos boot_hello (415391692, 6596, 7928) cmds 21 hello (415391692, 6596, 7991) idx 63
+t25 exit 0
+t26 target_idx 156
+pos boot_hello (415391692, 6691, 8154) cmds 51 hello (415391692, 6691, 8307) idx 153
+t26 exit 0
+t27 target_idx 197
+pos boot_hello (415391692, 6728, 8362) cmds 65 hello (415391692, 6728, 8557) idx 195
+t27 exit 0
+t28 target_idx 59
+pos boot_hello (415391692, 6873, 8573) cmds 19 hello (415391692, 6873, 8630) idx 57
+t28 exit 0
+t29 target_idx 201
+pos boot_hello (415391692, 6949, 8787) cmds 66 hello (415391692, 6949, 8985) idx 198
+t29 exit 0
+t30 target_idx 111
+pos boot_hello (415391692, 6962, 8995) cmds 36 hello (415391692, 6962, 9103) idx 108
+t30 exit 0
+t31 target_idx 180
+pos boot_hello (415391692, 7038, 9209) cmds 59 hello (415391692, 7038, 9386) idx 177
+t31 exit 0
+t32 target_idx 85
+pos boot_hello (415391692, 7256, 9420) cmds 27 hello (415391692, 7256, 9501) idx 81
+t32 exit 0
+t33 target_idx 176
+pos boot_hello (415391692, 7258, 9634) cmds 58 hello (415391692, 7258, 9808) idx 174
+t33 exit 0
+t34 target_idx 192
+pos boot_hello (415391692, 7476, 9848) cmds 63 hello (415391692, 7476, 10037) idx 189
+t34 exit 0
+t35 target_idx 69
+pos boot_hello (415391692, 7481, 10062) cmds 22 hello (415391692, 7481, 10128) idx 66
+t35 exit 0
+t36 target_idx 153
+pos boot_hello (415391692, 7699, 10279) cmds 50 hello (415391692, 7699, 10429) idx 150
+t36 exit 0
+t37 target_idx 167
+pos boot_hello (415391692, 7704, 10496) cmds 55 hello (415391692, 7704, 10661) idx 165
+t37 exit 0
+t38 target_idx 120
+pos boot_hello (415391692, 7922, 10713) cmds 39 hello (415391692, 7922, 10830) idx 117
+t38 exit 0
+t39 target_idx 94
+pos boot_hello (415391692, 7927, 10930) cmds 30 hello (415391692, 7927, 11020) idx 90
+t39 exit 0
+t40 target_idx 100
+pos boot_hello (415391692, 8153, 11150) cmds 32 hello (415391692, 8153, 11246) idx 96
+t40 exit 0
+done

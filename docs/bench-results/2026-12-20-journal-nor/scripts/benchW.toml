@@ -1,0 +1,4 @@
+[[node]]
+name = "wio1"
+port = "/dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00"
+role = "mkcompanion"

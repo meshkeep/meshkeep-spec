@@ -1,0 +1,6 @@
+test c3
+bench settings 869.462 MHz, 62500 Hz, SF 8, CR 4/8, -9 dBm
+node wio1 role mkcompanion port /dev/serial/by-id/usb-Seeed_Studio_Seeed_Wio_Tracker_L1_96C541B5A173E1AE-if00 firmware v1.19.0 (3 Dec 2026, v14) Seeed Wio Tracker L1 name "2634F4DE" freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm max -9 dBm repeat off
+hello wio1 protocol 1 abi 10 core 6.0.0 roles 0x01
+airtime wio1 sent 0 packets 0.00 s heard 0 packets 0.00 s
+verdict PASS

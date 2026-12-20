@@ -1,0 +1,7 @@
+gap: journal bdb2bcea from 0
+seq 0 ch d4 state 6bb8f5589145000000004d095a0221ce55ef: sent
+seq 1 ch d4 state 6bb8f558914501000000bc8e2e675a8db621: sent
+seq 2 ch d4 state 6bb8f5589145020000004c9d5130fc0707d8: sent
+seq 3 ch d4 state 6bb8f558914503000000cf58e6f4a0a3f1b7: sent
+seq 4 ch d4 state 6bb8f558914504000000b552253eb7baacb1: sent
+seq 5 ch d4 state 6bb8f558914505000000243a2ddca99079d1: sent
