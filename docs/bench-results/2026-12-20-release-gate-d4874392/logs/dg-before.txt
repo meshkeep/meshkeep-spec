@@ -1,0 +1,2 @@
+password set, channels 1/9, store state 0 (4096 of 393216 bytes used), up 200 s, no ESP-NOW, core 0.0.0, repeater build
+depot 2f5e99ea hash 92 epoch 7228 held 1 oldest 120 s area paths 0 digest 6e340b9c
