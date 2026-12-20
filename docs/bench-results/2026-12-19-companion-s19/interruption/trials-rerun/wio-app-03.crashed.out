@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/pi/meshkeep-bench/s19b/trial.py", line 82, in <module>
+    p2, h1 = open_when_up(path, kind, timeout=90)
+             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/meshkeep-bench/s19b/jlib.py", line 116, in open_when_up
+    h = p.handshake()
+  File "/home/pi/meshkeep-bench/s19b/jlib.py", line 74, in handshake
+    self.send(self.mk(0x03, struct.pack("<I", int(time.time()))))
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/meshkeep-bench/s19b/jlib.py", line 60, in send
+    self.pump(wait)
+    ~~~~~~~~~^^^^^^
+  File "/home/pi/meshkeep-bench/s19b/jlib.py", line 30, in pump
+    d = self.s.read(4096)
+  File "/home/pi/esp-venv/lib/python3.13/site-packages/serial/serialposix.py", line 595, in read
+    raise SerialException(
+        'device reports readiness to read but returned no data '
+        '(device disconnected or multiple access on port?)')
+serial.serialutil.SerialException: device reports readiness to read but returned no data (device disconnected or multiple access on port?)

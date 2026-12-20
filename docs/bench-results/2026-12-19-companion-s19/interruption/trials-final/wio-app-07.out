@@ -1,0 +1,19 @@
+Exception in thread Thread-1 (killer):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/meshkeep-bench/s19b/trial.py", line 65, in killer
+    p.kill()
+    ~~~~~~^^
+  File "/home/pi/meshkeep-bench/s19b/jlib.py", line 99, in kill
+    self.s.write(frame(bytes([19]) + b"reboot")); self.s.flush()
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pi/esp-venv/lib/python3.13/site-packages/serial/serialposix.py", line 642, in write
+    os.read(self.pipe_abort_write_r, 1)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'NoneType' object cannot be interpreted as an integer
+{"kind": "wio", "mode": "app", "delay_ms": 2363, "t_start": "2026-12-19T22:09:31Z", "prereset": true, "start": [2297058530, 3258, 3844], "j0": "88ea54e2", "f0": 3258, "n0": 3844, "cmds_before_end": 24, "reset_fired": true, "boot_text": ["meshkeep: heap free 47476, largest 47476, reserve 16384, budget 31092", "meshkeep: records restored 5 of 96, journal 32768 bytes, filesystem free 1916928, journal files 20852", "meshkeep: loop stack 16384 bytes, 7628 never used", "meshkeep: companion on"], "j1": "88ea54e2", "f1": 3592, "n1": 4014, "watch_attempts": 1, "attempts": [[3844, 0, 171, ["seq 4013 ch 87 state 2634f4de5d80010000006046bdca5c46251e: sent", "cursor 88ea54e2:4014"]]], "watch_rc": 0, "watch_events": 170, "watch_first": 3844, "watch_last": 4013, "watch_gap_lines": [], "watch_stderr": "attempt 1 rc 0: ", "faults": "0x00", "last_error": "0", "outcome": "same journal", "verdict": "PASS", "why": "", "rotated_during": true}

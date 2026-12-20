@@ -1,0 +1,25 @@
+0 bench c1: start
+4444 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4852 wio2: cli "get tx" -> > -9
+5260 wio2: cli "get repeat" -> > on
+5673 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6080 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6080 guard: all radios on the bench settings; transmit armed
+6080 bench c1 run 1797725817
+6081 settings wio1 (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6081 settings heltec (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6081 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+6843 mkcompanion: joined channel cd, sent ref 791e276b0000000001000000, journal 88ea54e2 cursor 13374
+6850 wio1: disconnected
+6850 mkcompanion: port closed
+7258 wio2: cli "stats-packets" -> {"recv":2631,"sent":510,"flood_tx":422,"direct_tx":88,"flood_rx":725,"direct_rx":1906,"recv_errors":119}
+27794 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e01020000422d63bb8a09b1abac89caaaa9ebd160a48961ca62966908335b20d2e5b2
+33140 heltec: send 40 bytes, airtime 0.54 s: 3e006b14a1b2c3d4309e793b1ef40073cce8c24fbda6780cc6a6f9d9e1239551214b29453802f570
+52670 wio2: cli "stats-packets" -> {"recv":2635,"sent":511,"flood_tx":423,"direct_tx":88,"flood_rx":726,"direct_rx":1909,"recv_errors":119}
+52670 stock repeater stats-packets before "{\"recv\":2631,\"sent\":510,\"flood_tx\":422,\"direct_tx\":88,\"flood_rx\":725,\"direct_rx\":1906,\"recv_errors\":119}" after "{\"recv\":2635,\"sent\":511,\"flood_tx\":423,\"direct_tx\":88,\"flood_rx\":726,\"direct_rx\":1909,\"recv_errors\":119}"
+52670 observer: 5 raw packets heard while the port was closed
+53173 mkcompanion: port reopened
+53537 READ_EVENTS status 0 window 12875..13381 events 7 (journal 88ea54e2, now 88ea54e2)
+53537 journal shows Sent then Stored: pass, Sent at seq 13377, Stored (1) at seq 13379, in order
+53537 depot announcement heard by the observer: pass, 1 announcement packet(s)
+53537 verdict: PASS

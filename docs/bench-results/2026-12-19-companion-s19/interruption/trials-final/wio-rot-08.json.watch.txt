@@ -1,0 +1,19 @@
+seq 7540 ch 87 channel invite 1 valid 1797638400 to 1798070399 depots - name s20-bench-d
+seq 7541 ch 87 queued 2634f4de5d8000000000ea6167d200eae565 ref 36cb266b000000000000005a ts 1797704502: mk-compat meshkeep run 1797704502
+seq 7542 ch 87 state 2634f4de5d8000000000ea6167d200eae565: sent
+...
+seq 7638 ch 87 state 2634f4de5d8000000000ea6167d200eae565: sent
+seq 7639 ch 87 state 2634f4de5d80010000006046bdca5c46251e: sent
+cursor 88ea54e2:7640
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 2
+rx taken 0
+rx ignored 0
+heap budget 31092
+heap used 8447
+heap peak 10145
+last error 0
+faults 0x00

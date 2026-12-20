@@ -1,0 +1,25 @@
+0 bench c1: start
+4462 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4869 wio2: cli "get tx" -> > -9
+5285 wio2: cli "get repeat" -> > on
+5698 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6107 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6107 guard: all radios on the bench settings; transmit armed
+6107 bench c1 run 1797713306
+6119 settings heltec (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6119 settings wio1 (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6119 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+8205 mkcompanion: joined channel d4, sent ref 9aed266b0000000001000000, journal a2d18202 cursor 7
+8260 heltec: disconnected
+8260 mkcompanion: port closed
+8669 wio2: cli "stats-packets" -> {"recv":1619,"sent":276,"flood_tx":196,"direct_tx":80,"flood_rx":298,"direct_rx":1321,"recv_errors":55}
+29140 wio1: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4905301010000a711a25a08c365477751a71d6188cd56990a4903edfb1d5dedc938b2afc4
+37253 wio1: send 36 bytes, airtime 0.51 s: 3e006b14a1b2c3d49053ed7882f386160335cc7935258e9cdccebe7cd04f6d3972db7f77
+54085 wio2: cli "stats-packets" -> {"recv":1623,"sent":277,"flood_tx":197,"direct_tx":80,"flood_rx":299,"direct_rx":1324,"recv_errors":55}
+54085 stock repeater stats-packets before "{\"recv\":1619,\"sent\":276,\"flood_tx\":196,\"direct_tx\":80,\"flood_rx\":298,\"direct_rx\":1321,\"recv_errors\":55}" after "{\"recv\":1623,\"sent\":277,\"flood_tx\":197,\"direct_tx\":80,\"flood_rx\":299,\"direct_rx\":1324,\"recv_errors\":55}"
+54085 observer: 5 raw packets heard while the port was closed
+54613 mkcompanion: port reopened
+54667 READ_EVENTS status 0 window 0..14 events 7 (journal a2d18202, now a2d18202)
+54667 journal shows Sent then Stored: pass, Sent at seq 10, Stored (1) at seq 12, in order
+54667 depot announcement heard by the observer: pass, 1 announcement packet(s)
+54667 verdict: PASS

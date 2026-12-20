@@ -1,0 +1,28 @@
+0 bench c1: start
+4493 heltec: cli "get radio" -> > 869.461975,62.5,8,8
+4900 heltec: cli "get tx" -> > -9
+5306 heltec: cli "get repeat" -> > on
+5718 heltec: cli "get public.key" -> > 8CA73067C82438B0308524919EEDB631040433975D3A328B47101935A13A3AE2
+6125 heltec: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+9536 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+9945 wio2: cli "get tx" -> > -9
+10353 wio2: cli "get repeat" -> > on
+10763 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+11170 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+11170 guard: all radios on the bench settings; transmit armed
+11170 bench c1 run 1797721168
+11171 settings wio1 (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+11171 settings heltec (depot): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+11171 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+11873 mkcompanion: joined channel c1, sent ref 500c276b0000000001000000, journal 88ea54e2 cursor 11857
+11879 wio1: disconnected
+11879 mkcompanion: port closed
+12288 wio2: cli "stats-packets" -> {"recv":1717,"sent":293,"flood_tx":213,"direct_tx":80,"flood_rx":316,"direct_rx":1401,"recv_errors":109}
+57703 wio2: cli "stats-packets" -> {"recv":1723,"sent":294,"flood_tx":214,"direct_tx":80,"flood_rx":318,"direct_rx":1405,"recv_errors":109}
+57703 stock repeater stats-packets before "{\"recv\":1717,\"sent\":293,\"flood_tx\":213,\"direct_tx\":80,\"flood_rx\":316,\"direct_rx\":1401,\"recv_errors\":109}" after "{\"recv\":1723,\"sent\":294,\"flood_tx\":214,\"direct_tx\":80,\"flood_rx\":318,\"direct_rx\":1405,\"recv_errors\":109}"
+57703 observer: 0 raw packets heard while the port was closed
+58208 mkcompanion: port reopened
+58451 READ_EVENTS status 0 window 11490..11864 events 7 (journal 88ea54e2, now 88ea54e2)
+58451 journal shows Sent then Stored: pass, Sent at seq 11860, Stored (1) at seq 11862, in order
+58451 depot announcement heard by the observer: not run, no observer companion on this bench
+58451 verdict: PASS

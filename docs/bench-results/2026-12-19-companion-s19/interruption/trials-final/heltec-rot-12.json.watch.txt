@@ -1,0 +1,19 @@
+seq 17405 ch d4 state 1a731d240d7b0000000086cf3ded98c4399d: sent
+seq 17406 ch d4 state 1a731d240d7b01000000a97913d3abb439c6: sent
+seq 17407 ch d4 state 1a731d240d7b0200000048b13e395718e467: sent
+...
+seq 17411 ch d4 state 1a731d240d7b060000009b347b75c4658c6b: sent
+seq 17412 ch d4 state 1a731d240d7b070000004c8cc56f98700add: sent
+cursor 660dab23:17413
+store state 0
+store epoch 0
+held packets 0
+oldest held seconds 0
+outbox messages 8
+rx taken 0
+rx ignored 0
+heap budget 174240
+heap used 26455
+heap peak 41775
+last error 0
+faults 0x00

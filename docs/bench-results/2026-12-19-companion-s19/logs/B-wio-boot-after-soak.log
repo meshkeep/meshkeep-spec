@@ -1,0 +1,6 @@
+00:13:38.129 # reboot sent
+00:13:38.602 # port open
+00:14:01.038 meshkeep: heap free 47476, largest 47476, reserve 16384, budget 31092
+00:14:01.039 meshkeep: records restored 8 of 96, journal 32768 bytes, filesystem free 1904640, journal files 21195
+00:14:01.039 meshkeep: loop stack 16384 bytes, 7520 never used
+00:14:01.039 meshkeep: companion on

@@ -1,0 +1,26 @@
+0 bench c1: start
+4444 wio2: cli "get radio" -> > 869.461975,62.5,8,8
+4854 wio2: cli "get tx" -> > -9
+5262 wio2: cli "get repeat" -> > on
+5677 wio2: cli "get public.key" -> > C85897C82410D8CB20C47CE9A8C6B4CA34E2D92199768EFFD19850C9AA809490
+6088 wio2: cli "ver" -> v1.19.0 (Build: 3 Dec 2026)
+6088 guard: all radios on the bench settings; transmit armed
+6088 bench c1 run 1797725705
+6089 settings wio1 (mkcompanion): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6089 settings heltec (depot): firmware v1.19.0 freq 869462 kHz bw 62500 Hz sf 8 cr 4/8 tx -9 dBm
+6089 settings wio2 (repeater): cli v1.19.0 (Build: 3 Dec 2026) freq 869.462 MHz bw 62.5 kHz sf 8 cr 4/8 tx -9 dBm repeat on
+6748 mkcompanion: joined channel cd, sent ref 091e276b0000000001000000, journal 88ea54e2 cursor 13360
+6754 wio1: disconnected
+6754 mkcompanion: port closed
+7161 wio2: cli "stats-packets" -> {"recv":2621,"sent":508,"flood_tx":420,"direct_tx":88,"flood_rx":723,"direct_rx":1898,"recv_errors":119}
+27700 heltec: send 44 bytes, airtime 0.57 s: 3e006b11a1b2c3d4309e01000000a83a98cb741fd2941e7c94e93ac24064bce3078e33aae296a9a4b8f11e96
+35945 heltec: send 32 bytes, airtime 0.48 s: 3e006b14a1b2c3d4309efe523c564988da5cebb439e57a99ab09e37ecc183a05
+37537 heltec: send 30 bytes, airtime 0.44 s: 3e006b13a1b2c3d4309e5fc2a55017b8daa5a3b0d9e03a625bd8e61ece96
+52572 wio2: cli "stats-packets" -> {"recv":2627,"sent":509,"flood_tx":421,"direct_tx":88,"flood_rx":724,"direct_rx":1903,"recv_errors":119}
+52572 stock repeater stats-packets before "{\"recv\":2621,\"sent\":508,\"flood_tx\":420,\"direct_tx\":88,\"flood_rx\":723,\"direct_rx\":1898,\"recv_errors\":119}" after "{\"recv\":2627,\"sent\":509,\"flood_tx\":421,\"direct_tx\":88,\"flood_rx\":724,\"direct_rx\":1903,\"recv_errors\":119}"
+52572 observer: 7 raw packets heard while the port was closed
+53076 mkcompanion: port reopened
+54390 READ_EVENTS status 0 window 12875..13367 events 7 (journal 88ea54e2, now 88ea54e2)
+54390 journal shows Sent then Stored: pass, Sent at seq 13363, Stored (1) at seq 13365, in order
+54390 depot announcement heard by the observer: pass, 1 announcement packet(s)
+54390 verdict: PASS

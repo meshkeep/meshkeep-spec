@@ -1,0 +1,14 @@
+01:23:45.475 ESP-ROM:esp32s3-20210327
+01:23:45.476 Build:Mar 27 2021
+01:23:45.476 rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+01:23:45.476 SPIWP:0xee
+01:23:45.476 mode:DIO, clock div:1
+01:23:45.476 load:0x3fce3808,len:0x4bc
+01:23:45.476 load:0x403c9700,len:0xbd8
+01:23:45.476 load:0x403cc700,len:0x2a0c
+01:23:45.476 entry 0x403c98d0
+01:23:47.078 meshkeep: bench radio 869.462 MHz, bw 62.5, sf 8, cr 4/8, tx -9 dBm, repeat off, no adverts
+01:23:59.895 meshkeep: heap free 239776, largest 221172, reserve 65536, budget 174240
+01:23:59.896 meshkeep: records restored 36 of 96, journal 65536 bytes, filesystem free 1355149, journal files 62662
+01:23:59.896 meshkeep: loop stack 16384 bytes, 6620 never used
+01:23:59.896 meshkeep: companion on
