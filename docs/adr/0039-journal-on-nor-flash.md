@@ -15,8 +15,8 @@ On a radio with a flash partition of its own, the journal is a ring of erase blo
 
 ## Consequences
 
-- No reset or power cut loses an acknowledged event or reuses a sequence number under one journal ID, checked on the core's NOR simulator at every program, erase and sync step, with weak bits that read either way at each boot. One case is not closed: with every block in use, a torn last record that reads valid at one boot, is pushed, and reads invalid at the next before anything is appended, returns `next` to that record's sequence (the copy waits for the next append, to avoid evicting a block at boot); an app holding a cursor past it hears `GAP` only until the next event is journaled.
-- Each boot that finds a record in the newest segment costs one block erase, and when every block is in use, the oldest segment.
+- No reset or power cut loses an acknowledged event or reuses a sequence number under one journal ID, checked on the core's NOR simulator at every program, erase and sync step, with weak bits that read either way at each boot.
+- Each boot that finds a record in the newest segment costs one block erase, and when every block is in use, the oldest segment: a sequence reused silently is worse than losing the oldest block of a bounded history, which the phone has normally read long before.
 - Eviction is one block at a time, finer than the two-file journal, so the same size holds more history after a cut.
 - The firmware needs a data partition and read, program, erase and sync callbacks, and a new platform ABI entry; the core's `open` still fails on a device read error, so the firmware keeps a wipe-and-retry fallback.
 - A failed restart leaves the journal refusing appends until a later one works, so nothing transmits meanwhile.
