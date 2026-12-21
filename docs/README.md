@@ -15,4 +15,4 @@ Read in this order, and stop when you have what you need.
 9. [Roadmap](roadmap.md): what version 1 leaves out.
 10. [Release runbook](release.md): tags and the order of a release across repos, for maintainers.
 
-[reviews/](reviews/) holds past design reviews as records; the documents above already reflect them.
+The [December 2026 ecosystem review](reviews/2026-12-21-ecosystem.md) reports simulated delays, remaining risks and field trial checks. [Reviews](reviews/) records findings at specific commits.
