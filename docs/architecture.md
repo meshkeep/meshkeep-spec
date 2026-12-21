@@ -8,7 +8,7 @@ Meshkeep adds guaranteed delivery to MeshCore private channels, over the existin
 2. Content as confidential as a MeshCore private channel: nothing that stores or relays a message can read it. The extra exposures are under [Privacy](#privacy).
 3. Runs over stock repeaters with no configuration ([ADR 0002](adr/0002-ride-the-existing-network.md)).
 4. Works on stock companion firmware; the Meshkeep build is optional ([ADR 0007](adr/0007-firmware-fork-policy.md)).
-5. A good neighbour on a shared network: one flood per message, everything else along paths. There is no airtime budget ([ADR 0024](adr/0024-no-airtime-budget.md)).
+5. A good neighbour on a shared network: one initial flood, bounded restart recovery, then path-routed or zero-hop traffic. There is no airtime budget ([ADR 0024](adr/0024-no-airtime-budget.md)).
 6. No internet or IP link between nodes ([ADR 0012](adr/0012-local-wifi-no-ip-links.md)).
 
 ## Non-goals
@@ -52,10 +52,10 @@ A message is one MeshCore group datagram (`GRP_DATA`) on the channel's normal ha
 
 ### Lifecycle
 
-1. The app floods the message once, scoped to the event region if there is one.
+1. The sender floods the message, scoped to the event region if there is one. After a restart, a saved flood without transmission confirmation may go out once more. The sender records that second attempt before handing it to the radio, so further restarts cannot repeat it ([outbox](state-machines.md#1-outbox-sender-per-message)).
 2. Depots that hear it check the trailer, write it, then announce its hash prefix zero-hop and back along the path it arrived by ([ADR 0006](adr/0006-depot-announcements.md)). The hash leaves out the 2-byte MeshCore MAC, which a depot cannot check, so copies that differ only there are one packet ([ADR 0032](adr/0032-content-hash.md)).
-3. The sender hears the announcement, marks the message Stored by that depot in its current store epoch, and learns a path to the depot.
-4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. It never floods again.
+3. The sender learns a path from the announcement. It counts the announced pieces only after confirming the pinned depot's store epoch. Every piece needs a confirmed copy before the message shows Stored.
+4. With no announcement, the sender checks with a depot along a known path and resends along it if the depot lacks it. With no known path it can seek a pinned depot zero-hop ([ADR 0038](adr/0038-seeking-a-depot.md)).
 5. The sender keeps its copy until every depot holding it answers a check, in the same store epoch, that it has evicted it, or 30 days, or until its outbox of 32 messages needs the room for a new one, oldest Stored first ([ADR 0037](adr/0037-outbox-room-and-the-not-storing-mark.md)). If a depot's epoch changes or it is retired, the message goes back to step 4.
 
 Stock companions send the moment they are handed a packet, so every Meshkeep node shares the channel by rule: it waits a turnaround after anything it hears, a depot spaces the packets of a reply so the repeaters on the path can pass each one on, a member makes one request at a time, and a member that is behind asks again on its own timer instead of waiting for an announcement ([ADR 0036](adr/0036-sharing-the-channel.md), [state machines](state-machines.md#sharing-the-channel)).
@@ -87,8 +87,8 @@ On every reconnect a member checks each pinned depot before showing the channel 
 
 ## Keeping traffic local
 
-1. One flood per message, scoped to the event region where the organiser's repeaters carry one.
-2. Known paths for everything else.
+1. Scope the initial flood and any restart repeat to the event region when one is configured.
+2. Use known paths or zero-hop transmissions for checks and repair.
 3. Targeted local broadcast: a packet sent along a path ending at a chosen repeater is transmitted once by it and heard by everyone near it.
 4. 2-byte path hashes, so a path names one repeater.
 
@@ -96,7 +96,7 @@ See [ADR 0009](adr/0009-keeping-traffic-local.md). Without a region, floods reac
 
 ## Public repeaters
 
-Public repeaters are used exactly as their owners run them; nobody is asked to change anything ([ADR 0021](adr/0021-public-repeaters.md)). Event floods stay on the organiser's region-scoped repeaters. Stock repeaters forward path-routed packets regardless of regions ([firmware facts](firmware-facts.md#repeaters)), so checks, catch-up, announcements and resends go through a public repeater whenever that is a station's best route to the depot: a checkpoint in a dip reaching net control through a hilltop public repeater, say.
+Public repeaters are used exactly as their owners run them; nobody is asked to change anything ([ADR 0021](adr/0021-public-repeaters.md)). A configured event region limits floods to repeaters carrying the region, except on firmware older than 1.10 ([open questions](open-questions.md)). Stock repeaters forward path-routed packets regardless of regions ([firmware facts](firmware-facts.md#repeaters)), so checks, catch-up, announcements and resends go through a public repeater whenever that is a station's best route to the depot: a checkpoint in a dip reaching net control through a hilltop public repeater, say.
 
 A station learns such a path only from depot announcements: ones the depot sends along area paths the organiser provisioned, ones sent back along an unscoped flood's arrival path, or either overheard at any hop. A learned path is a candidate until a reply comes back along it.
 
