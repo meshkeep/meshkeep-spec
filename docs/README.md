@@ -18,3 +18,5 @@ Read in this order, and stop when you have what you need.
 The [December 2026 ecosystem review](reviews/2026-12-21-ecosystem.md) reports simulated delays, remaining risks and field trial checks. [Reviews](reviews/) records findings at specific commits.
 
 [Disconnected delivery experiments](plans/disconnected.md) describes the proposed host tests and timing criteria. The existing protocol remains the baseline.
+
+[Results from the five experiments](reviews/2026-12-22-disconnected.md) cover local custody, isolated depots, confirmation deadlines, simulated packet and hidden senders.

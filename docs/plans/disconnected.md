@@ -52,3 +52,5 @@ One short report after startup. For each condition, run seeds 0 through 2000 and
 | No path | Total | Bounded retries, visible pending state and no silent loss |
 
 These are criteria for adoption. A failing baseline is worth recording. Keep correctness tests separate from measurements of experimental strategies. Report results with multiple senders, late joins, multiple depots and interrupted power before extrapolating to a field trial.
+
+[Results and remaining questions](../reviews/2026-12-22-disconnected.md) were recorded on 22 December 2026.
