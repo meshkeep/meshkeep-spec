@@ -16,3 +16,5 @@ Read in this order, and stop when you have what you need.
 10. [Release runbook](release.md): tags and the order of a release across repos, for maintainers.
 
 The [December 2026 ecosystem review](reviews/2026-12-21-ecosystem.md) reports simulated delays, remaining risks and field trial checks. [Reviews](reviews/) records findings at specific commits.
+
+[Disconnected delivery experiments](plans/disconnected.md) describes the proposed host tests and timing criteria. The existing protocol remains the baseline.
