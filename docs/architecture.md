@@ -1,6 +1,8 @@
-# Architecture
+# Earlier event trial architecture
 
-Meshkeep adds guaranteed delivery to MeshCore private channels, over the existing UK MeshCore network. This is the design as it stands. Reasons are in the [decision records](adr/), bytes in the [wire format](wire-format.md), behaviour and timers in the [state machines](state-machines.md), upstream behaviour in [firmware facts](firmware-facts.md).
+See [ADR 0040](adr/0040-local-handover.md) for the replacement scope.
+
+The earlier trial aimed to add delivery guarantees to MeshCore private channels over the existing UK network. Reasons are in the [decision records](adr/), bytes in the [wire format](wire-format.md), behaviour and timers in the [state machines](state-machines.md), upstream behaviour in [firmware facts](firmware-facts.md).
 
 ## Goals
 

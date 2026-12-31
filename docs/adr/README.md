@@ -2,7 +2,11 @@
 
 Process: [ADR 0001](0001-record-decisions.md). New records use [the template](0000-template.md).
 
-Current means the record describes the design as it stands. Proposed records are current but may change after bench tests. Accepted records that still wait on a measurement say which in their status line. Superseded records are kept as history; read the record that replaced them.
+For the new service start at [0040. Protected local handover](0040-local-handover.md), accepted 31 December 2026. Its decision table identifies which trial assumptions carry forward.
+
+## Earlier event trial
+
+Current in this table refers to the earlier trial only. Proposed records are current but may change after bench tests. Accepted records that still wait on a measurement say which in their status line. Superseded records are kept as history; read the record that replaced them.
 
 | # | Decision | Status | Current |
 |---|---|---|---|

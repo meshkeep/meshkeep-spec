@@ -2,32 +2,20 @@
 
 # Meshkeep
 
-Meshkeep adds guaranteed delivery to MeshCore private channels for event organisers. Guides for organisers and members: https://meshkeep.github.io/guides/. Design: https://github.com/meshkeep/meshkeep-spec.
+Leave a short report at a named radio depot. Check that the depot has agreed to keep the complete report through the required time. Switch off. Another member visits the same depot later and retrieves it.
 
-This repo holds the design; code is in the repos below. Website: https://meshkeep.github.io.
+This is the next experiment. The earlier event trial's **Stored** indication cannot establish that promise. There is no release of the new service yet.
 
-Meshkeep runs over the existing UK MeshCore network. Message content is as confidential as on a MeshCore private channel; the few things Meshkeep exposes beyond that are listed in [the architecture](docs/architecture.md#privacy).
+- [Service contract and acceptance cases](handover/README.md)
+- [Decision and scope](docs/adr/0040-local-handover.md)
+- [Implementation and validation queue](https://github.com/meshkeep/meshkeep-spec/issues/380)
+- [Project website](https://meshkeep.github.io/) and [published simulations](https://meshkeep.github.io/status.html)
 
-It is for event organisers: a RAYNET group or similar marshalling a walk or run, with net control, checkpoint marshals and sweep vehicles, typically 5 to 20 stations on kit and channels the organiser provisions. Walkers and runners are not members.
+## Earlier event trial
 
-## What it promises
+[Design record](docs/README.md) · [Trial guides](https://meshkeep.github.io/guides/) · [Earlier queue](https://github.com/meshkeep/meshkeep-spec/issues/362)
 
-No mesh can deliver to a radio that never comes back into range. The [delivery guarantee](docs/adr/0017-delivery-guarantee-v2.md) covers Meshkeep private channels within depot retention. Stored means a depot holds the message. It does not confirm that a member read it.
-
-- A message stays in the sender's outbox until a depot confirms it holds a copy or the sender discards it. The outbox can [retire its oldest Stored copy](docs/adr/0037-outbox-room-and-the-not-storing-mark.md) to make room.
-- Every member checks with the depots when it reconnects, can tell when it has missed a message, and can fetch it.
-- Nothing is dropped as a duplicate unless it is one, and each sender's messages appear in order.
-- A sender normally floods a message once. After a restart it may repeat an unconfirmed flood once. Checks and repairs use known paths or zero-hop transmissions.
-
-## How it fits together
-
-- **Stock repeaters, unchanged.** Meshkeep traffic looks like ordinary MeshCore channel traffic, so the existing network carries it. Public repeaters can relay path-routed traffic without reading the message. An event region limits floods to repeaters configured for it, except on older firmware that ignores regions. Without a region, public repeaters may carry the flood too.
-- **Depots.** Small LoRa boards (ESP32 or nRF52) that keep an encrypted copy of channel traffic they cannot read, and hand it back to members who missed it. They store only traffic carrying the channel's admission trailer. Pre-release depot images are available for ESP32 boards.
-- **Invites.** The organiser hands out a QR code before the event. Whoever holds it is inside.
-- **Companions.** With stock firmware the app runs the outbox and sync. Optional Meshkeep companion firmware runs both on the radio even while the phone is disconnected.
-- **App.** Also an ordinary MeshCore client for public channels and direct messages, best effort. On Meshkeep channels it shows each message's state honestly: queued, sent, waiting for a depot, stored.
-
-Start at [docs/README.md](docs/README.md).
+Keep these sources for comparison and existing trial users. The first reference build will use Linux hosts and stock MeshCore companions with ordinary repeaters. Existing Meshkeep formats and applications can change.
 
 ## Parts
 
@@ -39,10 +27,6 @@ Start at [docs/README.md](docs/README.md).
 | [meshkeep-firmware](https://github.com/meshkeep/meshkeep-firmware) | Companion and depot firmware: a fork of MeshCore | [Depot and companion pre-release](https://github.com/meshkeep/meshkeep-firmware/releases/tag/meshkeep-v0.2.2-upstream-1.19.0) |
 | [meshkeep-proxy](https://github.com/meshkeep/meshkeep-proxy) | Always-on storing proxy and web client for a companion | Released |
 | [meshkeep.github.io](https://github.com/meshkeep/meshkeep.github.io) | Website and guides | Live |
-
-## Status
-
-Design complete for version 1, which covers private channels only ([ADR 0018](docs/adr/0018-version-1-scope.md)). ESP-NOW close-range sync is deferred past version 1 ([roadmap](docs/roadmap.md)). Bench tests and a host simulation still set some values; [open questions](docs/open-questions.md) lists them.
 
 ## Relationship to MeshCore
 
