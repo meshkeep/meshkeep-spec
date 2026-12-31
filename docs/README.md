@@ -1,6 +1,6 @@
-# Start here
+# Earlier event trial
 
-User guides for organisers and members are on the website: https://meshkeep.github.io/guides/.
+Start with the [current service contract](../handover/README.md). This directory preserves the earlier trial design and [trial guides](https://meshkeep.github.io/guides/).
 
 Read in this order, and stop when you have what you need.
 

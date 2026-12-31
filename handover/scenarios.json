@@ -1,0 +1,12 @@
+[
+  {"id":"S01","inject":"Repeat a command after interruption either side of local commit","expect":["No saved claim before commit","Recover one ID and original"]},
+  {"id":"S02","inject":"Drop offer versus drop reply, then resupply","expect":["Same initial uncertainty","Only the lost-reply run contains the object before retry","One readable report after retry"]},
+  {"id":"S03","inject":"Exhaust space or fail a protected write and reopen","expect":["No positive reply","Return refusal if possible","Older reservations intact"]},
+  {"id":"S04","inject":"Restart after depot commit, after reply before sender persistence, and during replay","expect":["One reservation","One readable report","No extension","No free attempt"]},
+  {"id":"S05","inject":"Repeat text deliberately, replay one report under another carrier ID, then conflict","expect":["Two reports","No duplicate display","Conflict visible"]},
+  {"id":"S06","inject":"Substitute a response or delay it past the objective","expect":["No false success","History retained","No renewed term"],"vectors":"receipts.json"},
+  {"id":"S07","inject":"Replace site with an empty generation","expect":["Invalidate cursor","Returning reader retains prior history","Fresh reader sees empty new site only","Show loss incident"]},
+  {"id":"S08","inject":"Rotate access, remove member, transfer authority and renew invite with held work","expect":["No automatic release","No unauthorised history","Conflicting changes visible"]},
+  {"id":"S09","inject":"Fill another channel's cache, crash during compaction and lose clock confidence","expect":["Rebuild reservations before admission","No premature eviction","Refuse incompatible work"]},
+  {"id":"S10","inject":"Offer oversize text and split insufficient subsets between sites","expect":["Short profile rejects before transmission","No complete site inferred from partial observations"]}
+]
