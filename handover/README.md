@@ -23,7 +23,9 @@ Alice saves a short report for Bob at East. She needs it kept through 20:00. Her
 
 ## First executable check
 
-Run `python3 -B -m unittest discover -s handover` at the repository root. The [receipt vectors](receipts.json) exercise the sender decision in S06, with times in seconds on a common sender timeline. Verification and persistence are injected facts. This check cannot establish that a real signature, clock, radio or disk works. The [scenario catalogue](scenarios.json) specifies the remaining observations required from the independent implementation. A catalogue entry alone is never a pass.
+See the [validation record](validation.md) for the independent Rust tests, missed cases and remaining work.
+
+Run `python3 -B -m unittest discover -s handover` at the repository root. The [receipt vectors](receipts.json) exercise the sender decision in S06, with times in seconds on a common sender timeline. Verification and persistence are injected facts. This check cannot establish that a real signature, clock, radio or disk works. The [scenario catalogue](scenarios.json) specifies what to observe independently. A catalogue entry alone is never a pass.
 
 ## Validation
 
