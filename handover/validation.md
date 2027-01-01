@@ -16,6 +16,16 @@ The host experiment can retain an original, recover from an interrupted reservat
 
 Check out [core a08438d](https://github.com/meshkeep/meshkeep-core/tree/a08438d01a1a28502f91ce3364a7ae451bcd3024) on Linux with Rust 1.93.1 and Python with cryptography installed. Run `cargo test --locked -p meshkeep-handover` and `python3 tools/crosscheck/handover.py`. For the original sender examples run `python3 -B -m unittest discover -s handover` in this repository. Do not pool simulated schedules with field trials or claim a success rate from exhaustive control inputs.
 
+## Isolated senders
+
+The [deadline comparison](https://github.com/meshkeep/meshkeep-core/blob/c0a418f7c21b5175625ae262b0b9b86775396bd0/crates/meshkeep-handover/deadlines.md) times the first qualifying signed response recorded at the sender. The simulator charges 100 ms each for local save and reservation together, site acceptance and sender recording. These successful writes are assumptions. The tests of actual host files cover different failure cases.
+
+- On fresh seeds with two repeaters and independent 20% link loss, a single flood produced timely proof in only 526 of 2,001 cases. With an independently supplied route and up to seven attempts, 1,990 reports reached the site but only 1,765 authors had timely proof. The target was 1,801 by 30 minutes.
+- On a further batch a single reply gave 1,742 timely proofs. A second signed encoding of the same commitment gave 1,929. Suppressing that second encoding when the site heard the first relay gave 1,879. Both policies met the six isolated counts on all three batches. Both also increased the site's own transmit time on the hardest path. No policy is selected.
+- The [recovery controls](https://github.com/meshkeep/meshkeep-core/blob/c0a418f7c21b5175625ae262b0b9b86775396bd0/crates/meshkeep-handover/returns.md) stop automatic work after seven committed attempts or 33 minutes from submission. That search limit is experimental. Valid evidence may still arrive after search ends. Keeping the last attempt for a fresh route helped at minute 15 and cost 42 confirmations on the hardest fresh batch with two signed encodings and no new contact. A link returning silently did nothing. Discovery and shared capacity remain open.
+
+These are paired comparisons of isolated simulations. Reproduce the commands and verify the hashes at the linked revision. The earlier Stored measure and the later reader's outcome are separate from the protected sender counts. A result with supplied routes says nothing about how often a station obtains those routes in the field.
+
 ## Key ownership and recovery to prove
 
 These are requirements on a candidate. The public example constants are test values only. The goal is to make a lost credential, an old backup or a replacement station visible without discarding prior evidence.
@@ -34,5 +44,5 @@ A committed response must be checked against the complete sealed object, authori
 
 - Exercise key replacement, duplicate selectors, uncertain epochs, nonce allocation and use of an old backup with a candidate implementation. Show how a sender with no reliable elapsed time downgrades a previous promise. Prove that a depot with uncertain time preserves reservations without making incompatible new promises.
 - Prove companion reconnect behaviour, actual application dispatch and ordinary traffic with a separate key sharing a short channel selector. Confirm the application type and actual limits for each endpoint. A disconnected host missed its raw log in the model.
-- Compare the [fixed sender deadlines](README.md#validation) with fresh seeds, including unreachable routes, failed reversals and simultaneous sends. Include later reads, missed history and unrelated traffic. Agree operating thresholds for the readers and other users before qualifying group service.
+- Repeat the [fixed sender deadlines](README.md#validation) under shared load, including discovery, failed reversals and simultaneous sends. Include later reads, missed history and unrelated traffic. Agree operating thresholds for the readers and other users before qualifying group service.
 - Exercise real media under full and interrupted writes, then the [radio bench](https://github.com/meshkeep/meshkeep-spec/issues/378). No current result qualifies a production release, specialised firmware or automatic copying to other sites.
