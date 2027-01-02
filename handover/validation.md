@@ -38,6 +38,12 @@ The [scheduled experiment](https://github.com/meshkeep/meshkeep-core/blob/3a6d9d
 
 These are controlled host comparisons with known routes, fixed membership, two repeaters, coordinated reader slots and independent losses. Use the commands, raw tables, seeds and sample sizes in the linked experiments. Whole groups are the units for paired comparisons. A verified partial history must remain distinguishable from recovery of every report.
 
+### When readers choose their own times
+
+The [independent timing comparison](https://github.com/meshkeep/meshkeep-core/blob/db0f5874d4afa4be1b049ee876ea635db3f9b869/crates/meshkeep-handover/mixed.md#what-changes-without-assigned-reader-slots) kept six opportunities per reader and the same author schedules. All 600 overlapping controls matched. With two signed reply encodings, the FirstRead order and a fresh timing draw each interval, 94 of 100 submissions in the fresh 20% loss batch were confirmed within thirty minutes. The assigned-slot control reached 87. The approximate paired interval for that difference includes zero.
+
+The reader cost matters. At the same loss, earlier reports visible across the group fell from 942 to 686 of 12,800 reader/report pairs. Readers seeing both new reports fell from 243 to 209 of 800. No reader completed all earlier reports at 10% or 20% loss in the fresh batch. On clean links the fresh redraw case reached 97 timely confirmations out of 100, below the 99 required. A common start, ten-minute intervals and supplied routes remain artificial controls. Keep timing and group qualification open.
+
 ## Key ownership and recovery to prove
 
 These are requirements on a candidate. The public example constants are test values only. The goal is to make a lost credential, an old backup or a replacement station visible without discarding prior evidence.
@@ -70,9 +76,19 @@ The [host simulation](https://github.com/meshkeep/meshkeep-core/blob/02387842d47
 
 Seven failed local command checks during a known outage spent **zero** reservations. Seven cable losses between those checks and raw submission spent **all seven** without transmitting. Reconnection cannot renew either the budget or the deadline. These are scripted failure cases. The frequency of either pattern in service is unknown.
 
+### Who owns the companion queue?
+
+In the [shared-queue control](https://github.com/meshkeep/meshkeep-core/blob/f2d0dde7c41843d584806b5e03574e2dfd581f1a/crates/meshkeep-handover/frames.md#does-the-host-need-to-read-anyone-elses-messages) a previous client left 16 chats at each end. The handover client used only raw logs. It changed no slots and fetched no queued messages. All eight runs ended with proof, six via a scheduled directed retry. An unrelated channel key preserved all chats in these runs. With a shared key East lost its oldest chat in all four cases. The radio itself queued the cold offer. Its queued path descriptor preserves hash width and count but omits the hashes required to send a directed reply.
+
+The [firmware observations](../docs/firmware-facts.md) and [group dispatch checks](https://github.com/meshkeep/meshkeep-core/blob/d92d0798805fb76143800d240fd98592ba576e90/crates/meshkeep-handover/frames.md#what-shares-the-offline-queue) explain the risk. Avoid sharing an ordinary chat slot with handover traffic. Reading the next queued message consumes it before the client learns its type. Test coexistence with private messages and hardware separately.
+
+### Can recovery finish an earlier send?
+
+Yes. On the same live serial connection, [recovery tests](https://github.com/meshkeep/meshkeep-core/blob/30cf5f90eab4a87314c8e5b1ed504b08eb4fa13e/crates/meshkeep-companion/tests/companion.rs) interrupt both the original command and its recovery. The model parser executed one exact command in every one of 16,109 combinations. A failed write or a missing answer cannot refund a reserved attempt. Losing the process can lose the remaining bytes too. The tests do not qualify a fresh connection after process loss.
+
 ## What remains before qualification
 
 - Exercise key replacement, duplicate selectors, uncertain epochs, nonce allocation and use of an old backup with a candidate implementation. Show how a sender with no reliable elapsed time downgrades a previous promise. Prove that a depot with uncertain time preserves reservations without making incompatible new promises.
 - Prove physical companion reconnect behaviour, actual application dispatch and ordinary traffic with a separate key sharing a short channel selector. Confirm the application type and actual limits for each endpoint. A disconnected host missed its raw log in the model.
-- The [fixed sender deadlines](README.md#validation) still miss under shared load. Repeat with realistic discovery, uncoordinated readers, failed reversals, staggered groups, disappearing authors and unrelated traffic. Agree operating thresholds for the readers and other users before qualifying group service.
+- The [fixed sender deadlines](README.md#validation) still miss under shared load. Repeat with realistic discovery, arrivals without a common start, failed reversals, staggered groups, disappearing authors and unrelated traffic. Agree operating thresholds for the readers and other users before qualifying group service.
 - Exercise real media under full and interrupted writes, then the [radio bench](https://github.com/meshkeep/meshkeep-spec/issues/378). No current result qualifies a production release, specialised firmware or automatic copying to other sites.
