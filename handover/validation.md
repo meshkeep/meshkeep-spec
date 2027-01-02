@@ -60,9 +60,19 @@ The [signed succession tests](https://github.com/meshkeep/meshkeep-core/blob/d0d
 
 The [backup experiment](https://github.com/meshkeep/meshkeep-core/blob/4417a99018028b5e4b3337569f955f7a7ec4bad7/crates/meshkeep-handover/restore.md) reproduced the same first request twice after restoring a valid old sender snapshot. Membership had never changed. A separately retained digest caught one-sided restoration. Of eight process exits across two file replacements, two recovered the previous spend, four required review and two retained the new spend. All kept the original. Restoring both files together repeated the request again. The two directories share one host. A candidate still needs independent retention, a way to reconcile mismatches and physical tests. An old inventory cannot establish free capacity.
 
+## Which copies can a returning member open?
+
+In the [three-period test](https://github.com/meshkeep/meshkeep-core/blob/fa0d33b73e3b38ab82a102a4798a2bf9b93c5778/crates/meshkeep-handover/rotation.md#what-can-a-rejoining-reader-actually-open), everyone gets all three sealed reports. The reader removed for period nine can still open the earlier copy and the one after rejoining. The newcomer can open only the two later reports. A continuing member can open all three. Python and Rust agree on the exact bytes. This assumes a fresh content key per period delivered confidentially to the right people. It does not show how to deliver that key or how to select the right context over a radio.
+
+## What does reconnecting the companion recover?
+
+The [host simulation](https://github.com/meshkeep/meshkeep-core/blob/02387842d47f50eec28da08a064bf2c081e3a7e3/crates/meshkeep-handover/frames.md#what-survives-a-companion-disconnect) uses a raw log at each endpoint and two model repeaters. Seven interrupted exchanges left identical author journals. East had stored four of the reports. Reconnecting recovered no missing log. A scheduled second attempt over a supplied route obtained a qualifying reply in all seven clean retry paths.
+
+Seven failed local command checks during a known outage spent **zero** reservations. Seven cable losses between those checks and raw submission spent **all seven** without transmitting. Reconnection cannot renew either the budget or the deadline. These are scripted failure cases. The frequency of either pattern in service is unknown.
+
 ## What remains before qualification
 
 - Exercise key replacement, duplicate selectors, uncertain epochs, nonce allocation and use of an old backup with a candidate implementation. Show how a sender with no reliable elapsed time downgrades a previous promise. Prove that a depot with uncertain time preserves reservations without making incompatible new promises.
-- Prove companion reconnect behaviour, actual application dispatch and ordinary traffic with a separate key sharing a short channel selector. Confirm the application type and actual limits for each endpoint. A disconnected host missed its raw log in the model.
+- Prove physical companion reconnect behaviour, actual application dispatch and ordinary traffic with a separate key sharing a short channel selector. Confirm the application type and actual limits for each endpoint. A disconnected host missed its raw log in the model.
 - The [fixed sender deadlines](README.md#validation) still miss under shared load. Repeat with realistic discovery, uncoordinated readers, failed reversals, staggered groups, disappearing authors and unrelated traffic. Agree operating thresholds for the readers and other users before qualifying group service.
 - Exercise real media under full and interrupted writes, then the [radio bench](https://github.com/meshkeep/meshkeep-spec/issues/378). No current result qualifies a production release, specialised firmware or automatic copying to other sites.
