@@ -1,6 +1,6 @@
 # Protected local handover validation record
 
-1 January 2027 · [Scope](README.md) · [Architecture decision](../docs/adr/0040-local-handover.md) · [Open work](https://github.com/meshkeep/meshkeep-spec/issues/380)
+2 January 2027 · [Scope](README.md) · [Architecture decision](../docs/adr/0040-local-handover.md) · [Open work](https://github.com/meshkeep/meshkeep-spec/issues/380)
 
 ## What a sender can currently demonstrate
 
@@ -50,7 +50,15 @@ These are requirements on a candidate. The public example constants are test val
 | Site signing identity | One named depot signs. Members pin its verification key and store generation through provisioning. | Quarantine an uncertain identity or generation. Preserve historical answers, explicitly reconcile outstanding reservations and require a newly authorised binding before a replacement can satisfy work. |
 | Author stream and local journal | The originating station retains originals, immutable request bindings, budget and verified receipts. | A restored stale snapshot cannot prove current spend or time. Hold uncertain work. Use a fresh stream for new work if continuity is lost. Never silently replay the old outbox. |
 
-A committed response must be checked against the complete sealed object, authorised site, generation, period, service and saved request. Short selectors and routing hints cannot substitute for those checks. A member's ability to author readable content is separate from site authority. The initial conversation still trusts member names.
+A committed response must be checked against the complete sealed object, authorised site, generation, period, service and saved request. Short selectors and routing hints cannot substitute for those checks. A member's ability to author readable content is separate from site authority. The packet experiments still inject membership and the identity of the caller.
+
+## What can survive a change of authority or a restore?
+
+Try the [offline walkthrough](https://github.com/meshkeep/meshkeep-core/tree/fdabe71bf6f1bec0586a93bc2e44d3d2c25fac20/crates/meshkeep-handover#try-the-local-walkthrough) to see what a sender and reader can tell independently. Its verification steps and clock are scripted. The following are separate host experiments.
+
+The [signed succession tests](https://github.com/meshkeep/meshkeep-core/blob/d0d0c1d722e2855b83cda07f0f514cfb4156c3af/crates/meshkeep-handover/rotation.md) start with an independently trusted initial policy. The successor changes the membership while an author is away. East refuses the author's next attempt. A later invitation allows a new report but leaves the earlier original and spent attempts intact. Two authorities can issue different valid period-nine decisions. A receipt from the other branch fails even for a common member. Receiving both changes freezes further activity and retains both files. These tests leave distribution of member secrets and the cost of binding the radio exchange open.
+
+The [backup experiment](https://github.com/meshkeep/meshkeep-core/blob/4417a99018028b5e4b3337569f955f7a7ec4bad7/crates/meshkeep-handover/restore.md) reproduced the same first request twice after restoring a valid old sender snapshot. Membership had never changed. A separately retained digest caught one-sided restoration. Of eight process exits across two file replacements, two recovered the previous spend, four required review and two retained the new spend. All kept the original. Restoring both files together repeated the request again. The two directories share one host. A candidate still needs independent retention, a way to reconcile mismatches and physical tests. An old inventory cannot establish free capacity.
 
 ## What remains before qualification
 

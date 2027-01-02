@@ -15,7 +15,11 @@ BINDINGS = ("service", "site", "generation", "period", "report", "object", "requ
 def evaluate(task, receipt, now, *, verified, persisted, cancelled):
     if cancelled:
         return "cancelled", None
-    if not verified or any(receipt[k] != task[k] for k in BINDINGS):
+    # Only the injected profile omits policy on both sides. Signed
+    # membership binds the full decision history, including its root.
+    if (not verified or task["service"] != "protected"
+            or receipt.get("policy") != task.get("policy")
+            or any(receipt[k] != task[k] for k in BINDINGS)):
         return "unmatched", None
     if not persisted:
         return "pending", None
@@ -41,6 +45,34 @@ class ReceiptTests(unittest.TestCase):
         for scenario in scenarios:
             self.assertTrue(scenario["inject"] and scenario["expect"])
         self.assertEqual(scenarios[5]["vectors"], "receipts.json")
+
+    def test_decisions_at_the_same_period(self):
+        data = json.loads((HERE / "receipts.json").read_text())
+        left = [7] * 32
+        right = left[:-1] + [8]
+        for task_policy, reply_policy, expected in [
+            (left, left, ("satisfied", 114480)),
+            (left, right, ("unmatched", None)),
+            (left, None, ("unmatched", None)),
+            (None, left, ("unmatched", None)),
+        ]:
+            with self.subTest(task=task_policy, reply=reply_policy):
+                task = data["task"].copy()
+                reply = data["receipt"].copy()
+                if task_policy is not None:
+                    task["policy"] = task_policy
+                if reply_policy is not None:
+                    reply["policy"] = reply_policy
+                self.assertEqual(evaluate(task, reply, 28830, verified=True,
+                                          persisted=True, cancelled=False), expected)
+
+    def test_agreeing_on_a_different_service_cannot_satisfy_protection(self):
+        data = json.loads((HERE / "receipts.json").read_text())
+        for record in ("task", "receipt"):
+            data[record]["service"] = "cache"
+        self.assertEqual(evaluate(data["task"], data["receipt"], 28830,
+                                  verified=True, persisted=True, cancelled=False),
+                         ("unmatched", None))
 
     def test_vectors(self):
         data = json.loads((HERE / "receipts.json").read_text())

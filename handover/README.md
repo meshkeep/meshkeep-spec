@@ -21,6 +21,8 @@ Alice saves a short report for Bob at East. She needs it kept through 20:00. Her
 5. For a matched response, take the original request start plus the guaranteed remaining time at response creation, rounded down, less clock uncertainty. Start time precedes response creation, so this gives a conservative lower bound. The arrival time never moves that bound. Uncertain time removes the sender's current claim and prevents early release of depot reservations.
 6. On return, a reader checks the selected site and generation, validates and deduplicates reports, preserves known history and exposes gaps. A saved history file cannot create a receipt. An empty answer describes only that site.
 
+In the signed membership experiment, two valid policy histories can reach the same period number. Bind each task, offer, answer and history request to the complete decision digest. A period number alone is ambiguous. Keep historical evidence on a conflict and freeze new activity. The original injected profile omits the digest on both sides. Never mix the two profiles.
+
 ## First executable check
 
 See the [validation record](validation.md) for the independent Rust tests, missed cases and remaining work.
